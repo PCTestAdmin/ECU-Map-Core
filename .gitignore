@@ -37,3 +37,11 @@ dist/
 
 *model*.json
 *weights*.json
+
+# Motorola records and calibration exchange
+*.[sS]19
+*.[sS]28
+*.[sS]37
+*.[sS][rR][eE][cC]
+*.[dD][cC][mM]
+*.[bB][sS][wW]
