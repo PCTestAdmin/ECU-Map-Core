@@ -41,3 +41,8 @@ cross-references remains required.
 
 Keep all reference inputs, outputs, indices and trained weights private.
 Tests contain artificial data only.
+
+### Static code evidence (v0.8)
+Pass a firmware-bound CodeEvidence instance as code_evidence to analyze().
+Candidate code evidence and code_groups are additive fields in schema v3.
+See [Code Intelligence](CODE_INTELLIGENCE.md) for limits and exporter instructions.
