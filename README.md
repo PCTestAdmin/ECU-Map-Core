@@ -2,7 +2,7 @@
 
 **An embeddable intelligence engine for automotive ECU calibration analysis.**
 
-Experimental SDK v0.9.0 · Python 3.10+ · Local and offline · Read-only
+Experimental SDK v0.10.0 · Python 3.10+ · Local and offline · Read-only
 
 ECU Map Core is a headless library intended for calibration editors, engineering
 workbenches and other host applications. It is not a standalone editor, chatbot,
@@ -36,7 +36,7 @@ AI services. Models and reference indices are supplied by the host.
 
 ## Quick start
 
-From the v0.9 development branch:
+From the v0.10 development branch:
 
     python -m pip install .
 
@@ -82,6 +82,8 @@ C ABI/DLL is planned. There is no vendor-specific adapter yet.
 | Physical unit and scaling | Matched A2L conversion subset only |
 | Integrated SDK | v3 JSON, inline candidates |
 | Static code cross-references | Import and candidate association; Ghidra adapter untested |
+| In-process TriCore disassembly | Optional Capstone; adjacent address-pair hypotheses |
+| Candidate fusion | Exact typed keys, same-start conflicts retained |
 | Automatic axis linking / indirect dataflow | Planned |
 | Exact typed candidate benchmark | Implemented; independent real-firmware evaluation pending |
 | Native DLL / WinOLS integration | Planned, not verified |
@@ -115,6 +117,24 @@ static reference targets. It reports competing shape/type hypotheses and
 explicit resource limits, not confirmed map dimensions or names.
 See [geometry and ECU Studio AI architectural comparison](docs/GEOMETRY.md).
 
+## TriCore code analysis and evidence fusion (v0.10)
+
+    python -m pip install ".[code]"
+
+    from ecu_map_core import scan_tricore, analyze, search_anchored_geometry, fuse_candidates
+
+    evidence, diagnostics = scan_tricore(
+        firmware, segments=private_segments, code_ranges=private_code_ranges, version="162")
+    inline = analyze(firmware, code_evidence=evidence)
+    anchored = search_anchored_geometry(firmware, evidence)
+    combined = fuse_candidates(inline, anchored)
+
+The optional Capstone adapter disassembles explicitly mapped executable regions
+and recognizes adjacent MOVH.A/LEA address-formation pairs. It does not prove
+memory accesses, function roles or control flow. Fusion retains exact-key
+observations and competing same-start hypotheses, without inventing certainty.
+See [TriCore analysis and fusion](docs/TRICORE.md).
+
 ## Physical interpretation
 
     from ecu_map_core.physical import ingest_physical
@@ -136,6 +156,8 @@ A raw scan never transfers scaling from a content match alone.
 | scan_layouts() | v2 structural profile enumeration |
 | analyze() | v3 combined inline candidate evidence |
 | search_windows() | Bounded raw payload ranking without A2L |
+| scan_tricore() | In-process TriCore address-pair hypotheses |
+| fuse_candidates() | Exact typed candidate consolidation |
 | CodeEvidence | Firmware-bound static reference importer |
 | search_anchored_geometry() | Bounded variable-rectangle hypotheses at code anchors |
 | evaluate_analysis() | Exact typed candidate evaluation |
@@ -152,6 +174,7 @@ do not yet have automatically reconstructed axes or verified dimensions.
 
 ## Documentation
 
+- [TriCore analysis and fusion](docs/TRICORE.md)
 - [Code-anchored geometry and architectural comparison](docs/GEOMETRY.md)
 - [Static code evidence and exact benchmark](docs/CODE_INTELLIGENCE.md)
 - [Integrated SDK and physical interpretation](docs/SDK.md)
@@ -162,7 +185,7 @@ do not yet have automatically reconstructed axes or verified dimensions.
 
 ## Validation and development
 
-    python -m pip install -e ".[learning]"
+    python -m pip install -e ".[learning,code]"
     python -m unittest discover -s tests -v
 
 CI uses synthetic fixtures on Windows and Linux. A passing software test
@@ -179,7 +202,9 @@ and report rejected cases, false positives, precision and recall.
 - [x] Integrated inline analysis API and reference conversion subset
 - [x] Code-anchored variable shape hypotheses (standalone prototype)
 - [ ] Verify headerless boundaries, link external axes and add native code/dataflow evidence
-- [ ] Relocation-aware name transfer, evidence conflict resolution and model promotion gates
+- [x] Initial in-process TriCore address-pair analysis and same-start hypothesis fusion
+- [ ] TriCore control/dataflow, C16x/ST10, axis linkage, cross-offset conflict resolution
+- [ ] Relocation-aware name transfer and model promotion gates
 - [x] Static cross-reference import and candidate association
 - [x] Exact typed candidate benchmark mechanics
 - [ ] Validate Ghidra exporter on real architectures; indirect addressing, dataflow and lookup routines
