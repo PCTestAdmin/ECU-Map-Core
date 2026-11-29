@@ -93,3 +93,12 @@ The new independent local flow and lookup stages can reconstruct typed
 geometry from caller-reviewed block mappings and routine contracts.
 Automatic role recovery and branch-aware flow are still missing. v0.15
 SDK and pinned Studio integration tests passed. Real-image parity is open.
+
+## v0.17 update
+
+A separate vectorized inline key scanner supports configurable mixed-width
+and padded records. It is a candidate generator, not a precision filter or
+complete detector. The documented local reference protocol evaluates typed
+payload keys without supplying reference addresses to the scan. Private
+benchmark inputs and results are not published. Independent full parity
+remains unestablished.
