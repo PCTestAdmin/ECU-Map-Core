@@ -2,7 +2,7 @@
 
 **An embeddable intelligence engine for automotive ECU calibration analysis.**
 
-Experimental SDK v0.12.0 · Python 3.10+ · Local and offline · Read-only
+Experimental SDK v0.13.0 · Python 3.10+ · Local and offline · Read-only
 
 ECU Map Core is a headless library intended for calibration editors, engineering
 workbenches and other host applications. It is not a standalone editor, chatbot,
@@ -36,7 +36,7 @@ AI services. Models and reference indices are supplied by the host.
 
 ## Quick start
 
-From the v0.12 development branch:
+From the v0.13 development branch:
 
     python -m pip install .
 
@@ -82,7 +82,10 @@ C ABI/DLL is planned. There is no vendor-specific adapter yet.
 | Reference-based name suggestion | Exact typed-content match; ambiguity retained |
 | Semantic topics | Experimental numeric classifier, abstention |
 | Physical unit and scaling | Matched A2L conversion subset only |
-| Integrated SDK | v3 JSON, inline candidates |
+| Integrated SDK | v3 inline API and unified independent multi-detector pipeline |
+| C16x/ST10, HC11, 8051 | Explicit-region immediate address hypotheses |
+| ECU Studio reference mode | Separate local developer adapter, not independent parity |
+| Independent parity gate | Strict typed 2D geometry evaluation; real-data validation pending |
 | Static code cross-references | Import and candidate association; Ghidra adapter untested |
 | In-process TriCore disassembly | Optional Capstone; adjacent address-pair hypotheses |
 | Candidate fusion | Exact typed keys, same-start conflicts retained |
@@ -171,6 +174,23 @@ The local comparison tool tools/compare_studio.py is developer-only and
 requires a separately installed ECU Studio checkout. No Studio runtime
 dependency, source code or private data is bundled in the SDK.
 
+## Unified pipeline and parity baseline (v0.13)
+
+    from ecu_map_core import analyze_full
+    result = analyze_full(firmware)
+
+The independent pipeline combines inline and unanchored searches plus optional
+code-anchored search and external-axis hypotheses. It preserves separate
+observations and reports per-stage search limits. Install the optional learning
+extra for the surface scanner; use include_surface=False for inline-only use.
+
+The separate local reference adapter tools/studio_reference.py calls a reviewed
+ECU Studio AI 1.21.0-rc2 installation for baseline comparison. The core does
+not depend on it. Its output is explicitly marked external and cannot count
+as independent parity. The new comparison gate requires independently attested
+lineages, complete references and no loss in per-case typed geometry metrics.
+See [parity baseline and gate](docs/PARITY_GATE.md).
+
 ## Physical interpretation
 
     from ecu_map_core.physical import ingest_physical
@@ -192,6 +212,9 @@ A raw scan never transfers scaling from a content match alone.
 | scan_layouts() | v2 structural profile enumeration |
 | analyze() | v3 combined inline candidate evidence |
 | search_windows() | Bounded raw payload ranking without A2L |
+| analyze_full() | Consolidated independent multi-detector analysis |
+| scan_legacy_refs() | Selected C16x/ST10, HC11 and 8051 address patterns |
+| parity_gate() | Strict per-case typed geometry parity assessment |
 | scan_tricore() | In-process TriCore address-pair hypotheses |
 | search_surfaces() | Bounded unanchored surface hypotheses |
 | transfer_names() | Reviewed sister-version name suggestions |
@@ -213,6 +236,7 @@ may receive separate axis hypotheses but do not have verified dimensions or axis
 
 ## Documentation
 
+- [Reference baseline and parity gate](docs/PARITY_GATE.md)
 - [ECU Studio AI capability parity and local comparison](docs/STUDIO_PARITY.md)
 - [External axis intelligence](docs/AXIS_INTELLIGENCE.md)
 - [TriCore analysis and fusion](docs/TRICORE.md)
@@ -247,7 +271,8 @@ and report rejected cases, false positives, precision and recall.
 - [x] Initial in-process TriCore address-pair analysis and same-start hypothesis fusion
 - [ ] TriCore control/dataflow, C16x/ST10, lookup argument recovery, cross-offset conflict resolution
 - [x] Conservative relocation-aware name transfer subset and unanchored surface search
-- [ ] Measured parity with ECU Studio, broader transfer and reviewed model promotion gates
+- [x] Unified independent pipeline, legacy address patterns and explicit reference mode
+- [ ] Measured independent parity with ECU Studio, broader transfer and reviewed model promotion gates
 - [x] Static cross-reference import and candidate association
 - [x] Exact typed candidate benchmark mechanics
 - [ ] Validate Ghidra exporter on real architectures; indirect addressing, dataflow and lookup routines
