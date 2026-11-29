@@ -51,6 +51,28 @@ class ReferenceBackendTests(unittest.TestCase):
         self.assertTrue(exact,"independent scanner missed artificial record")
         self.assertTrue(core["independent_core"])
 
+    def test_public_recognition_api_matches_actual_engine(self):
+        from dataclasses import asdict
+        from ecu_map_core import recognize
+        parallel.enable(False)
+        raw=bytearray(random.Random(742).randbytes(8192))
+        record=bytes([5,7,10,20,35,60,90,2,5,9,14,20,27,35]+
+                     [40+4*r+2*c for r in range(7) for c in range(5)])
+        raw[111:111+len(record)]=record
+        raw=bytes(raw)
+        for use_definitions in (False,True):
+            direct=scan_calibration_candidates(BinaryImage(raw),use_definitions=use_definitions)
+            self.assertTrue(direct)
+            result=recognize(raw,use_definitions=use_definitions)
+            self.assertEqual(result["backend"],"ecu_studio_recognition")
+            self.assertFalse(result["independent_core"])
+            self.assertEqual(result["bundled_definitions_enabled"],use_definitions)
+            self.assertEqual(len(result["candidates"]),len(direct))
+            for row,m in zip(result["candidates"],direct):
+                self.assertEqual(row["upstream"],json.loads(json.dumps(asdict(m))))
+                self.assertEqual((row["data_offset"],row["shape"]),(m.offset,[m.rows,m.cols]))
+                self.assertFalse(row["verified_function"])
+
     def test_csv_import_through_real_backend(self):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/"synthetic.bin"
