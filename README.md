@@ -2,7 +2,7 @@
 
 **An embeddable intelligence engine for automotive ECU calibration analysis.**
 
-Experimental SDK v0.17.0 · Python 3.10+ · Local and offline · Read-only
+Experimental SDK v0.18.0 · Python 3.10+ · Local and offline · Read-only
 
 ECU Map Core is a headless library intended for calibration editors, engineering
 workbenches and other host applications. It is not a standalone editor, chatbot,
@@ -36,7 +36,7 @@ AI services. Models and reference indices are supplied by the host.
 
 ## Quick start
 
-From the v0.17 development branch:
+From the v0.18 development branch:
 
     python -m pip install .
 
@@ -254,6 +254,16 @@ both reference coverage and false hypotheses; the scanner does not
 resolve external axes or storage order. See
 [vectorized discovery and local validation protocol](docs/VECTORIZED_DISCOVERY.md).
 
+## Learned candidate ranking (v0.18)
+
+    from ecu_map_core.ranking import discover_ranked
+    result = discover_ranked(firmware, local_model, threshold=.5)
+
+The separate ranking API uses a locally trained numeric tree model on
+actual generated candidate features. Selected and rejected candidates
+remain visible. Scores are uncalibrated; names, axes, units and function
+identity are not verified. See [candidate ranking](docs/CANDIDATE_RANKING.md).
+
 ## Physical interpretation
 
     from ecu_map_core.physical import ingest_physical
@@ -305,6 +315,7 @@ may receive separate axis hypotheses but do not have verified dimensions or axis
 
 ## Documentation
 
+- [Local candidate ranking](docs/CANDIDATE_RANKING.md)
 - [Vectorized discovery and local validation](docs/VECTORIZED_DISCOVERY.md)
 - [Bounded TriCore dataflow and lookup contracts](docs/LOOKUP_FLOW.md)
 - [CSV, XDF and RomRaider definition interoperability](docs/DEFINITIONS.md)
