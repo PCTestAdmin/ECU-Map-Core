@@ -45,6 +45,14 @@ class GeometryTests(unittest.TestCase):
         self.assertEqual(r["stop_reason"],"attempt_limit")
         self.assertEqual(r["anchors_processed"],0)
 
+    def test_cell_budget(self):
+        data,doc=fixture(list(range(20)))
+        cfg=GeometryConfig(min_rows=3,max_rows=4,min_cols=3,max_cols=5,
+            datatypes=("uint16",),byte_orders=("little",),max_cells=9)
+        r=search_anchored_geometry(data,CodeEvidence(data,doc),cfg)
+        self.assertEqual(r["cells_examined"],9)
+        self.assertEqual(r["stop_reason"],"cell_limit")
+
     def test_wrong_image(self):
         data,doc=fixture(list(range(20)))
         with self.assertRaises(ValueError):
