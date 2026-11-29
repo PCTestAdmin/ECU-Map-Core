@@ -5,7 +5,7 @@ __all__ = ["Candidate", "ScanConfig", "ScanResult", "scan", "FeatureModel"]
 from .layouts import LayoutSpec, LayoutCandidate, LayoutScanResult, PROFILES, scan_layouts
 
 __all__ += ["LayoutSpec", "LayoutCandidate", "LayoutScanResult", "PROFILES", "scan_layouts"]
-__version__ = "0.15.0"
+__version__ = "0.16.0"
 
 from .sdk import analyze
 __all__ += ["analyze"]
@@ -39,3 +39,7 @@ __all__ += ["detect_architecture", "inspect_regions", "annotate_candidates", "ex
 
 from .definitions import import_csv, import_xdf, import_romraider, decode_definition
 __all__ += ["import_csv", "import_xdf", "import_romraider", "decode_definition"]
+
+from .tricore_flow import scan_tricore_flow
+from .lookup import LookupContract, recover_lookup_maps
+__all__ += ["scan_tricore_flow", "LookupContract", "recover_lookup_maps"]
