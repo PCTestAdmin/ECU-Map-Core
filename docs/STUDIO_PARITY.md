@@ -116,3 +116,11 @@ Expanded candidate search allows constant payloads, repeated axis points
 and descending axes, with an optional expanded-population local ranker.
 Full flat axes, external-axis discovery and independent functional parity
 are still outstanding. No private measurements or models are included.
+
+## v0.20 update
+
+An optional broad profile catalog, schema-2 candidate-population ranking,
+and exact-context transfer across mapped segments extend recognition.
+The reference-assisted mode requires reviewed source definitions and an
+explicit same-lineage attestation. It is not evidence of independent
+functional parity. No private measurements or models are included.
