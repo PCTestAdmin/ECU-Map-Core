@@ -2,7 +2,7 @@
 
 **An embeddable intelligence engine for automotive ECU calibration analysis.**
 
-Experimental SDK v0.10.0 · Python 3.10+ · Local and offline · Read-only
+Experimental SDK v0.11.0 · Python 3.10+ · Local and offline · Read-only
 
 ECU Map Core is a headless library intended for calibration editors, engineering
 workbenches and other host applications. It is not a standalone editor, chatbot,
@@ -36,7 +36,7 @@ AI services. Models and reference indices are supplied by the host.
 
 ## Quick start
 
-From the v0.10 development branch:
+From the v0.11 development branch:
 
     python -m pip install .
 
@@ -73,7 +73,7 @@ C ABI/DLL is planned. There is no vendor-specific adapter yet.
 | 8/16/32-bit signed and unsigned, float32 | Profile-dependent |
 | Intel HEX / Motorola S-record | Local parsing, integrity checks |
 | Matched A2L reference extraction | Bounded subset, EPK required |
-| External/shared axes | Reference-backed extraction only |
+| External/shared axes | Reference extraction and experimental co-reference hypotheses |
 | Neural candidate ranking | Local optional MLP, uncalibrated |
 | Headerless window enumeration | Standalone bounded search |
 | Code-anchored variable rectangle search | Experimental, configurable shape range |
@@ -84,7 +84,8 @@ C ABI/DLL is planned. There is no vendor-specific adapter yet.
 | Static code cross-references | Import and candidate association; Ghidra adapter untested |
 | In-process TriCore disassembly | Optional Capstone; adjacent address-pair hypotheses |
 | Candidate fusion | Exact typed keys, same-start conflicts retained |
-| Automatic axis linking / indirect dataflow | Planned |
+| External axis hypotheses | Counted records at same-function static targets; not verified |
+| Lookup argument recovery / indirect dataflow | Planned |
 | Exact typed candidate benchmark | Implemented; independent real-firmware evaluation pending |
 | Native DLL / WinOLS integration | Planned, not verified |
 
@@ -135,6 +136,20 @@ memory accesses, function roles or control flow. Fusion retains exact-key
 observations and competing same-start hypotheses, without inventing certainty.
 See [TriCore analysis and fusion](docs/TRICORE.md).
 
+## External axis intelligence (v0.11)
+
+    from ecu_map_core import AxisProfile, link_axes
+
+    axes = link_axes(firmware, evidence, combined,
+                     profiles=[AxisProfile("uint16","uint16","little")])
+
+The scanner tests counted external axis records at targets referenced by
+the same imported static function as a payload. Storage identities are
+grouped by address, competing interpretations and unresolved X/Y orientation
+are retained. The in-process TriCore adapter does not yet recover function
+identities; a suitable static reference export is necessary for this step.
+See [external axis intelligence](docs/AXIS_INTELLIGENCE.md).
+
 ## Physical interpretation
 
     from ecu_map_core.physical import ingest_physical
@@ -157,6 +172,7 @@ A raw scan never transfers scaling from a content match alone.
 | analyze() | v3 combined inline candidate evidence |
 | search_windows() | Bounded raw payload ranking without A2L |
 | scan_tricore() | In-process TriCore address-pair hypotheses |
+| link_axes() | Bounded external axis and shared storage hypotheses |
 | fuse_candidates() | Exact typed candidate consolidation |
 | CodeEvidence | Firmware-bound static reference importer |
 | search_anchored_geometry() | Bounded variable-rectangle hypotheses at code anchors |
@@ -170,10 +186,11 @@ A raw scan never transfers scaling from a content match alone.
 
 All raw-binary scan addresses are file offsets, not ECU addresses.
 Search budgets and truncation must be respected. Headerless candidates
-do not yet have automatically reconstructed axes or verified dimensions.
+may receive separate axis hypotheses but do not have verified dimensions or axis assignments.
 
 ## Documentation
 
+- [External axis intelligence](docs/AXIS_INTELLIGENCE.md)
 - [TriCore analysis and fusion](docs/TRICORE.md)
 - [Code-anchored geometry and architectural comparison](docs/GEOMETRY.md)
 - [Static code evidence and exact benchmark](docs/CODE_INTELLIGENCE.md)
@@ -201,9 +218,10 @@ and report rejected cases, false positives, precision and recall.
 - [x] Bounded definition-free window enumeration
 - [x] Integrated inline analysis API and reference conversion subset
 - [x] Code-anchored variable shape hypotheses (standalone prototype)
-- [ ] Verify headerless boundaries, link external axes and add native code/dataflow evidence
+- [x] External counted-axis hypotheses and storage grouping
+- [ ] Verify headerless boundaries and axis assignments with lookup argument evidence
 - [x] Initial in-process TriCore address-pair analysis and same-start hypothesis fusion
-- [ ] TriCore control/dataflow, C16x/ST10, axis linkage, cross-offset conflict resolution
+- [ ] TriCore control/dataflow, C16x/ST10, lookup argument recovery, cross-offset conflict resolution
 - [ ] Relocation-aware name transfer and model promotion gates
 - [x] Static cross-reference import and candidate association
 - [x] Exact typed candidate benchmark mechanics
