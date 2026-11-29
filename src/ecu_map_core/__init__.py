@@ -1,5 +1,8 @@
-"""Headless ECU map discovery and learned classification, API v1."""
+"""Headless ECU map discovery and learned classification, APIs v1 and v2."""
 from .core import Candidate, ScanConfig, ScanResult, scan, FeatureModel
 
 __all__ = ["Candidate", "ScanConfig", "ScanResult", "scan", "FeatureModel"]
-__version__ = "0.1.0"
+from .layouts import LayoutSpec, LayoutCandidate, LayoutScanResult, PROFILES, scan_layouts
+
+__all__ += ["LayoutSpec", "LayoutCandidate", "LayoutScanResult", "PROFILES", "scan_layouts"]
+__version__ = "0.2.0"
