@@ -7,9 +7,9 @@ Local and offline · Read-only · No external AI services · Python 3.10+
 ## Project status
 
 The default branch currently contains the experimental v0.1.0 baseline.
-Active development has progressed to **v0.20.0**, available in the
-[development branch](https://github.com/PCTestAdmin/ECU-Map-Core/tree/feature/context-ranking-v0.20).
-The latest [full README and SDK examples](https://github.com/PCTestAdmin/ECU-Map-Core/blob/feature/context-ranking-v0.20/README.md)
+Active development has progressed to **v0.21.0**, available in the
+[development branch](https://github.com/PCTestAdmin/ECU-Map-Core/tree/feature/studio-recognition-v0.21).
+The latest [full README and SDK examples](https://github.com/PCTestAdmin/ECU-Map-Core/blob/feature/studio-recognition-v0.21/README.md)
 describe that development version. These changes are not yet merged into
 main and are not a production release.
 
@@ -34,10 +34,10 @@ main and are not a production release.
 | v0.17 – vectorized inline discovery | [PR #17](https://github.com/PCTestAdmin/ECU-Map-Core/pull/17), SDK CI and reference integration passed |
 | v0.18 – learned candidate ranking | [PR #18](https://github.com/PCTestAdmin/ECU-Map-Core/pull/18), SDK CI and reference integration passed |
 | v0.19 – expanded coverage and local retraining | [PR #19](https://github.com/PCTestAdmin/ECU-Map-Core/pull/19), SDK CI and reference integration passed |
-| v0.20 – broad mixed-axis discovery and contextual ranking | [PR #20](https://github.com/PCTestAdmin/ECU-Map-Core/pull/20), pending CI validation |
+| v0.20 – broad mixed-axis discovery and contextual ranking | [PR #20](https://github.com/PCTestAdmin/ECU-Map-Core/pull/20), SDK CI and reference integration passed |
+| v0.21 – actual ECU Studio recognition backend | [PR #21](https://github.com/PCTestAdmin/ECU-Map-Core/pull/21), pending CI validation |
 
-The goal is an independent library for other calibration applications,
-not a new editor. The development branch combines structural evidence,
+The goal is a separate headless SDK for other calibration applications, not a new editor. The v0.21 primary recognize() API directly uses the actual ECU Studio recognition engine. Earlier independent detectors remain research alternatives. The development branch combines structural evidence,
 optional local neural scoring, semantic topic hypotheses and reference
 name suggestions. Physical conversion is supported only from matched
 reference metadata. Static cross-reference import and candidate association are implemented in the development branch; the initial Ghidra adapter has not been tested in Ghidra. Full autonomous map identification, indirect code analysis, a native DLL and WinOLS integration remain development goals.
@@ -49,9 +49,9 @@ The v0.10 development branch adds an optional in-process Capstone TriCore adapte
 
 The v0.11 development branch adds bounded external axis hypotheses from imported same-function references, address-based storage grouping and ambiguity handling. Verified lookup roles and real-ECU axis accuracy remain open.
 
-ECU Studio AI is now the functional comparison target for the analysis SDK. The [parity matrix](https://github.com/PCTestAdmin/ECU-Map-Core/blob/feature/context-ranking-v0.20/docs/STUDIO_PARITY.md) distinguishes independent partial implementations from missing capabilities. v0.12 adds unanchored surface hypotheses and conservative sister-version name transfer. Actual parity has not been demonstrated.
+ECU Studio AI is now the functional comparison target for the analysis SDK. The [parity matrix](https://github.com/PCTestAdmin/ECU-Map-Core/blob/feature/studio-recognition-v0.21/docs/STUDIO_PARITY.md) distinguishes independent partial implementations from missing capabilities. v0.12 adds unanchored surface hypotheses and conservative sister-version name transfer. Actual parity has not been demonstrated.
 
-The v0.13 branch combines the independent detection stages and adds selected legacy CPU address patterns. A separate local ECU Studio reference tool and [strict parity gate](https://github.com/PCTestAdmin/ECU-Map-Core/blob/feature/context-ranking-v0.20/docs/PARITY_GATE.md) define the comparison workflow. Independent parity has not been demonstrated; using the external reference backend is not a substitute.
+The v0.13 branch combines the independent detection stages and adds selected legacy CPU address patterns. A separate local ECU Studio reference tool and [strict parity gate](https://github.com/PCTestAdmin/ECU-Map-Core/blob/feature/studio-recognition-v0.21/docs/PARITY_GATE.md) define the comparison workflow. Independent parity has not been demonstrated; using the external reference backend is not a substitute.
 
 v0.14 adds CPU signature hypotheses, byte-region context and an optional 30-profile mixed-width record catalog. CPU identity, calibration regions and full independent parity remain unverified.
 
@@ -66,6 +66,8 @@ v0.18 adds optional local candidate ranking with portable numeric tree models, s
 v0.19 adds opt-in support for constant payloads and repeated monotone axes, and an expanded local ranker training mode. Higher candidate coverage is not evidence of full detection or naming accuracy. No private measurements or weights are published.
 
 v0.20 adds a 66-profile broad catalog, optional contextual ranker and separate exact-context reference transfer for related images. Independent coverage, selection precision and functional naming must be assessed separately. No private measurements or weights are published.
+
+v0.21 uses the actual pinned ECU Studio scanner through the primary public SDK and local JSON command. The recognition path requires a separately installed upstream package; no changes to ECU Studio AI itself. See [installation and GPL licensing](https://github.com/PCTestAdmin/ECU-Map-Core/blob/feature/studio-recognition-v0.21/docs/STUDIO_BACKEND.md). Real-firmware accuracy has not yet been measured for this integration.
 
 **Data privacy:** never commit real firmware, reference definitions,
 extracted training data, private reference indices or learned weights.
