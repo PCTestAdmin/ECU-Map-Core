@@ -2,7 +2,7 @@
 
 **An embeddable intelligence engine for automotive ECU calibration analysis.**
 
-Experimental SDK v0.19.0 · Python 3.10+ · Local and offline · Read-only
+Experimental SDK v0.20.0 · Python 3.10+ · Local and offline · Read-only
 
 ECU Map Core is a headless library intended for calibration editors, engineering
 workbenches and other host applications. It is not a standalone editor, chatbot,
@@ -36,7 +36,7 @@ AI services. Models and reference indices are supplied by the host.
 
 ## Quick start
 
-From the v0.19 development branch:
+From the v0.20 development branch:
 
     python -m pip install .
 
@@ -277,6 +277,21 @@ candidate population. Prior defaults are unchanged; scores are
 uncalibrated and higher coverage is not proof of correct selection.
 See [expanded coverage](docs/EXPANDED_COVERAGE.md).
 
+## Contextual candidate selection (v0.20)
+
+The broad packed-record catalog contains 66 layout profiles. Schema-2
+rankers use 46 numeric features, including candidate-population context.
+They require a complete segment scan with matching discovery settings.
+Schema-1 models remain available.
+
+    from ecu_map_core.ranking import discover_ranked
+    result = discover_ranked(firmware, local_context_model, threshold=.5)
+
+A separate optional exact-context transfer API can reuse reviewed
+definitions across explicitly related mapped images. This mode is not
+autonomous recognition. See [contextual ranking and reference
+transfer](docs/CONTEXT_RANKING.md) for limits and usage.
+
 ## Physical interpretation
 
     from ecu_map_core.physical import ingest_physical
@@ -328,6 +343,7 @@ may receive separate axis hypotheses but do not have verified dimensions or axis
 
 ## Documentation
 
+- [Contextual ranking and exact-context transfer](docs/CONTEXT_RANKING.md)
 - [Expanded structural coverage and training](docs/EXPANDED_COVERAGE.md)
 - [Local candidate ranking](docs/CANDIDATE_RANKING.md)
 - [Vectorized discovery and local validation](docs/VECTORIZED_DISCOVERY.md)
