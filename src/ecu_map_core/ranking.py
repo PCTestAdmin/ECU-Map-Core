@@ -161,3 +161,20 @@ def rank_candidates(data,keys,model,*,threshold=.5):
             "candidates":[(k,s) for k,s in ranked if s>=threshold],
             "rejected":[(k,s) for k,s in ranked if s<threshold],
             "verified_function":False}
+
+
+def discover_ranked(data,model,*,threshold=.5,profiles=None,**scan_options):
+    """Independent raw-segment discovery followed by optional local ranking."""
+    from hashlib import sha256
+    from .fast_scan import scan_inline_keys,EXTENDED_PROFILES
+    keys,diagnostics=scan_inline_keys(data,profiles=EXTENDED_PROFILES if profiles is None else profiles,**scan_options)
+    result=rank_candidates(data,keys,model,threshold=threshold)
+    def row(item):
+        (at,ny,nx,kind,bo),score=item
+        return {"data_offset":at,"shape":[ny,nx],"datatype":kind,"byte_order":bo,
+                "rank_score":score,"label":None,"verified_function":False}
+    return dict(result,schema_version=1,firmware_sha256=sha256(data).hexdigest(),
+                address_kind="file_offset_bytes",backend="independent_core",independent_core=True,
+                candidates=[row(r) for r in result["candidates"]],
+                rejected=[row(r) for r in result["rejected"]],
+                raw_candidate_count=len(keys),truncated=diagnostics["truncated"],scan=diagnostics)
