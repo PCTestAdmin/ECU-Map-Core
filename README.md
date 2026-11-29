@@ -1,4 +1,4 @@
-# ECU Map Core SDK — v0.1.0 (experimental)
+# ECU Map Core SDK — v0.2.0 (experimental)
 
 A local, headless, read-only library for host applications such as calibration
 workbenches. No GUI, cloud service, LLM, or ECU Studio dependency.
@@ -28,7 +28,46 @@ byte offsets, not ECU addresses. A future native C ABI/DLL would remove
 the Python runtime requirement. There is no implemented WinOLS plugin,
 vendor agreement, or verified WinOLS import interface yet.
 
-## What v0.1 actually does
+## Extended layout discovery (v0.2)
+
+The original scan() function and its v1 JSON/model format remain available.
+Use scan_layouts() to enumerate explicitly selected v2 layout hypotheses:
+
+    from ecu_map_core import PROFILES, scan_layouts
+
+    result = scan_layouts(raw_binary, [
+        PROFILES["u16_counts_inline_xy_u16"],
+        PROFILES["u16_counts_inline_xy_s16"],
+    ])
+    print(result.to_dict())
+
+For a host using the subprocess adapter:
+
+    python -m ecu_map_core original.bin --layout u16_counts_inline_xy_s16
+
+Built-in profiles:
+
+| Profile | Layout |
+| --- | --- |
+| u16_counts_inline_xy_u16 | uint16 table |
+| u8_counts_inline_xy_u8 | uint8 table |
+| u16_counts_inline_xy_s16 | signed int16 values |
+| u16_counts_inline_sxy_s32 | signed int16 axes, int32 values |
+| u16_counts_inline_xy_f32 | float32 values |
+| u16_count_inline_x_u16 | uint16 curve |
+| u16_count_inline_x_s16 | signed int16 curve |
+
+Custom LayoutSpec objects allow independent count, X, Y and payload types
+(including uint32). These are hypothetical generic record layouts, not
+verified Bosch or other OEM layouts. All fields share byte order.
+Descending axes and constant payloads are opt-in. NaN/infinity is rejected.
+Overlapping hypotheses remain separate; their structural score is a
+smoothness heuristic, not a confidence probability. Version 2 returns
+explicit candidate/attempt limit status. Select only relevant profiles
+to control false positives and runtime. v2 has no semantic classifier yet;
+the v1 model is intentionally not reused for incompatible feature types.
+
+## What v0.1 still does
 
 - Scans raw binary data for one explicit layout: uint16 X/Y dimensions,
   ascending inline X and Y axes, then uint16 row-major values.
@@ -42,9 +81,10 @@ vendor agreement, or verified WinOLS import interface yet.
 - Does not alter firmware, connect to vehicles, tune or flash anything.
 
 This is a deliberately limited reference implementation, not a replacement
-for the existing ECU Studio analyzers. It cannot discover arbitrary layouts,
+for the existing ECU Studio analyzers. The legacy v1 scanner cannot discover arbitrary layouts,
 shared axes, signed data, floating-point maps, constant maps or maps without
-dimension headers. False positives and false negatives remain possible.
+dimension headers. The v2 engine adds explicit profiles but does not infer
+shared axes, pointers, padding, or headerless tables. False positives and false negatives remain possible.
 
 ## Training
 
