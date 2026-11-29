@@ -7,9 +7,9 @@ Local and offline · Read-only · No external AI services · Python 3.10+
 ## Project status
 
 The default branch currently contains the experimental v0.1.0 baseline.
-Active development has progressed to **v0.7.0**, available in the
-[development branch](https://github.com/PCTestAdmin/ECU-Map-Core/tree/feature/integrated-sdk-v0.7).
-The latest [full README and SDK examples](https://github.com/PCTestAdmin/ECU-Map-Core/blob/feature/integrated-sdk-v0.7/README.md)
+Active development has progressed to **v0.8.0**, available in the
+[development branch](https://github.com/PCTestAdmin/ECU-Map-Core/tree/feature/code-intelligence-v0.8).
+The latest [full README and SDK examples](https://github.com/PCTestAdmin/ECU-Map-Core/blob/feature/code-intelligence-v0.8/README.md)
 describe that development version. These changes are not yet merged into
 main and are not a production release.
 
@@ -21,14 +21,14 @@ main and are not a production release.
 | v0.4.1 – Motorola S-record | [PR #4](https://github.com/PCTestAdmin/ECU-Map-Core/pull/4) |
 | v0.5 – definition-free candidate enumeration | [PR #5](https://github.com/PCTestAdmin/ECU-Map-Core/pull/5) |
 | v0.6 – semantic topics and reference matching | [PR #6](https://github.com/PCTestAdmin/ECU-Map-Core/pull/6), synthetic CI passed |
-| v0.7 – integrated SDK and physical interpretation | [PR #7](https://github.com/PCTestAdmin/ECU-Map-Core/pull/7), pending validation |
+| v0.7 – integrated SDK and physical interpretation | [PR #7](https://github.com/PCTestAdmin/ECU-Map-Core/pull/7), synthetic CI passed |
+| v0.8 – static code evidence and exact benchmark | [PR #8](https://github.com/PCTestAdmin/ECU-Map-Core/pull/8), pending validation |
 
 The goal is an independent library for other calibration applications,
 not a new editor. The development branch combines structural evidence,
 optional local neural scoring, semantic topic hypotheses and reference
 name suggestions. Physical conversion is supported only from matched
-reference metadata. Full autonomous map identification, code analysis,
-a native DLL and WinOLS integration remain development goals.
+reference metadata. Static cross-reference import and candidate association are implemented in the development branch; the initial Ghidra adapter has not been tested in Ghidra. Full autonomous map identification, indirect code analysis, a native DLL and WinOLS integration remain development goals.
 No real-firmware accuracy or verified vendor integration is claimed.
 
 **Data privacy:** never commit real firmware, reference definitions,
