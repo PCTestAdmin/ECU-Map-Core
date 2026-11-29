@@ -56,6 +56,30 @@ PROFILES = {
 }
 
 
+def extended_record_profiles():
+    """Return a bounded 30-profile set for packed mixed-width records.
+
+    Counts and axes may have different widths; selected asymmetric axes
+    are supported. Profiles are hypotheses, not ECU format identification.
+    Existing public PROFILES and the legacy default remain unchanged.
+    """
+    choices=list(PROFILES.values())
+    def add(dim,count,x,y,z):
+        if not any((p.dimensions,p.count_type,p.x_type,p.y_type,p.value_type)==(dim,count,x,y,z)
+                   for p in choices):
+            choices.append(LayoutSpec(f"mixed_{dim}_{count}_{x}_{y or 'none'}_{z}",dim,count,x,y,z))
+    for count in ("uint8","uint16"):
+        for axis in ("uint8","uint16"):
+            for payload in ("uint8","int8","uint16","int16"):
+                add(2,count,axis,axis,payload)
+            for payload in (axis,"int"+axis[4:]):
+                add(1,count,axis,None,payload)
+    for x,y in (("uint8","uint16"),("uint16","uint8")):
+        for payload in ("uint16","int16"):
+            add(2,"uint8",x,y,payload)
+    return tuple(choices)
+
+
 def _size(kind: str) -> int:
     return struct.calcsize("<" + _FORMATS[kind])
 
