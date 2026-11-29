@@ -15,7 +15,7 @@ metrics cannot be inherited by this SDK.
 | Header and curve records | axis_records, curve_records | Partial: optional 30 packed profiles, mixed widths; no record-chain recovery |
 | Headerless inferred row pitch | structure_scan | New bounded variable-grid surface search; not equivalent pitch inference |
 | Native CPU reference detection | cpu_refs, structure_scan, tricore_refs | Partial TriCore address pairs and explicit C16x/ST10, 8051, HC11 pattern scans |
-| TriCore call/lookup roles and dataflow | tricore_refs, tricore_flow | Missing |
+| TriCore call/lookup roles and dataflow | tricore_refs, tricore_flow | Partial: explicit blocks, straight-line trace and reviewed contracts; no automatic role discovery |
 | Shared axis object identity | axis_refs | Partial co-reference hypotheses |
 | Typed geometry reconciliation | fusion, precision | Partial exact-key fusion |
 | Sister-version name transfer | name_transfer | New stricter unique-context transfer subset |
@@ -86,3 +86,10 @@ Independent CSV, XML XDF and direct RomRaider definition readers now exist.
 Nonpacked storage, legacy XDF, linked XDF axes, RomRaider inheritance and
 non-affine conversions remain outside these subsets. The v0.14 pinned Studio
 integration passed; independent real-data parity remains unmeasured.
+
+## v0.16 update
+
+The new independent local flow and lookup stages can reconstruct typed
+geometry from caller-reviewed block mappings and routine contracts.
+Automatic role recovery and branch-aware flow are still missing. v0.15
+SDK and pinned Studio integration tests passed. Real-image parity is open.
