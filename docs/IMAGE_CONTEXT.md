@@ -36,3 +36,15 @@ Reference architecture comparison: ECU Studio AI main commit
 0df29ee6360f2efdfd195a058966ae7586e4c29c, core/architecture.py,
 core/data_regions.py and core/region_classes.py. The SDK implementation
 is independent and is not a complete port or measured equivalent.
+
+## Mixed-width packed records
+
+extended_record_profiles() returns 30 unique profiles, preserving the original
+seven and adding selected mixed-width 2-D records and byte curves. Counts
+may be 8 or 16 bits; X/Y widths can differ in selected profiles. Use the
+catalog explicitly with analyze_full(profiles=extended_record_profiles()).
+The scan budget applies to every profile and endian; wider enumeration is
+not faster or more complete by itself. The existing default profile set is
+unchanged. Nonpacked records, external axes and arbitrary padding require
+other evidence. Tests include a signed 16-bit payload with asymmetric axes
+at an odd header offset and an 8-bit curve.
