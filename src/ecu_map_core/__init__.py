@@ -5,7 +5,7 @@ __all__ = ["Candidate", "ScanConfig", "ScanResult", "scan", "FeatureModel"]
 from .layouts import LayoutSpec, LayoutCandidate, LayoutScanResult, PROFILES, scan_layouts
 
 __all__ += ["LayoutSpec", "LayoutCandidate", "LayoutScanResult", "PROFILES", "scan_layouts"]
-__version__ = "0.12.0"
+__version__ = "0.13.0"
 
 from .sdk import analyze
 __all__ += ["analyze"]
@@ -26,3 +26,8 @@ __all__ += ["AxisProfile", "link_axes"]
 from .surfaces import SurfaceConfig, search_surfaces
 from .transfer import transfer_names
 __all__ += ["SurfaceConfig", "search_surfaces", "transfer_names"]
+
+from .legacy_refs import scan_legacy_refs
+from .pipeline import analyze_full
+from .parity import ParityPolicy, compare_case, parity_gate
+__all__ += ["scan_legacy_refs", "analyze_full", "ParityPolicy", "compare_case", "parity_gate"]
