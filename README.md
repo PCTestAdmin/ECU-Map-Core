@@ -2,7 +2,7 @@
 
 **An embeddable intelligence engine for automotive ECU calibration analysis.**
 
-Experimental SDK v0.20.0 · Python 3.10+ · Local and offline · Read-only
+Experimental SDK v0.21.0 · Python 3.10+ · Local and offline · Read-only
 
 ECU Map Core is a headless library intended for calibration editors, engineering
 workbenches and other host applications. It is not a standalone editor, chatbot,
@@ -12,6 +12,28 @@ locally trainable machine learning and reference-backed interpretation.
 > Research prototype. Do not use its hypotheses as verified calibration
 > definitions. No confirmed WinOLS integration, commercial release or
 > production-grade detection accuracy is claimed.
+
+## Primary recognition backend (v0.21)
+
+ECU Map Core now directly uses the actual ECU Studio AI recognition engine
+for its primary headless recognition API. No upstream repository is changed.
+Install the pinned engine in a separate local environment as described in
+[installation and licensing](docs/STUDIO_BACKEND.md).
+
+    from pathlib import Path
+    from ecu_map_core import recognize
+
+    result = recognize(Path("original.bin").read_bytes())
+
+    # From C#, C++ or another host via local JSON:
+    # ecu-map-recognize original.bin
+
+The API preserves the complete upstream candidate list and native metadata,
+including axis information and code evidence. The existing independent
+experiments remain available, but do not replace or filter these results.
+For a reference-free benchmark use recognize(data, use_definitions=False).
+The upstream engine is GPL-3.0-only; review distribution obligations before
+embedding or shipping a combined product. No GUI, cloud or firmware writes.
 
 ## Architecture
 
@@ -36,7 +58,7 @@ AI services. Models and reference indices are supplied by the host.
 
 ## Quick start
 
-From the v0.20 development branch:
+For the legacy independent API (not the primary recognition path):
 
     python -m pip install .
 
@@ -88,7 +110,7 @@ C ABI/DLL is planned. There is no vendor-specific adapter yet.
 | Vectorized inline key discovery | Separate NumPy API, 31 configurable generic profiles, explicit limits |
 | Integrated SDK | v3 inline API and unified independent multi-detector pipeline |
 | C16x/ST10, HC11, 8051 | Explicit-region immediate address hypotheses |
-| ECU Studio reference mode | Separate local developer adapter, not independent parity |
+| ECU Studio recognition | Primary recognize() SDK backend calling the actual pinned engine; separate local installation required |
 | Independent parity gate | Strict typed 2D geometry evaluation; real-data validation pending |
 | Static code cross-references | Import and candidate association; Ghidra adapter untested |
 | In-process TriCore disassembly | Optional Capstone; adjacent address-pair hypotheses |
@@ -175,8 +197,8 @@ flash workflows are deliberately outside scope.
 Both APIs return unverified hypotheses; name transfer does not transfer
 axes, scaling or units. Surface search needs the optional learning extra.
 The local comparison tool tools/compare_studio.py is developer-only and
-requires a separately installed ECU Studio checkout. No Studio runtime
-dependency, source code or private data is bundled in the SDK.
+requires a separately installed ECU Studio checkout. This older independent path has no Studio runtime dependency; the new
+recognize() API requires a separately installed Studio engine.
 
 ## Unified pipeline and parity baseline (v0.13)
 
@@ -189,7 +211,7 @@ observations and reports per-stage search limits. Install the optional learning
 extra for the surface scanner; use include_surface=False for inline-only use.
 
 The separate local reference adapter tools/studio_reference.py calls a reviewed
-ECU Studio AI 1.21.0-rc2 installation for baseline comparison. The core does
+ECU Studio AI 1.21.0-rc2 installation for baseline comparison. The older independent pipeline does
 not depend on it. Its output is explicitly marked external and cannot count
 as independent parity. The new comparison gate requires independently attested
 lineages, complete references and no loss in per-case typed geometry metrics.
@@ -343,6 +365,7 @@ may receive separate axis hypotheses but do not have verified dimensions or axis
 
 ## Documentation
 
+- [Primary ECU Studio recognition backend](docs/STUDIO_BACKEND.md)
 - [Contextual ranking and exact-context transfer](docs/CONTEXT_RANKING.md)
 - [Expanded structural coverage and training](docs/EXPANDED_COVERAGE.md)
 - [Local candidate ranking](docs/CANDIDATE_RANKING.md)
