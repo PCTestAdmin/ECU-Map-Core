@@ -1,4 +1,4 @@
-# ECU Map Core SDK — v0.3.0 (experimental)
+# ECU Map Core SDK — v0.4.0 (experimental)
 
 A local, headless, read-only library for host applications such as calibration
 workbenches. No GUI, cloud service, LLM, or ECU Studio dependency.
@@ -93,6 +93,13 @@ the software identity and extracts supported inline and shared-axis records
 as raw training examples. It intentionally does not infer physical units
 or train semantic labels automatically. See
 [reference ingestion and data privacy](docs/REFERENCE_INGESTION.md).
+
+## Local neural learning (v0.4)
+
+Experimental MLP scoring of selected payload windows, with exact duplicate
+exclusion and explicit invalid-test detection. See
+[learning pipeline](docs/LEARNING.md). No pretrained weights are included.
+The original v1 model and v2 scanner remain unchanged.
 
 ## Training
 
