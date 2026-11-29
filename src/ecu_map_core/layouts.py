@@ -183,11 +183,13 @@ def scan_layouts(data: bytes, layouts: Sequence[LayoutSpec],
 
     for pos in range(cfg.start, stop, cfg.stride):
         for p in profiles:
-            for order in dict.fromkeys(cfg.endians):
+            kinds = (p.count_type, p.x_type, p.value_type) + ((p.y_type,) if p.y_type else ())
+            orders = ("not_applicable",) if all(_size(k) == 1 for k in kinds) else tuple(dict.fromkeys(cfg.endians))
+            for order in orders:
                 if attempts >= max_attempts:
                     return result("attempt_limit", pos)
                 attempts += 1
-                prefix = "<" if order == "little" else ">"
+                prefix = ">" if order == "big" else "<"
                 xo = pos + p.dimensions * _size(p.count_type)
                 if xo > stop:
                     continue
