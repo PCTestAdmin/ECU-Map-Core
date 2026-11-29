@@ -41,6 +41,15 @@ class ReferenceBackendTests(unittest.TestCase):
                          [(m["offset"],m["rows"],m["cols"],m["dtype"],m["endian"],m["record_layout"])
                           for m in output["candidates"]])
         self.assertFalse(any(m["verified"] for m in output["candidates"]))
+        # Check a known artificial map in the independent engine as well.
+        # A synthetic hit is not a real-firmware parity assertion.
+        from ecu_map_core import analyze_full, PROFILES
+        core=analyze_full(bytes(raw),profiles=[PROFILES["u8_counts_inline_xy_u8"]],
+                          include_surface=False)
+        exact=[r for r in core["candidates"] if r["data_offset"]==start+14
+               and r["shape"]==[7,5] and r["datatype"]=="uint8"]
+        self.assertTrue(exact,"independent scanner missed artificial record")
+        self.assertTrue(core["independent_core"])
 
     def test_csv_import_through_real_backend(self):
         with tempfile.TemporaryDirectory() as tmp:
