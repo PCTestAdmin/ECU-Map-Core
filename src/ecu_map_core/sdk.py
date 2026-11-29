@@ -8,13 +8,18 @@ _TYPES = {"uint8":"UBYTE","int8":"SBYTE","uint16":"UWORD","int16":"SWORD",
 
 def analyze(data, *, profiles=None, config=None, detection_model=None,
             semantic_model=None, reference_index=None, max_attempts=100000,
-            allow_descending=False, allow_constant=False):
+            allow_descending=False, allow_constant=False, code_evidence=None):
     """Return versioned JSON-compatible hypotheses from one SDK entry point.
 
     Models/index are optional and local. A raw firmware scan has no reliable
     physical scaling, so units/factors remain unknown even on reference hits.
     No score fusion or probability claims; no firmware writes or networking.
     """
+    if code_evidence is not None:
+        from .code_evidence import CodeEvidence
+        if not isinstance(code_evidence, CodeEvidence):
+            raise TypeError('CodeEvidence required')
+        code_evidence.verify_image(data)
     if profiles is None:
         profiles = (PROFILES["u16_counts_inline_xy_u16"],)
     result = scan_layouts(data, profiles, config or ScanConfig(),
@@ -47,9 +52,12 @@ def analyze(data, *, profiles=None, config=None, detection_model=None,
             row["reference"] = reference_index.identify(example)
         row["physical"] = {"status":"unknown_without_matched_definition",
                            "axes":None,"unit":None,"factor":None,"offset":None}
+        row["code"] = (code_evidence.describe(c) if code_evidence is not None else
+                       {"status":"not_requested","references":[],"verified_function":False})
         row["verified_function"] = False
         rows.append(row)
-    return {"schema_version":3,"address_kind":"file_offset_bytes",
+    from .code_evidence import link_shared_functions
+    return {"schema_version":3,"code_groups":link_shared_functions(rows),"address_kind":"file_offset_bytes",
             "requested_range":list(result.requested_range),"layouts":list(result.layouts),
             "attempts":result.attempts,"truncated":result.truncated,
             "stop_reason":result.stop_reason,"stopped_at":result.stopped_at,
