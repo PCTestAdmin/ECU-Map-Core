@@ -5,7 +5,7 @@ __all__ = ["Candidate", "ScanConfig", "ScanResult", "scan", "FeatureModel"]
 from .layouts import LayoutSpec, LayoutCandidate, LayoutScanResult, PROFILES, scan_layouts
 
 __all__ += ["LayoutSpec", "LayoutCandidate", "LayoutScanResult", "PROFILES", "scan_layouts"]
-__version__ = "0.13.0"
+__version__ = "0.14.0"
 
 from .sdk import analyze
 __all__ += ["analyze"]
@@ -31,3 +31,8 @@ from .legacy_refs import scan_legacy_refs
 from .pipeline import analyze_full
 from .parity import ParityPolicy, compare_case, parity_gate
 __all__ += ["scan_legacy_refs", "analyze_full", "ParityPolicy", "compare_case", "parity_gate"]
+
+from .architecture import detect_architecture
+from .regions import inspect_regions, annotate_candidates
+from .layouts import extended_record_profiles
+__all__ += ["detect_architecture", "inspect_regions", "annotate_candidates", "extended_record_profiles"]
