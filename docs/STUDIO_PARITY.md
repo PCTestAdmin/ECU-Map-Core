@@ -102,3 +102,10 @@ complete detector. The documented local reference protocol evaluates typed
 payload keys without supplying reference addresses to the scan. Private
 benchmark inputs and results are not published. Independent full parity
 remains unestablished.
+
+## v0.18 update
+
+An optional independent candidate ranker learns from structural search
+hypotheses using local reference-match labels. It does not establish
+complete map coverage, functional naming or independent production parity.
+No trained models or private benchmark results are bundled.
