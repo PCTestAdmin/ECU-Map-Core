@@ -52,7 +52,7 @@ def _axis(data,evidence,address,profile,max_points):
     return _read_axis(data,evidence,at,profile,n)
 
 
-def recover_lookup_maps(data,evidence,flow,contracts,*,max_calls=20000,max_points=64):
+def recover_lookup_maps(data,evidence,flow,contracts,*,max_calls=20000,max_points=64,max_cells=2000000):
     """Suggest maps only when reviewed call roles and bounded storage agree.
 
     A contract is not learned or verified by this module. No automatic routine
@@ -65,7 +65,7 @@ def recover_lookup_maps(data,evidence,flow,contracts,*,max_calls=20000,max_point
     if (flow.get("schema_version")!=1 or flow.get("firmware_sha256")!=digest or
             flow.get("status")!="bounded_flow_hypotheses" or flow.get("address_kind")!="cpu_addresses"):
         raise ValueError("flow image or schema mismatch")
-    if not 1<=max_calls<=200000 or not 2<=max_points<=128:
+    if not 1<=max_calls<=200000 or not 2<=max_points<=128 or not 1<=max_cells<=10000000:
         raise ValueError("invalid lookup budgets")
     roles={}
     for contract in contracts:
@@ -74,11 +74,16 @@ def recover_lookup_maps(data,evidence,flow,contracts,*,max_calls=20000,max_point
         roles[contract.callee]=contract
     if len(roles)>4096: raise ValueError("too many contracts")
     rows=[]
+    cells=examined=0
+    stop=None
     rejected={}
     def reject(reason):
         rejected[reason]=rejected.get(reason,0)+1
     for i,call in enumerate(flow["calls"]):
-        if i>=max_calls: break
+        if i>=max_calls:
+            stop='call_limit'
+            break
+        examined+=1
         c=roles.get(call["callee"])
         if c is None:
             reject("no_reviewed_contract")
@@ -106,6 +111,10 @@ def recover_lookup_maps(data,evidence,flow,contracts,*,max_calls=20000,max_point
         if (at,end)==(x["header_offset"],x["end_offset"]) or (y and (at,end)==(y["header_offset"],y["end_offset"])) or any(b>c0 for (_,b),(c0,_) in zip(spans,spans[1:])):
             reject("overlapping_storage")
             continue
+        if cells+nx*ny>max_cells:
+            stop="cell_limit"
+            break
+        cells+=nx*ny
         vals=fmt.unpack_from(data,at)
         if not all(math.isfinite(v) for v in vals):
             reject("nonfinite_payload")
@@ -118,6 +127,6 @@ def recover_lookup_maps(data,evidence,flow,contracts,*,max_calls=20000,max_point
                      "label":None,"unit":None,"factor":None,"offset":None,"verified_function":False})
     return {"schema_version":1,"candidate_kind":"lookup_contract_geometry",
             "firmware_sha256":digest,"address_kind":"file_offset_bytes",
-            "candidates":rows,"rejected":rejected,"calls_examined":min(len(flow["calls"]),max_calls),
-            "truncated":bool(flow.get("truncated") or len(flow["calls"])>max_calls),
+            "candidates":rows,"rejected":rejected,"calls_examined":examined,"cells_examined":cells,"stop_reason":stop,
+            "truncated":bool(flow.get("truncated") or stop),
             "status":"unverified_lookup_hypotheses"}
