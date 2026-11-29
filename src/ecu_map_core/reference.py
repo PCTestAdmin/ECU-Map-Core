@@ -281,6 +281,22 @@ def extract_inline(image, ref, layouts, order):
             'conversion': ref.conversion, 'name': ref.name}
 
 
+def parse_firmware(lines):
+    """Detect Intel HEX or Motorola S-record from the first nonblank line."""
+    from itertools import chain
+    from .srecord import parse_srecord
+    it = iter(lines)
+    first = next((line for line in it if line.strip()), None)
+    if first is None:
+        raise ValueError('empty firmware')
+    records = chain((first,), it)
+    if first.strip().startswith(':'):
+        return parse_hex(records)
+    if first.strip().startswith('S'):
+        return parse_srecord(records)
+    raise ValueError('unsupported firmware format')
+
+
 def ingest_references(a2l_text, hex_lines):
     """Return reference-backed raw examples and counts of unsupported records.
 
@@ -289,7 +305,7 @@ def ingest_references(a2l_text, hex_lines):
     """
     from collections import Counter
     refs, axes, layouts, order, epk, address = load_a2l(a2l_text)
-    image = parse_hex(hex_lines)
+    image = parse_firmware(hex_lines)
     verify_identity(image, epk, address)
     examples, skipped = [], Counter()
     for ref in refs:
