@@ -33,6 +33,9 @@ class LayoutTests(unittest.TestCase):
         self.assertEqual(c.data_offset, 10)
         self.assertEqual(c.shape, (4, 4))
         self.assertEqual(c.layout.value_type, "uint8")
+        self.assertEqual(c.byte_order, "not_applicable")
+        self.assertEqual(len([c for c in scan_layouts(data, [profile(c.layout.name)]).candidates
+                              if c.header_offset == 0]), 1)
 
     def test_signed_big_endian(self):
         data = struct.pack(">10H16h", 4, 4, 10, 20, 30, 40,
