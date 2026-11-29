@@ -7,7 +7,7 @@ PROFILES=((2,'uint16','uint16','uint16','uint16'),(2,'uint8','uint8','uint8','ui
 
 EXTENDED_PROFILES=PROFILES+tuple((2,"uint8",axis,axis,z,0) for axis in ("uint16","int16") for z in ("uint8","int8","uint16","int16"))+tuple((1,"uint8",axis,None,z,pad) for axis in ("uint16","int16") for z in ("uint8","int8","uint16","int16") for pad in (0,1))
 
-def scan_inline_keys(data, *, profiles=PROFILES, min_axis=4, max_axis=32, stride=1, max_candidates=1000000, max_checks=2_000_000_000, allow_descending=False, allow_constant=False):
+def scan_inline_keys(data, *, profiles=PROFILES, min_axis=4, max_axis=32, stride=1, max_candidates=1000000, max_checks=2_000_000_000, allow_descending=False, allow_constant=False, allow_repeated=False):
     if not isinstance(data,bytes) or not 2<=min_axis<=max_axis<=64 or stride not in (1,2) or not 1<=max_candidates<=1000000 or not 1<=max_checks<=2_000_000_000 or not 1<=len(profiles)<=32:
         raise ValueError('invalid scan configuration')
     keys=set(); checks=0; stop=None; completed=0
@@ -39,6 +39,15 @@ def scan_inline_keys(data, *, profiles=PROFILES, min_axis=4, max_axis=32, stride
                     good=np.ones(len(at),dtype=bool)
                     if not len(at):return good
                     first=v[at]; second=v[at+w]; rising=second>first
+                    if allow_repeated:
+                        up=np.ones(len(at),dtype=bool); down=up.copy(); changed=np.zeros(len(at),dtype=bool)
+                        for j in range(1,int(n.max())):
+                            ids=np.flatnonzero((up|down)&(n>j))
+                            if not len(ids):continue
+                            a=v[at[ids]+(j-1)*w]; b=v[at[ids]+j*w]
+                            finite=np.isfinite(a)&np.isfinite(b)
+                            up[ids]&=finite&(b>=a);down[ids]&=finite&(b<=a);changed[ids]|=b!=a
+                        return changed&(up|(down if allow_descending else False))
                     good&=np.isfinite(first)&np.isfinite(second)&((second!=first) if allow_descending else rising)
                     for j in range(2,int(n.max())):
                         ids=np.flatnonzero(good&(n>j))
