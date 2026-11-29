@@ -1,0 +1,58 @@
+"""Run only in the dedicated public-source CI job, with generated test bytes."""
+import json
+from pathlib import Path
+import random
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from ecu_studio.core.model import BinaryImage
+from ecu_studio.core.scoped_scan import scan_calibration_candidates
+from ecu_studio.core import parallel
+
+
+ROOT=Path(__file__).resolve().parents[1]
+
+
+class ReferenceBackendTests(unittest.TestCase):
+    def test_actual_scanner_output_preserved(self):
+        parallel.enable(False)
+        rng=random.Random(208)
+        raw=bytearray(rng.randbytes(8192))
+        # Artificial counted 5x7 byte map, not an OEM image.
+        start=111
+        record=bytes([5,7,10,20,35,60,90,2,5,9,14,20,27,35]+
+                     [40+4*r+2*c for r in range(7) for c in range(5)])
+        raw[start:start+len(record)]=record
+        direct=scan_calibration_candidates(BinaryImage(bytes(raw)),use_definitions=False)
+        self.assertTrue(direct,"upstream returned no candidates")
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"synthetic.bin"
+            path.write_bytes(raw)
+            result=subprocess.run([sys.executable,str(ROOT/"tools/studio_reference.py"),"scan",str(path)],
+                                  check=True,capture_output=True,text=True,timeout=120)
+        output=json.loads(result.stdout)
+        self.assertEqual(output["backend"],"external_ecu_studio_reference")
+        self.assertFalse(output["independent_core"])
+        self.assertFalse(output["bundled_definitions"])
+        self.assertEqual([(m.offset,m.rows,m.cols,m.dtype,m.endian,m.record_layout)
+                          for m in direct],
+                         [(m["offset"],m["rows"],m["cols"],m["dtype"],m["endian"],m["record_layout"])
+                          for m in output["candidates"]])
+        self.assertFalse(any(m["verified"] for m in output["candidates"]))
+
+    def test_csv_import_through_real_backend(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"synthetic.bin"
+            path.write_bytes(bytes(512))
+            defs=Path(tmp)/"synthetic.csv"
+            defs.write_text("name,offset,rows,cols,dtype,endian\nDemo,16,4,4,u8,big\n",encoding="utf-8")
+            proc=subprocess.run([sys.executable,str(ROOT/"tools/studio_reference.py"),"definitions",str(path),"--definition",str(defs)],
+                                check=True,capture_output=True,text=True,timeout=60)
+        out=json.loads(proc.stdout)
+        self.assertEqual([(m["name"],m["offset"]) for m in out["candidates"]],[("Demo",16)])
+
+
+if __name__=="__main__":
+    unittest.main()
