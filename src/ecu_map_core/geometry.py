@@ -20,6 +20,7 @@ class GeometryConfig:
     datatypes: tuple = ("uint16","int16","uint8","int8")
     byte_orders: tuple = ("little","big")
     max_attempts: int = 100000
+    max_cells: int = 5_000_000
     per_anchor: int = 5
     max_anchors: int = 10000
     min_score: float = 0.55
@@ -31,7 +32,7 @@ class GeometryConfig:
             raise ValueError("invalid datatypes")
         if not self.byte_orders or set(self.byte_orders)-{"little","big"}:
             raise ValueError("invalid byte orders")
-        if not (1 <= self.max_attempts <= 1000000 and 1 <= self.per_anchor <= 64 and 1 <= self.max_anchors <= 100000 and 0 <= self.min_score <= 1):
+        if not (1 <= self.max_attempts <= 1000000 and 1 <= self.max_cells <= 100_000_000 and 1 <= self.per_anchor <= 64 and 1 <= self.max_anchors <= 100000 and 0 <= self.min_score <= 1):
             raise ValueError("invalid search limits")
 
 
@@ -82,6 +83,8 @@ def search_anchored_geometry(data, code_evidence, config=None):
     candidates=[]
     attempts=0
     processed=0
+    cells_examined=0
+    omitted=0
     stop_reason=None
     for offset in anchors[:cfg.max_anchors]:
         local=[]
@@ -98,7 +101,11 @@ def search_anchored_geometry(data, code_evidence, config=None):
                         if attempts>=cfg.max_attempts:
                             stop_reason="attempt_limit"
                             break
+                        if cells_examined+rows*cols>cfg.max_cells:
+                            stop_reason="cell_limit"
+                            break
                         attempts+=1
+                        cells_examined+=rows*cols
                         values=struct.unpack_from(prefix+str(rows*cols)+_FORMAT[kind],data,offset)
                         diagnostics=_surface_score(values,rows,cols)
                         if diagnostics is None or diagnostics["score"]<cfg.min_score:
@@ -113,6 +120,7 @@ def search_anchored_geometry(data, code_evidence, config=None):
                 if stop_reason: break
             if stop_reason: break
         local.sort(key=lambda r:(-r["structural_score"],r["end_offset"],r["datatype"],r["byte_order"],r["shape"]))
+        omitted+=max(0,len(local)-cfg.per_anchor)
         candidates.extend(local[:cfg.per_anchor])
         if stop_reason:
             break
@@ -121,6 +129,6 @@ def search_anchored_geometry(data, code_evidence, config=None):
         stop_reason="anchor_limit"
     return {"schema_version":1,"address_kind":"file_offset_bytes",
             "candidate_kind":"anchored_payload_geometry",
-            "attempts":attempts,"anchors_total":len(anchors),"anchors_processed":processed,
+            "attempts":attempts,"cells_examined":cells_examined,"omitted_by_rank_limit":omitted,"anchors_total":len(anchors),"anchors_processed":processed,
             "per_anchor_limit":cfg.per_anchor,"truncated":stop_reason is not None,
             "stop_reason":stop_reason,"candidates":candidates}
