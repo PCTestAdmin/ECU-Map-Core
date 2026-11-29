@@ -5,7 +5,7 @@ __all__ = ["Candidate", "ScanConfig", "ScanResult", "scan", "FeatureModel"]
 from .layouts import LayoutSpec, LayoutCandidate, LayoutScanResult, PROFILES, scan_layouts
 
 __all__ += ["LayoutSpec", "LayoutCandidate", "LayoutScanResult", "PROFILES", "scan_layouts"]
-__version__ = "0.14.0"
+__version__ = "0.15.0"
 
 from .sdk import analyze
 __all__ += ["analyze"]
@@ -36,3 +36,6 @@ from .architecture import detect_architecture
 from .regions import inspect_regions, annotate_candidates
 from .layouts import extended_record_profiles
 __all__ += ["detect_architecture", "inspect_regions", "annotate_candidates", "extended_record_profiles"]
+
+from .definitions import import_csv, import_xdf, import_romraider, decode_definition
+__all__ += ["import_csv", "import_xdf", "import_romraider", "decode_definition"]
