@@ -1,4 +1,4 @@
-# ECU Map Core SDK — v0.4.1 (experimental)
+# ECU Map Core SDK — v0.5.0 (experimental)
 
 A local, headless, read-only library for host applications such as calibration
 workbenches. No GUI, cloud service, LLM, or ECU Studio dependency.
@@ -101,11 +101,18 @@ exclusion and explicit invalid-test detection. See
 [learning pipeline](docs/LEARNING.md). No pretrained weights are included.
 The original v1 model and v2 scanner remain unchanged.
 
-## Motorola S-record support (v0.4.1)
+## Motorola S-record support (v0.5.0)
 
 The reference and learning pipelines now detect Intel HEX or Motorola S-record
 input automatically. Software identity checks remain mandatory. See the
 [reference ingestion documentation](docs/REFERENCE_INGESTION.md).
+
+## Mixed learning and candidate search (v0.5)
+
+Learn from supported inline and external-axis payloads, then enumerate and
+rank numeric windows without A2L. See [candidate search](docs/CANDIDATE_SEARCH.md).
+The experimental search does not yet determine axes, physical meaning or exact
+map dimensions, and the model is trained locally; no weights are shipped.
 
 ## Training
 
