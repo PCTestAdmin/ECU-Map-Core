@@ -1,4 +1,4 @@
-# ECU Map Core SDK — v0.5.0 (experimental)
+# ECU Map Core SDK — v0.6.0 (experimental)
 
 A local, headless, read-only library for host applications such as calibration
 workbenches. No GUI, cloud service, LLM, or ECU Studio dependency.
@@ -113,6 +113,13 @@ Learn from supported inline and external-axis payloads, then enumerate and
 rank numeric windows without A2L. See [candidate search](docs/CANDIDATE_SEARCH.md).
 The experimental search does not yet determine axes, physical meaning or exact
 map dimensions, and the model is trained locally; no weights are shipped.
+
+## Semantic grouping and local reference identification (v0.6)
+
+Experimental reference-name suggestions based on exact typed content and a
+separate, trainable numeric topic classifier with abstention. These require
+decoded candidates; neither proves exact map function. See
+[semantic engine](docs/SEMANTIC.md). No private labels or weights are shipped.
 
 ## Training
 
