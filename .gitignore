@@ -34,3 +34,6 @@ __pycache__/
 build/
 dist/
 .venv/
+
+*model*.json
+*weights*.json
