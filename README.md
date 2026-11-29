@@ -2,7 +2,7 @@
 
 **An embeddable intelligence engine for automotive ECU calibration analysis.**
 
-Experimental SDK v0.13.0 · Python 3.10+ · Local and offline · Read-only
+Experimental SDK v0.14.0 · Python 3.10+ · Local and offline · Read-only
 
 ECU Map Core is a headless library intended for calibration editors, engineering
 workbenches and other host applications. It is not a standalone editor, chatbot,
@@ -36,7 +36,7 @@ AI services. Models and reference indices are supplied by the host.
 
 ## Quick start
 
-From the v0.13 development branch:
+From the v0.14 development branch:
 
     python -m pip install .
 
@@ -82,6 +82,8 @@ C ABI/DLL is planned. There is no vendor-specific adapter yet.
 | Reference-based name suggestion | Exact typed-content match; ambiguity retained |
 | Semantic topics | Experimental numeric classifier, abstention |
 | Physical unit and scaling | Matched A2L conversion subset only |
+| Architecture and region inspection | Independent signature hypotheses for TriCore, C16x, ARM Cortex-M and AVR; data/text/padding hints |
+| Mixed-width records | Optional catalog of 30 packed layouts, including byte curves and selected asymmetric axes |
 | Integrated SDK | v3 inline API and unified independent multi-detector pipeline |
 | C16x/ST10, HC11, 8051 | Explicit-region immediate address hypotheses |
 | ECU Studio reference mode | Separate local developer adapter, not independent parity |
@@ -191,6 +193,21 @@ as independent parity. The new comparison gate requires independently attested
 lineages, complete references and no loss in per-case typed geometry metrics.
 See [parity baseline and gate](docs/PARITY_GATE.md).
 
+## Image context and mixed-width records (v0.14)
+
+    from ecu_map_core import analyze_full, extended_record_profiles
+    result = analyze_full(firmware, profiles=extended_record_profiles(),
+                          max_inline_attempts=10_000_000)
+
+The independent pipeline reports CPU signature hypotheses and region
+coverage by default. It abstains on conflicting or insufficient evidence.
+Optional suppress_pattern_only=True moves near-total text/padding
+surface-only hypotheses into an audit array, never discarding structural
+or code-anchored observations. No automatic calibration window or base
+address is claimed. The optional catalog extends the original seven
+packed record profiles to 30; larger profile sets consume more attempts.
+See [image context](docs/IMAGE_CONTEXT.md).
+
 ## Physical interpretation
 
     from ecu_map_core.physical import ingest_physical
@@ -212,6 +229,8 @@ A raw scan never transfers scaling from a content match alone.
 | scan_layouts() | v2 structural profile enumeration |
 | analyze() | v3 combined inline candidate evidence |
 | search_windows() | Bounded raw payload ranking without A2L |
+| detect_architecture() / inspect_regions() | CPU signature and data-region hypotheses |
+| extended_record_profiles() | Optional 30 packed record profiles |
 | analyze_full() | Consolidated independent multi-detector analysis |
 | scan_legacy_refs() | Selected C16x/ST10, HC11 and 8051 address patterns |
 | parity_gate() | Strict per-case typed geometry parity assessment |
@@ -236,6 +255,7 @@ may receive separate axis hypotheses but do not have verified dimensions or axis
 
 ## Documentation
 
+- [Image context and mixed-width records](docs/IMAGE_CONTEXT.md)
 - [Reference baseline and parity gate](docs/PARITY_GATE.md)
 - [ECU Studio AI capability parity and local comparison](docs/STUDIO_PARITY.md)
 - [External axis intelligence](docs/AXIS_INTELLIGENCE.md)
@@ -272,6 +292,7 @@ and report rejected cases, false positives, precision and recall.
 - [ ] TriCore control/dataflow, C16x/ST10, lookup argument recovery, cross-offset conflict resolution
 - [x] Conservative relocation-aware name transfer subset and unanchored surface search
 - [x] Unified independent pipeline, legacy address patterns and explicit reference mode
+- [x] Initial architecture and region evidence, extended packed record catalog
 - [ ] Measured independent parity with ECU Studio, broader transfer and reviewed model promotion gates
 - [x] Static cross-reference import and candidate association
 - [x] Exact typed candidate benchmark mechanics
