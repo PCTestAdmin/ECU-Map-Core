@@ -5,7 +5,7 @@ __all__ = ["Candidate", "ScanConfig", "ScanResult", "scan", "FeatureModel"]
 from .layouts import LayoutSpec, LayoutCandidate, LayoutScanResult, PROFILES, scan_layouts
 
 __all__ += ["LayoutSpec", "LayoutCandidate", "LayoutScanResult", "PROFILES", "scan_layouts"]
-__version__ = "0.10.0"
+__version__ = "0.11.0"
 
 from .sdk import analyze
 __all__ += ["analyze"]
@@ -19,3 +19,6 @@ __all__ += ["GeometryConfig", "search_anchored_geometry"]
 from .tricore import scan_tricore
 from .fusion import fuse_candidates
 __all__ += ["scan_tricore", "fuse_candidates"]
+
+from .axis_links import AxisProfile, link_axes
+__all__ += ["AxisProfile", "link_axes"]
