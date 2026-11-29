@@ -109,3 +109,10 @@ An optional independent candidate ranker learns from structural search
 hypotheses using local reference-match labels. It does not establish
 complete map coverage, functional naming or independent production parity.
 No trained models or private benchmark results are bundled.
+
+## v0.19 update
+
+Expanded candidate search allows constant payloads, repeated axis points
+and descending axes, with an optional expanded-population local ranker.
+Full flat axes, external-axis discovery and independent functional parity
+are still outstanding. No private measurements or models are included.
