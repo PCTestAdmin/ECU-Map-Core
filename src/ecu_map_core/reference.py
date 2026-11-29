@@ -149,11 +149,11 @@ def load_a2l(text):
             if t[0] in axes:
                 raise ValueError('duplicate axis')
             # Reject axis-specific addressing/byte order overrides.
-            if any(k in t for k in ('BYTE_ORDER','ECU_ADDRESS_EXTENSION','DEPOSIT')):
+            if any(k in t for k in ('BYTE_ORDER','ECU_ADDRESS_EXTENSION')) or option(t, 'DEPOSIT') not in (None, 'ABSOLUTE'):
                 continue
             axes[t[0]] = (int(t[2], 0), t[4], int(t[7]))
         elif kind == 'CHARACTERISTIC' and t[2] in ('CURVE', 'MAP'):
-            if any(k in t for k in ('BYTE_ORDER','ECU_ADDRESS_EXTENSION','DEPOSIT')):
+            if any(k in t for k in ('BYTE_ORDER','ECU_ADDRESS_EXTENSION')) or option(t, 'DEPOSIT') not in (None, 'ABSOLUTE'):
                 continue
             a = tuple((s[0], int(s[3]), option(s, 'AXIS_PTS_REF')) for s in nested(t, 'AXIS_DESCR'))
             size = None
