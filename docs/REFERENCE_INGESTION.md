@@ -39,3 +39,8 @@ For training and evaluation split by firmware lineage and software family
 rather than random individual maps, deduplicate repeated data, and include
 hard negatives. Measure exact location/shape recall and precision separately
 from semantic classification. Do not train on unverified functional labels.
+
+### Motorola S-record (v0.4.1)
+The same ingestion API accepts S1/S2/S3 data records and validates checksums,
+record counts, termination and address overlaps. No automatic relocation or
+EPK bypass is performed. Keep original and derived data outside Git.
