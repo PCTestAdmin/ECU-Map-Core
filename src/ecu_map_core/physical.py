@@ -112,14 +112,14 @@ def read_metadata(text):
         if kind == "COMPU_METHOD":
             table[name] = parse_conversion(body)
         elif kind == "AXIS_PTS" and len(body) >= 8:
-            table[name] = (body[3], body[6])
+            table[name] = (body[3], None if "PHYS_UNIT" in body else body[6])
         elif kind == "CHARACTERISTIC" and len(body) >= 7:
             axis_specs = []
             for a in nested(body, "AXIS_DESCR"):
                 if len(a) < 6:
                     raise ValueError("incomplete axis metadata")
                 axis_specs.append(a)
-            table[name] = (body[6], axis_specs)
+            table[name] = (body[6], axis_specs, "PHYS_UNIT" in body)
     return methods, chars, axes
 
 
@@ -148,13 +148,15 @@ def ingest_physical(a2l_text, firmware_lines):
     examples, skipped = ingest_references(a2l_text, firmware_lines)
     methods, chars, axes = read_metadata(a2l_text)
     for example in examples:
-        method, specs = chars[example["name"]]
+        method, specs, has_unit_override = chars[example["name"]]
         if method != example["conversion"]:
             raise ValueError("inconsistent value conversion")
-        example["physical_payload"] = _physical(example["values"], method, methods)
+        example["physical_payload"] = _physical(example["values"], None if has_unit_override else method, methods)
         physical_axes = []
         for raw, spec in zip(example["axes"], specs):
             mode, signal, method = spec[:3]
+            if "PHYS_UNIT" in spec:
+                method = None
             if signal == "NO_INPUT_QUANTITY":
                 signal = None
             if mode == "COM_AXIS":
