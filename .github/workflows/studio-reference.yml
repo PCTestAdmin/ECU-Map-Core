@@ -1,7 +1,8 @@
 name: ECU Studio reference integration
 on:
   push:
-    branches: [feature/parity-baseline-v0.13]
+    branches: [feature/parity-baseline-v0.13, feature/image-context-v0.14]
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
