@@ -45,3 +45,7 @@ dist/
 *.[sS][rR][eE][cC]
 *.[dD][cC][mM]
 *.[bB][sS][wW]
+
+*reference_index*.json
+*semantic_model*.json
+*private_semantic*.json
