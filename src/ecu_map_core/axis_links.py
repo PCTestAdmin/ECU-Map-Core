@@ -98,12 +98,16 @@ def link_axes(data, evidence, fused, *, profiles=DEFAULT_PROFILES,
         ny,nx=key.shape
         begin=key.data_offset
         end=begin+nx*ny*struct.calcsize(_FORMATS[key.datatype])
-        if end>len(data) or evidence.to_address(begin,end-begin) is None:
-            raise ValueError("candidate outside mapped payload")
+        if end>len(data):
+            raise ValueError("candidate outside input image")
         result={"candidate_index":i,"data_offset":begin,"shape":[ny,nx],
                 "datatype":key.datatype,"byte_order":key.byte_order,
                 "status":"no_axis_evidence","axes":{},"omitted_options":0,
                 "verified_axes":False}
+        if evidence.to_address(begin,end-begin) is None:
+            result["status"]="unmapped_payload"
+            maps.append(result)
+            continue
         roles=(("x",nx),("y",ny)) if ny>1 else (("x",nx),)
         for role,n in roles:
             result["axes"][role]=[]
@@ -116,13 +120,13 @@ def link_axes(data, evidence, fused, *, profiles=DEFAULT_PROFILES,
                 for target in targets[fn]:
                     if stop:
                         break
-                    if begin<=target<end:
-                        continue
                     for p in profiles:
                         if attempts>=max_attempts:
                             stop="attempt_limit"
                             break
                         attempts+=1
+                        if begin<=target<end:
+                            continue
                         a=_read_axis(data,evidence,target,p,n)
                         if a is None or a["header_offset"]<end and a["end_offset"]>begin:
                             continue
