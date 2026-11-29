@@ -2,7 +2,7 @@
 
 **An embeddable intelligence engine for automotive ECU calibration analysis.**
 
-Experimental SDK v0.8.0 · Python 3.10+ · Local and offline · Read-only
+Experimental SDK v0.9.0 · Python 3.10+ · Local and offline · Read-only
 
 ECU Map Core is a headless library intended for calibration editors, engineering
 workbenches and other host applications. It is not a standalone editor, chatbot,
@@ -36,7 +36,7 @@ AI services. Models and reference indices are supplied by the host.
 
 ## Quick start
 
-From the v0.8 development branch:
+From the v0.9 development branch:
 
     python -m pip install .
 
@@ -76,6 +76,7 @@ C ABI/DLL is planned. There is no vendor-specific adapter yet.
 | External/shared axes | Reference-backed extraction only |
 | Neural candidate ranking | Local optional MLP, uncalibrated |
 | Headerless window enumeration | Standalone bounded search |
+| Code-anchored variable rectangle search | Experimental, configurable shape range |
 | Reference-based name suggestion | Exact typed-content match; ambiguity retained |
 | Semantic topics | Experimental numeric classifier, abstention |
 | Physical unit and scaling | Matched A2L conversion subset only |
@@ -104,6 +105,16 @@ checks address mappings and reports header, axis, payload and interior hits.
 Shared function references are reported separately; they do not prove map
 meaning. See [Code Intelligence and benchmarking](docs/CODE_INTELLIGENCE.md).
 
+## Code-anchored geometry (v0.9)
+
+    from ecu_map_core import GeometryConfig, search_anchored_geometry
+    geometry = search_anchored_geometry(firmware, evidence, GeometryConfig())
+
+The separate search enumerates possible rectangular payload shapes at imported
+static reference targets. It reports competing shape/type hypotheses and
+explicit resource limits, not confirmed map dimensions or names.
+See [geometry and ECU Studio AI architectural comparison](docs/GEOMETRY.md).
+
 ## Physical interpretation
 
     from ecu_map_core.physical import ingest_physical
@@ -126,6 +137,7 @@ A raw scan never transfers scaling from a content match alone.
 | analyze() | v3 combined inline candidate evidence |
 | search_windows() | Bounded raw payload ranking without A2L |
 | CodeEvidence | Firmware-bound static reference importer |
+| search_anchored_geometry() | Bounded variable-rectangle hypotheses at code anchors |
 | evaluate_analysis() | Exact typed candidate evaluation |
 | ingest_references() | Matched reference raw extraction |
 | ingest_physical() | Matched reference physical metadata |
@@ -140,6 +152,7 @@ do not yet have automatically reconstructed axes or verified dimensions.
 
 ## Documentation
 
+- [Code-anchored geometry and architectural comparison](docs/GEOMETRY.md)
 - [Static code evidence and exact benchmark](docs/CODE_INTELLIGENCE.md)
 - [Integrated SDK and physical interpretation](docs/SDK.md)
 - [Reference ingestion and data privacy](docs/REFERENCE_INGESTION.md)
@@ -164,7 +177,9 @@ and report rejected cases, false positives, precision and recall.
 - [x] Local trainable candidate and topic classifiers
 - [x] Bounded definition-free window enumeration
 - [x] Integrated inline analysis API and reference conversion subset
-- [ ] Link external axes and reconstruct headerless map dimensions
+- [x] Code-anchored variable shape hypotheses (standalone prototype)
+- [ ] Verify headerless boundaries, link external axes and add native code/dataflow evidence
+- [ ] Relocation-aware name transfer, evidence conflict resolution and model promotion gates
 - [x] Static cross-reference import and candidate association
 - [x] Exact typed candidate benchmark mechanics
 - [ ] Validate Ghidra exporter on real architectures; indirect addressing, dataflow and lookup routines
