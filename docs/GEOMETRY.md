@@ -13,13 +13,13 @@ The search enumerates configurable row/column counts, datatypes and byte
 orders within a mapped segment, measuring horizontal and vertical variation
 and row-boundary contrast. Several interpretations may survive at the same
 offset. The top results per anchor are reported; lower-ranked hypotheses
-are omitted. A target may point to the middle of a table, a scalar or
+are omitted and counted in omitted_by_rank_limit. A target may point to the middle of a table, a scalar or
 unrelated data. No exact dimensions are verified, no axes are linked,
 and neither semantic labels nor scaling are inferred. Constant and
 strictly repeated-row/column surfaces are not covered by this heuristic.
 This search has its own result schema and is not part of analyze() yet.
 
-The explicit attempt/anchor budgets can truncate a scan. Score thresholds
+The explicit attempt/anchor/decoded-cell budgets can truncate a scan. Score thresholds
 and default shape limits are experimental, not independently calibrated.
 Real-firmware precision, recall, runtime and correct boundaries must be
 measured before using the scanner in a release.
