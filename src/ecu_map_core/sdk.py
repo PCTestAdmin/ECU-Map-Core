@@ -1,4 +1,5 @@
 """Headless SDK combining independent structural and learned evidence."""
+from hashlib import sha256
 from .core import ScanConfig
 from .layouts import PROFILES, scan_layouts
 
@@ -57,7 +58,7 @@ def analyze(data, *, profiles=None, config=None, detection_model=None,
         row["verified_function"] = False
         rows.append(row)
     from .code_evidence import link_shared_functions
-    return {"schema_version":3,"code_groups":link_shared_functions(rows),"address_kind":"file_offset_bytes",
+    return {"schema_version":3,"firmware_sha256":sha256(data).hexdigest(),"code_groups":link_shared_functions(rows),"address_kind":"file_offset_bytes",
             "requested_range":list(result.requested_range),"layouts":list(result.layouts),
             "attempts":result.attempts,"truncated":result.truncated,
             "stop_reason":result.stop_reason,"stopped_at":result.stopped_at,
