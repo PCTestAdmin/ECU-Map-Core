@@ -1,4 +1,43 @@
-# ECU Map Core SDK — v0.1.0 (experimental)
+# ECU Map Core
+
+**An embeddable intelligence engine for automotive ECU calibration analysis.**
+
+Local and offline · Read-only · No external AI services · Python 3.10+
+
+## Project status
+
+The default branch currently contains the experimental v0.1.0 baseline.
+Active development has progressed to **v0.7.0**, available in the
+[development branch](https://github.com/PCTestAdmin/ECU-Map-Core/tree/feature/integrated-sdk-v0.7).
+The latest [full README and SDK examples](https://github.com/PCTestAdmin/ECU-Map-Core/blob/feature/integrated-sdk-v0.7/README.md)
+describe that development version. These changes are not yet merged into
+main and are not a production release.
+
+| Development milestone | Status |
+| --- | --- |
+| v0.2 – typed binary layouts | [PR #1](https://github.com/PCTestAdmin/ECU-Map-Core/pull/1) |
+| v0.3 – local A2L / HEX reference pipeline | [PR #2](https://github.com/PCTestAdmin/ECU-Map-Core/pull/2) |
+| v0.4 – neural candidate scoring | [PR #3](https://github.com/PCTestAdmin/ECU-Map-Core/pull/3) |
+| v0.4.1 – Motorola S-record | [PR #4](https://github.com/PCTestAdmin/ECU-Map-Core/pull/4) |
+| v0.5 – definition-free candidate enumeration | [PR #5](https://github.com/PCTestAdmin/ECU-Map-Core/pull/5) |
+| v0.6 – semantic topics and reference matching | [PR #6](https://github.com/PCTestAdmin/ECU-Map-Core/pull/6), synthetic CI passed |
+| v0.7 – integrated SDK and physical interpretation | [PR #7](https://github.com/PCTestAdmin/ECU-Map-Core/pull/7), pending validation |
+
+The goal is an independent library for other calibration applications,
+not a new editor. The development branch combines structural evidence,
+optional local neural scoring, semantic topic hypotheses and reference
+name suggestions. Physical conversion is supported only from matched
+reference metadata. Full autonomous map identification, code analysis,
+a native DLL and WinOLS integration remain development goals.
+No real-firmware accuracy or verified vendor integration is claimed.
+
+**Data privacy:** never commit real firmware, reference definitions,
+extracted training data, private reference indices or learned weights.
+No pretrained model is shipped. Keep private artifacts outside Git.
+
+---
+
+## Baseline documentation (main, v0.1.0)
 
 A local, headless, read-only library for host applications such as calibration
 workbenches. No GUI, cloud service, LLM, or ECU Studio dependency.
