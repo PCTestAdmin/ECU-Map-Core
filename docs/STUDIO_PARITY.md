@@ -124,3 +124,11 @@ and exact-context transfer across mapped segments extend recognition.
 The reference-assisted mode requires reviewed source definitions and an
 explicit same-lineage attestation. It is not evidence of independent
 functional parity. No private measurements or models are included.
+
+## v0.21 direction change
+
+The primary public recognize() API calls the actual pinned ECU Studio
+scanner instead of attempting to reproduce its behavior. Independent
+research and parity measurements remain separate. This is actual upstream
+reuse, not proof of independent parity. See [STUDIO_BACKEND.md](STUDIO_BACKEND.md)
+for installation, GPL licensing and the exact-result integration test.
