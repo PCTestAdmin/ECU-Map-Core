@@ -30,8 +30,7 @@ Fusion merges exact typed payload keys and preserves alternative shapes
 and types at the same start. Original observations are retained, not
 combined into a probability. Both scans may reuse the same code evidence;
 agreement is not necessarily independent. Cross-offset overlaps and
-semantic contradictions are not yet resolved. Call with results from
-the same image only.
+semantic contradictions are not yet resolved. The fusion helper requires matching firmware SHA-256 digests emitted by both scans. Digests remain local and do not establish provenance of an untrusted result.
 
 References for the independent adapter implementation:
 - Infineon TriCore TC1.6.2 architecture manual, volume 2, address arithmetic:
