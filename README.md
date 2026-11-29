@@ -2,7 +2,7 @@
 
 **An embeddable intelligence engine for automotive ECU calibration analysis.**
 
-Experimental SDK v0.14.0 · Python 3.10+ · Local and offline · Read-only
+Experimental SDK v0.15.0 · Python 3.10+ · Local and offline · Read-only
 
 ECU Map Core is a headless library intended for calibration editors, engineering
 workbenches and other host applications. It is not a standalone editor, chatbot,
@@ -36,7 +36,7 @@ AI services. Models and reference indices are supplied by the host.
 
 ## Quick start
 
-From the v0.14 development branch:
+From the v0.15 development branch:
 
     python -m pip install .
 
@@ -84,6 +84,7 @@ C ABI/DLL is planned. There is no vendor-specific adapter yet.
 | Physical unit and scaling | Matched A2L conversion subset only |
 | Architecture and region inspection | Independent signature hypotheses for TriCore, C16x, ARM Cortex-M and AVR; data/text/padding hints |
 | Mixed-width records | Optional catalog of 30 packed layouts, including byte curves and selected asymmetric axes |
+| CSV / XDF / RomRaider | Independent packed definition subsets, affine decoding |
 | Integrated SDK | v3 inline API and unified independent multi-detector pipeline |
 | C16x/ST10, HC11, 8051 | Explicit-region immediate address hypotheses |
 | ECU Studio reference mode | Separate local developer adapter, not independent parity |
@@ -208,6 +209,20 @@ address is claimed. The optional catalog extends the original seven
 packed record profiles to 30; larger profile sets consume more attempts.
 See [image context](docs/IMAGE_CONTEXT.md).
 
+## Definition interoperability (v0.15)
+
+    python -m pip install ".[definitions]"
+
+    from ecu_map_core import import_xdf, decode_definition
+    definitions = import_xdf(firmware, xdf_text)
+    matrix = decode_definition(firmware, definitions, definitions["candidates"][0])
+
+The SDK independently reads packed CSV, XML XDF and direct RomRaider
+definitions. ROM identity checks, safe affine math, explicit storage order
+and bounds checks are supported within documented subsets. Names and
+scaling are source metadata, not independently verified function labels.
+See [definition interoperability](docs/DEFINITIONS.md).
+
 ## Physical interpretation
 
     from ecu_map_core.physical import ingest_physical
@@ -229,6 +244,8 @@ A raw scan never transfers scaling from a content match alone.
 | scan_layouts() | v2 structural profile enumeration |
 | analyze() | v3 combined inline candidate evidence |
 | search_windows() | Bounded raw payload ranking without A2L |
+| import_csv() / import_xdf() / import_romraider() | Local definition subsets |
+| decode_definition() | Packed raw and affine physical matrix decoding |
 | detect_architecture() / inspect_regions() | CPU signature and data-region hypotheses |
 | extended_record_profiles() | Optional 30 packed record profiles |
 | analyze_full() | Consolidated independent multi-detector analysis |
@@ -255,6 +272,7 @@ may receive separate axis hypotheses but do not have verified dimensions or axis
 
 ## Documentation
 
+- [CSV, XDF and RomRaider definition interoperability](docs/DEFINITIONS.md)
 - [Image context and mixed-width records](docs/IMAGE_CONTEXT.md)
 - [Reference baseline and parity gate](docs/PARITY_GATE.md)
 - [ECU Studio AI capability parity and local comparison](docs/STUDIO_PARITY.md)
@@ -270,7 +288,7 @@ may receive separate axis hypotheses but do not have verified dimensions or axis
 
 ## Validation and development
 
-    python -m pip install -e ".[learning,code]"
+    python -m pip install -e ".[learning,code,definitions]"
     python -m unittest discover -s tests -v
 
 CI uses synthetic fixtures on Windows and Linux. A passing software test
@@ -293,7 +311,8 @@ and report rejected cases, false positives, precision and recall.
 - [x] Conservative relocation-aware name transfer subset and unanchored surface search
 - [x] Unified independent pipeline, legacy address patterns and explicit reference mode
 - [x] Initial architecture and region evidence, extended packed record catalog
-- [ ] Measured independent parity with ECU Studio, broader transfer and reviewed model promotion gates
+- [x] Independent CSV, XML XDF and direct RomRaider reader subsets
+- [ ] Broader definition support, measured independent parity, broader transfer and reviewed model promotion gates
 - [x] Static cross-reference import and candidate association
 - [x] Exact typed candidate benchmark mechanics
 - [ ] Validate Ghidra exporter on real architectures; indirect addressing, dataflow and lookup routines
