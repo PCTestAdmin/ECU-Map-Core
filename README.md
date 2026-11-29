@@ -7,9 +7,9 @@ Local and offline · Read-only · No external AI services · Python 3.10+
 ## Project status
 
 The default branch currently contains the experimental v0.1.0 baseline.
-Active development has progressed to **v0.12.0**, available in the
-[development branch](https://github.com/PCTestAdmin/ECU-Map-Core/tree/feature/studio-parity-v0.12).
-The latest [full README and SDK examples](https://github.com/PCTestAdmin/ECU-Map-Core/blob/feature/studio-parity-v0.12/README.md)
+Active development has progressed to **v0.13.0**, available in the
+[development branch](https://github.com/PCTestAdmin/ECU-Map-Core/tree/feature/parity-baseline-v0.13).
+The latest [full README and SDK examples](https://github.com/PCTestAdmin/ECU-Map-Core/blob/feature/parity-baseline-v0.13/README.md)
 describe that development version. These changes are not yet merged into
 main and are not a production release.
 
@@ -26,7 +26,8 @@ main and are not a production release.
 | v0.9 – code-anchored geometry | [PR #9](https://github.com/PCTestAdmin/ECU-Map-Core/pull/9), synthetic CI passed |
 | v0.10 – in-process TriCore and typed candidate fusion | [PR #10](https://github.com/PCTestAdmin/ECU-Map-Core/pull/10), synthetic CI passed |
 | v0.11 – external axis intelligence | [PR #11](https://github.com/PCTestAdmin/ECU-Map-Core/pull/11), synthetic CI passed |
-| v0.12 – ECU Studio parity, surface search and name transfer | [PR #12](https://github.com/PCTestAdmin/ECU-Map-Core/pull/12), pending validation |
+| v0.12 – ECU Studio parity, surface search and name transfer | [PR #12](https://github.com/PCTestAdmin/ECU-Map-Core/pull/12), synthetic CI passed |
+| v0.13 – unified independent pipeline and pinned reference baseline | [PR #13](https://github.com/PCTestAdmin/ECU-Map-Core/pull/13), pending validation |
 
 The goal is an independent library for other calibration applications,
 not a new editor. The development branch combines structural evidence,
@@ -41,7 +42,9 @@ The v0.10 development branch adds an optional in-process Capstone TriCore adapte
 
 The v0.11 development branch adds bounded external axis hypotheses from imported same-function references, address-based storage grouping and ambiguity handling. Verified lookup roles and real-ECU axis accuracy remain open.
 
-ECU Studio AI is now the functional comparison target for the analysis SDK. The [parity matrix](https://github.com/PCTestAdmin/ECU-Map-Core/blob/feature/studio-parity-v0.12/docs/STUDIO_PARITY.md) distinguishes independent partial implementations from missing capabilities. v0.12 adds unanchored surface hypotheses and conservative sister-version name transfer. Actual parity has not been demonstrated.
+ECU Studio AI is now the functional comparison target for the analysis SDK. The [parity matrix](https://github.com/PCTestAdmin/ECU-Map-Core/blob/feature/parity-baseline-v0.13/docs/STUDIO_PARITY.md) distinguishes independent partial implementations from missing capabilities. v0.12 adds unanchored surface hypotheses and conservative sister-version name transfer. Actual parity has not been demonstrated.
+
+The v0.13 branch combines the independent detection stages and adds selected legacy CPU address patterns. A separate local ECU Studio reference tool and [strict parity gate](https://github.com/PCTestAdmin/ECU-Map-Core/blob/feature/parity-baseline-v0.13/docs/PARITY_GATE.md) define the comparison workflow. Independent parity has not been demonstrated; using the external reference backend is not a substitute.
 
 **Data privacy:** never commit real firmware, reference definitions,
 extracted training data, private reference indices or learned weights.
