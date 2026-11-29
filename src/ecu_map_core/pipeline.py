@@ -28,7 +28,7 @@ def analyze_full(data, *, code_evidence=None, detection_model=None,
                  inline_config=None, surface_config=None, geometry_config=None,
                  max_inline_attempts=1_000_000, include_surface=True,
                  include_axis_hypotheses=True, include_context=True,
-                 suppress_pattern_only=False):
+                 suppress_pattern_only=False, flow=None, lookup_contracts=None):
     """Run independent inline, unanchored and optionally code-anchored searches.
 
     Results share one payload-key schema. No rank fusion or confidence
@@ -54,6 +54,11 @@ def analyze_full(data, *, code_evidence=None, detection_model=None,
         stages.append(("surface",search_surfaces(data,surface_config or SurfaceConfig())))
     if code_evidence is not None:
         stages.append(("anchored",search_anchored_geometry(data,code_evidence,geometry_config)))
+    if flow is not None or lookup_contracts is not None:
+        if code_evidence is None or flow is None or lookup_contracts is None:
+            raise ValueError("lookup recovery requires evidence, flow and reviewed contracts")
+        from .lookup import recover_lookup_maps
+        stages.append(("lookup",recover_lookup_maps(data,code_evidence,flow,lookup_contracts)))
     groups={}
     starts=defaultdict(set)
     reports={}
@@ -96,13 +101,13 @@ def analyze_full(data, *, code_evidence=None, detection_model=None,
             "truncated":incomplete,"stages":reports,"candidates":rows,
             "rank_omissions":sum(r.get("omitted_by_rank_limit",0) for _,r in stages),
             "same_start_conflict_count":sum(len(v)>1 for v in starts.values())}
-    if code_evidence is not None and include_axis_hypotheses:
-        result["external_axes"]=link_axes(data,code_evidence,result)
-        result["truncated"]|=result["external_axes"]["truncated"]
     if include_context:
         from .architecture import detect_architecture
         from .regions import inspect_regions, annotate_candidates
         regions=inspect_regions(data)
         result=annotate_candidates(data,result,regions,suppress_pattern_only=suppress_pattern_only)
         result['image_context']={'architecture':detect_architecture(data),'regions':regions}
+    if code_evidence is not None and include_axis_hypotheses:
+        result["external_axes"]=link_axes(data,code_evidence,result)
+        result["truncated"]|=result["external_axes"]["truncated"]
     return result
