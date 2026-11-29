@@ -49,3 +49,11 @@ dist/
 *reference_index*.json
 *semantic_model*.json
 *private_semantic*.json
+
+# Private reverse-engineering artifacts
+*.gpr
+*.rep/
+*.gzf
+*code_evidence*.json
+*xrefs*.json
+*reference_export*.json
