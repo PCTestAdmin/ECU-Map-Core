@@ -2,7 +2,7 @@
 
 **An embeddable intelligence engine for automotive ECU calibration analysis.**
 
-Experimental SDK v0.15.0 · Python 3.10+ · Local and offline · Read-only
+Experimental SDK v0.16.0 · Python 3.10+ · Local and offline · Read-only
 
 ECU Map Core is a headless library intended for calibration editors, engineering
 workbenches and other host applications. It is not a standalone editor, chatbot,
@@ -36,7 +36,7 @@ AI services. Models and reference indices are supplied by the host.
 
 ## Quick start
 
-From the v0.15 development branch:
+From the v0.16 development branch:
 
     python -m pip install .
 
@@ -93,7 +93,7 @@ C ABI/DLL is planned. There is no vendor-specific adapter yet.
 | In-process TriCore disassembly | Optional Capstone; adjacent address-pair hypotheses |
 | Candidate fusion | Exact typed keys, same-start conflicts retained |
 | External axis hypotheses | Counted records at same-function static targets; not verified |
-| Lookup argument recovery / indirect dataflow | Planned |
+| Lookup argument recovery / dataflow | Bounded straight-line TriCore with caller-reviewed contracts; indirect flow missing |
 | Exact typed candidate benchmark | Implemented; independent real-firmware evaluation pending |
 | Native DLL / WinOLS integration | Planned, not verified |
 
@@ -223,6 +223,23 @@ and bounds checks are supported within documented subsets. Names and
 scaling are source metadata, not independently verified function labels.
 See [definition interoperability](docs/DEFINITIONS.md).
 
+## Bounded TriCore flow and lookup recovery (v0.16)
+
+    from ecu_map_core import scan_tricore_flow, recover_lookup_maps, analyze_full
+    evidence, flow = scan_tricore_flow(
+        firmware, segments=private_segments, blocks=reviewed_basic_blocks)
+    lookup = recover_lookup_maps(firmware, evidence, flow, reviewed_contracts)
+    result = analyze_full(firmware, code_evidence=evidence, flow=flow,
+                          lookup_contracts=reviewed_contracts)
+
+The optional Capstone-based trace tracks local address constants, register
+copies, symbolic memory loads, direct calls and possible result stores.
+Unknown instructions and unresolved control flow stop the trace. With
+explicit reviewed callee contracts, counted axes and mapped packed
+payloads can produce typed lookup geometry hypotheses. Automatic routine
+identification, branch joins, global bases and real-ECU validation remain
+open. See [lookup flow](docs/LOOKUP_FLOW.md).
+
 ## Physical interpretation
 
     from ecu_map_core.physical import ingest_physical
@@ -251,6 +268,8 @@ A raw scan never transfers scaling from a content match alone.
 | analyze_full() | Consolidated independent multi-detector analysis |
 | scan_legacy_refs() | Selected C16x/ST10, HC11 and 8051 address patterns |
 | parity_gate() | Strict per-case typed geometry parity assessment |
+| scan_tricore_flow() | Bounded local register/call/memory origins |
+| recover_lookup_maps() | Geometry using caller-reviewed lookup contracts |
 | scan_tricore() | In-process TriCore address-pair hypotheses |
 | search_surfaces() | Bounded unanchored surface hypotheses |
 | transfer_names() | Reviewed sister-version name suggestions |
@@ -272,6 +291,7 @@ may receive separate axis hypotheses but do not have verified dimensions or axis
 
 ## Documentation
 
+- [Bounded TriCore dataflow and lookup contracts](docs/LOOKUP_FLOW.md)
 - [CSV, XDF and RomRaider definition interoperability](docs/DEFINITIONS.md)
 - [Image context and mixed-width records](docs/IMAGE_CONTEXT.md)
 - [Reference baseline and parity gate](docs/PARITY_GATE.md)
@@ -307,7 +327,8 @@ and report rejected cases, false positives, precision and recall.
 - [x] External counted-axis hypotheses and storage grouping
 - [ ] Verify headerless boundaries and axis assignments with lookup argument evidence
 - [x] Initial in-process TriCore address-pair analysis and same-start hypothesis fusion
-- [ ] TriCore control/dataflow, C16x/ST10, lookup argument recovery, cross-offset conflict resolution
+- [x] Initial straight-line TriCore flow and reviewed-contract lookup recovery
+- [ ] Automatic routine roles, branch-aware flow, C16x/ST10 and cross-offset conflict resolution
 - [x] Conservative relocation-aware name transfer subset and unanchored surface search
 - [x] Unified independent pipeline, legacy address patterns and explicit reference mode
 - [x] Initial architecture and region evidence, extended packed record catalog
