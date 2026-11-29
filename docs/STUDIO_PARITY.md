@@ -1,0 +1,71 @@
+# ECU Studio AI capability parity
+
+Reference: ECU Studio AI main at 0df29ee6360f2efdfd195a058966ae7586e4c29c.
+See https://github.com/PCTestAdmin/ECU-Studio-AI/tree/0df29ee6360f2efdfd195a058966ae7586e4c29c.
+
+Parity means equivalent useful SDK behavior AND comparison on the same
+lawfully usable data, not merely a module with a similar name.
+The source project distinguishes historical measurements, development
+measurements, experimental methods and independent validation. Its published
+metrics cannot be inherited by this SDK.
+
+| Source functionality | Source module | Core status |
+| --- | --- | --- |
+| Profile/region detection | profiles, data_regions, region_classes | Missing |
+| Header and curve records | axis_records, curve_records | Partial inline subset |
+| Headerless inferred row pitch | structure_scan | New bounded variable-grid surface search; not equivalent pitch inference |
+| Native CPU reference detection | cpu_refs, structure_scan, tricore_refs | Partial TriCore address-pairs only |
+| TriCore call/lookup roles and dataflow | tricore_refs, tricore_flow | Missing |
+| Shared axis object identity | axis_refs | Partial co-reference hypotheses |
+| Typed geometry reconciliation | fusion, precision | Partial exact-key fusion |
+| Sister-version name transfer | name_transfer | New stricter unique-context transfer subset |
+| Definition-based labels/functions | intelligence, function_id | Partial weak topics and exact content; function graph missing |
+| A2L/XDF/RomRaider/CSV import | a2l, xdf, romraider, definitions | A2L subset only |
+| Reviewed learning gates | recognition/safe_classifier | Missing robust promotion gate |
+| UI, firmware editing, flash workflows | UI and editing modules | Intentionally outside SDK scope |
+
+## New independent APIs
+
+    from ecu_map_core import SurfaceConfig, search_surfaces, transfer_names
+    surface = search_surfaces(raw_binary, SurfaceConfig())
+    proposals = transfer_names(source, target, reviewed_definitions,
+                               same_lineage=True, target_analysis=target_scan)
+
+Surface search enumerates configured row and column sizes independently,
+using both directional variations. It works without code anchors but
+does not infer unrestricted row pitch, exact boundaries, axes or semantics.
+It has explicit stride, cell budget and top-k omissions. Flat maps and
+repeated rows/columns are excluded from this heuristic; other detectors
+are needed for those maps. No real-firmware improvement is claimed.
+
+Transfer requires a digest-bound source document with file offsets, packed
+ROW_DIR data, typed shape, name and reviewed=true per map, and an explicit
+caller lineage attestation. Both immediate flanking contexts must be
+informative and unique in both images and agree on displacement. Changed
+values require a target typed-key detection and numeric similarity.
+No axes, units, scaling or verified function status is transferred.
+It is intentionally stricter than ECU Studio's anchor-chain transfer
+and may miss many valid transfers. Conflicting names abstain.
+
+## Comparative evaluation
+
+The optional developer-only tools/compare_studio.py imports the actual
+scanner from a separately installed ECU Studio checkout. It is not a
+runtime dependency or a bundled copy. Use a local authorized environment,
+and independently prepared truth JSON: firmware_sha256, address_kind
+(file_offset_bytes), candidates with data_offset, shape, datatype and
+byte_order. Run:
+
+    python tools/compare_studio.py private/image.bin private/truth.json
+
+Only add --complete-reference for an exhaustive reference. Otherwise
+unmatched hypotheses are not treated as false positives. The script
+disables bundled definitions in Studio and reports strict typed-key
+agreement, recall, omissions and scan time. Different budgets are
+reported; results are not a controlled speed benchmark. The script
+has not been executed against an installed Studio instance yet.
+Keep all inputs and outputs outside Git.
+
+The SDK remains independent. No ECU Studio implementation, models or
+datasets are copied. ECU Studio is GPL-3.0; commercial distribution
+or combining the programs requires a separate license review.
