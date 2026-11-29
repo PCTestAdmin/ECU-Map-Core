@@ -2,7 +2,7 @@
 
 **An embeddable intelligence engine for automotive ECU calibration analysis.**
 
-Experimental SDK v0.7.0 · Python 3.10+ · Local and offline · Read-only
+Experimental SDK v0.8.0 · Python 3.10+ · Local and offline · Read-only
 
 ECU Map Core is a headless library intended for calibration editors, engineering
 workbenches and other host applications. It is not a standalone editor, chatbot,
@@ -23,6 +23,7 @@ locally trainable machine learning and reference-backed interpretation.
                 +-- Optional learned payload score
                 +-- Optional semantic topic prediction
                 +-- Optional exact reference-name matching
+                +-- Optional static code references and function groups
 
     Local reference data pipeline (A2L + matched firmware)
         +-- Identity and layout validation
@@ -35,7 +36,7 @@ AI services. Models and reference indices are supplied by the host.
 
 ## Quick start
 
-From the v0.7 development branch:
+From the v0.8 development branch:
 
     python -m pip install .
 
@@ -79,7 +80,9 @@ C ABI/DLL is planned. There is no vendor-specific adapter yet.
 | Semantic topics | Experimental numeric classifier, abstention |
 | Physical unit and scaling | Matched A2L conversion subset only |
 | Integrated SDK | v3 JSON, inline candidates |
-| Code cross-references / automatic axis linking | Planned |
+| Static code cross-references | Import and candidate association; Ghidra adapter untested |
+| Automatic axis linking / indirect dataflow | Planned |
+| Exact typed candidate benchmark | Implemented; independent real-firmware evaluation pending |
 | Native DLL / WinOLS integration | Planned, not verified |
 
 No model is bundled. Training is local and depends on lawfully usable,
@@ -87,6 +90,19 @@ reviewed data. Identical raw values may represent different functions.
 A structural score, a learned score, a topic and a reference name are
 different evidence types; none alone proves a function. Unknown values
 remain null rather than guessed. The SDK retains multiple hypotheses.
+
+## Static Code Intelligence
+
+    import json
+    from ecu_map_core import CodeEvidence, analyze
+    evidence = CodeEvidence(firmware, json.loads(private_export_text))
+    result = analyze(firmware, code_evidence=evidence)
+
+The local Ghidra export adapter is an initial implementation, not yet tested
+inside Ghidra. The importer binds static references to an exact firmware hash,
+checks address mappings and reports header, axis, payload and interior hits.
+Shared function references are reported separately; they do not prove map
+meaning. See [Code Intelligence and benchmarking](docs/CODE_INTELLIGENCE.md).
 
 ## Physical interpretation
 
@@ -109,6 +125,8 @@ A raw scan never transfers scaling from a content match alone.
 | scan_layouts() | v2 structural profile enumeration |
 | analyze() | v3 combined inline candidate evidence |
 | search_windows() | Bounded raw payload ranking without A2L |
+| CodeEvidence | Firmware-bound static reference importer |
+| evaluate_analysis() | Exact typed candidate evaluation |
 | ingest_references() | Matched reference raw extraction |
 | ingest_physical() | Matched reference physical metadata |
 | read_mixed_pair() | Local candidate training examples |
@@ -122,6 +140,7 @@ do not yet have automatically reconstructed axes or verified dimensions.
 
 ## Documentation
 
+- [Static code evidence and exact benchmark](docs/CODE_INTELLIGENCE.md)
 - [Integrated SDK and physical interpretation](docs/SDK.md)
 - [Reference ingestion and data privacy](docs/REFERENCE_INGESTION.md)
 - [Local neural learning](docs/LEARNING.md)
@@ -146,7 +165,9 @@ and report rejected cases, false positives, precision and recall.
 - [x] Bounded definition-free window enumeration
 - [x] Integrated inline analysis API and reference conversion subset
 - [ ] Link external axes and reconstruct headerless map dimensions
-- [ ] Code cross-reference and architecture-specific evidence
+- [x] Static cross-reference import and candidate association
+- [x] Exact typed candidate benchmark mechanics
+- [ ] Validate Ghidra exporter on real architectures; indirect addressing, dataflow and lookup routines
 - [ ] Reviewed functional labels and physical knowledge constraints
 - [ ] Full-firmware benchmarks on independent ECU families
 - [ ] Native C ABI, DLL, packaging and host integration tests
@@ -154,7 +175,7 @@ and report rejected cases, false positives, precision and recall.
 ## Privacy and licensing
 
 Never commit proprietary firmware, A2L/DAMOS files, extracted reference
-data, private fingerprints, trained weights or evaluation inputs.
+data, private fingerprints, disassembly projects, code-reference exports, trained weights or evaluation inputs.
 Keep these artifacts outside the repository. Ignore rules help prevent
 accidental commits but are not a security boundary. Tests use synthetic
 data only.
