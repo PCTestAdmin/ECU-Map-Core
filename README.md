@@ -1,4 +1,4 @@
-# ECU Map Core SDK — v0.2.0 (experimental)
+# ECU Map Core SDK — v0.3.0 (experimental)
 
 A local, headless, read-only library for host applications such as calibration
 workbenches. No GUI, cloud service, LLM, or ECU Studio dependency.
@@ -85,6 +85,14 @@ for the existing ECU Studio analyzers. The legacy v1 scanner cannot discover arb
 shared axes, signed data, floating-point maps, constant maps or maps without
 dimension headers. The v2 engine adds explicit profiles but does not infer
 shared axes, pointers, padding, or headerless tables. False positives and false negatives remain possible.
+
+## Local reference ingestion (v0.3)
+
+The reference pipeline accepts matched Intel HEX and A2L inputs, validates
+the software identity and extracts supported inline and shared-axis records
+as raw training examples. It intentionally does not infer physical units
+or train semantic labels automatically. See
+[reference ingestion and data privacy](docs/REFERENCE_INGESTION.md).
 
 ## Training
 
