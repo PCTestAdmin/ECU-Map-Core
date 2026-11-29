@@ -8,7 +8,7 @@ PROFILES=((2,'uint16','uint16','uint16','uint16'),(2,'uint8','uint8','uint8','ui
 EXTENDED_PROFILES=PROFILES+tuple((2,"uint8",axis,axis,z,0) for axis in ("uint16","int16") for z in ("uint8","int8","uint16","int16"))+tuple((1,"uint8",axis,None,z,pad) for axis in ("uint16","int16") for z in ("uint8","int8","uint16","int16") for pad in (0,1))
 
 def scan_inline_keys(data, *, profiles=PROFILES, min_axis=4, max_axis=32, stride=1, max_candidates=1000000, max_checks=2_000_000_000, allow_descending=False, allow_constant=False, allow_repeated=False):
-    if not isinstance(data,bytes) or not 2<=min_axis<=max_axis<=64 or stride not in (1,2) or not 1<=max_candidates<=1000000 or not 1<=max_checks<=2_000_000_000 or not 1<=len(profiles)<=32:
+    if not isinstance(data,bytes) or not 2<=min_axis<=max_axis<=64 or stride not in (1,2) or not 1<=max_candidates<=1000000 or not 1<=max_checks<=2_000_000_000 or not 1<=len(profiles)<=128:
         raise ValueError('invalid scan configuration')
     keys=set(); checks=0; stop=None; completed=0
     for profile in profiles:
@@ -80,3 +80,16 @@ def scan_inline_keys(data, *, profiles=PROFILES, min_axis=4, max_axis=32, stride
             completed+=1
         if stop:break
     return keys,{'truncated':stop is not None,'stop_reason':stop,'header_checks':checks,'profile_orders_completed':completed}
+
+
+def broad_profiles():
+    """Generic mixed-width profile catalog, with independent X/Y storage types."""
+    items=[tuple(p)+(0,) if len(p)==5 else p for p in EXTENDED_PROFILES]
+    for x in ("uint8","uint16","int16"):
+        for y in ("uint8","uint16","int16"):
+            for z in ("uint8","int8","uint16","int16"):
+                items.append((2,"uint8",x,y,z,0))
+        for z in ("uint8","int8","uint16","int16"):
+            for pad in (0,1):
+                items.append((1,"uint8",x,None,z,pad))
+    return tuple(dict.fromkeys(items))
