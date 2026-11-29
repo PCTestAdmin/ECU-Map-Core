@@ -55,7 +55,7 @@ class ReferenceIndex:
 
     def add(self, example, name):
         if not isinstance(name,str) or not name.strip():
-            raise ValueError('nonempty reviewed name required')
+            raise ValueError('nonempty reference name required')
         self._names.setdefault(fingerprint(example),set()).add(name)
 
     def identify(self, example):
@@ -63,6 +63,19 @@ class ReferenceIndex:
         return {'status': 'reference_match' if len(names)==1 else ('ambiguous' if names else 'unknown'),
                 'name': names[0] if len(names)==1 else None,
                 'alternatives': names, 'verified_function': False}
+
+
+def index_reference_pair(a2l_text, firmware_lines, index=None):
+    """Populate an in-memory index from identity-checked reference examples."""
+    from .reference import ingest_references
+    index = ReferenceIndex() if index is None else index
+    examples, skipped = ingest_references(a2l_text, firmware_lines)
+    for example in examples:
+        try:
+            index.add(example, example['name'])
+        except ValueError:
+            continue
+    return index, skipped
 
 
 def semantic_features(example):
