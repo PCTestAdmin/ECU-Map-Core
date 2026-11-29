@@ -52,6 +52,8 @@ def main():
     if document.get("firmware_sha256")!=sha256(raw).hexdigest() or document.get("address_kind")!="file_offset_bytes":
         raise ValueError("truth image mismatch")
     truth={candidate_key(r) for r in document["candidates"]}
+    if any(k.data_offset>=len(raw) for k in truth):
+        raise ValueError("reference offset outside image")
     if not truth:
         raise ValueError("nonempty ground truth required")
     # This is deliberately not part of the independent SDK runtime.
@@ -62,7 +64,7 @@ def main():
     studio_seconds=monotonic()-t
     studio_set,skipped=studio_keys(studio,len(raw))
     t=monotonic()
-    inline=analyze(raw,profiles=tuple(PROFILES.values()),config=ScanConfig(max_bytes=max(1,len(raw))),
+    inline=analyze(raw,profiles=tuple(PROFILES.values()),config=ScanConfig(max_bytes=max(4,len(raw))),
                    max_attempts=1_000_000)
     surface=search_surfaces(raw,SurfaceConfig(max_cells=100_000_000))
     core_seconds=monotonic()-t
