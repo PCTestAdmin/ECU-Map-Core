@@ -2,7 +2,7 @@
 
 **An embeddable intelligence engine for automotive ECU calibration analysis.**
 
-Experimental SDK v0.16.0 · Python 3.10+ · Local and offline · Read-only
+Experimental SDK v0.17.0 · Python 3.10+ · Local and offline · Read-only
 
 ECU Map Core is a headless library intended for calibration editors, engineering
 workbenches and other host applications. It is not a standalone editor, chatbot,
@@ -36,7 +36,7 @@ AI services. Models and reference indices are supplied by the host.
 
 ## Quick start
 
-From the v0.16 development branch:
+From the v0.17 development branch:
 
     python -m pip install .
 
@@ -85,6 +85,7 @@ C ABI/DLL is planned. There is no vendor-specific adapter yet.
 | Architecture and region inspection | Independent signature hypotheses for TriCore, C16x, ARM Cortex-M and AVR; data/text/padding hints |
 | Mixed-width records | Optional catalog of 30 packed layouts, including byte curves and selected asymmetric axes |
 | CSV / XDF / RomRaider | Independent packed definition subsets, affine decoding |
+| Vectorized inline key discovery | Separate NumPy API, 31 configurable generic profiles, explicit limits |
 | Integrated SDK | v3 inline API and unified independent multi-detector pipeline |
 | C16x/ST10, HC11, 8051 | Explicit-region immediate address hypotheses |
 | ECU Studio reference mode | Separate local developer adapter, not independent parity |
@@ -240,6 +241,19 @@ payloads can produce typed lookup geometry hypotheses. Automatic routine
 identification, branch joins, global bases and real-ECU validation remain
 open. See [lookup flow](docs/LOOKUP_FLOW.md).
 
+## Vectorized inline discovery (v0.17)
+
+    from ecu_map_core.fast_scan import scan_inline_keys, EXTENDED_PROFILES
+    keys, diagnostics = scan_inline_keys(firmware, profiles=EXTENDED_PROFILES)
+
+The optional learning extra provides NumPy. The separate key scanner
+enumerates mixed-width and padded inline records efficiently across raw
+segments without reference definitions. Keys are unverified payload
+hypotheses, not named or scaled maps. Wider enumeration can increase
+both reference coverage and false hypotheses; the scanner does not
+resolve external axes or storage order. See
+[vectorized discovery and local validation protocol](docs/VECTORIZED_DISCOVERY.md).
+
 ## Physical interpretation
 
     from ecu_map_core.physical import ingest_physical
@@ -291,6 +305,7 @@ may receive separate axis hypotheses but do not have verified dimensions or axis
 
 ## Documentation
 
+- [Vectorized discovery and local validation](docs/VECTORIZED_DISCOVERY.md)
 - [Bounded TriCore dataflow and lookup contracts](docs/LOOKUP_FLOW.md)
 - [CSV, XDF and RomRaider definition interoperability](docs/DEFINITIONS.md)
 - [Image context and mixed-width records](docs/IMAGE_CONTEXT.md)
