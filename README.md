@@ -2,7 +2,7 @@
 
 **An embeddable intelligence engine for automotive ECU calibration analysis.**
 
-Experimental SDK v0.18.0 · Python 3.10+ · Local and offline · Read-only
+Experimental SDK v0.19.0 · Python 3.10+ · Local and offline · Read-only
 
 ECU Map Core is a headless library intended for calibration editors, engineering
 workbenches and other host applications. It is not a standalone editor, chatbot,
@@ -36,7 +36,7 @@ AI services. Models and reference indices are supplied by the host.
 
 ## Quick start
 
-From the v0.18 development branch:
+From the v0.19 development branch:
 
     python -m pip install .
 
@@ -264,6 +264,19 @@ actual generated candidate features. Selected and rejected candidates
 remain visible. Scores are uncalibrated; names, axes, units and function
 identity are not verified. See [candidate ranking](docs/CANDIDATE_RANKING.md).
 
+## Expanded coverage (v0.19)
+
+    from ecu_map_core.ranking import discover_ranked
+    result = discover_ranked(firmware, expanded_local_model,
+                             expanded=True, threshold=.5)
+
+Expanded discovery supports constant payloads and non-strict monotone
+axes (including descending axes). Completely flat axes remain excluded.
+An optional larger locally trained tree ensemble supports the expanded
+candidate population. Prior defaults are unchanged; scores are
+uncalibrated and higher coverage is not proof of correct selection.
+See [expanded coverage](docs/EXPANDED_COVERAGE.md).
+
 ## Physical interpretation
 
     from ecu_map_core.physical import ingest_physical
@@ -315,6 +328,7 @@ may receive separate axis hypotheses but do not have verified dimensions or axis
 
 ## Documentation
 
+- [Expanded structural coverage and training](docs/EXPANDED_COVERAGE.md)
 - [Local candidate ranking](docs/CANDIDATE_RANKING.md)
 - [Vectorized discovery and local validation](docs/VECTORIZED_DISCOVERY.md)
 - [Bounded TriCore dataflow and lookup contracts](docs/LOOKUP_FLOW.md)
