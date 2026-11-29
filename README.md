@@ -1,174 +1,165 @@
-# ECU Map Core SDK — v0.6.0 (experimental)
+# ECU Map Core
 
-A local, headless, read-only library for host applications such as calibration
-workbenches. No GUI, cloud service, LLM, or ECU Studio dependency.
-The eventual product is an embeddable discovery and classification engine,
-not another calibration editor.
+**An embeddable intelligence engine for automotive ECU calibration analysis.**
 
-## Integration
+Experimental SDK v0.7.0 · Python 3.10+ · Local and offline · Read-only
 
-Python 3.10+, no runtime dependencies.
+ECU Map Core is a headless library intended for calibration editors, engineering
+workbenches and other host applications. It is not a standalone editor, chatbot,
+cloud API or general-purpose LLM. It combines deterministic binary analysis,
+locally trainable machine learning and reference-backed interpretation.
+
+> Research prototype. Do not use its hypotheses as verified calibration
+> definitions. No confirmed WinOLS integration, commercial release or
+> production-grade detection accuracy is claimed.
+
+## Architecture
+
+    Host application (Python; other languages via a future native ABI)
+        |
+        +-- analyze() / versioned JSON
+                |
+                +-- Binary layout discovery
+                +-- Optional learned payload score
+                +-- Optional semantic topic prediction
+                +-- Optional exact reference-name matching
+
+    Local reference data pipeline (A2L + matched firmware)
+        +-- Identity and layout validation
+        +-- Raw training data extraction
+        +-- Reference-supported physical conversion
+        +-- Optional local model training
+
+The core and its optional machine-learning components never require remote
+AI services. Models and reference indices are supplied by the host.
+
+## Quick start
+
+From the v0.7 development branch:
 
     python -m pip install .
 
-    from ecu_map_core import scan, ScanConfig
     from pathlib import Path
+    from ecu_map_core import analyze, PROFILES
 
-    result = scan(Path("original.bin").read_bytes(), ScanConfig())
-    for candidate in result.candidates:
-        print(candidate.data_offset, candidate.shape, candidate.label)
+    firmware = Path("original.bin").read_bytes()
+    result = analyze(firmware, profiles=[PROFILES["u16_counts_inline_xy_u16"]],
+                     max_attempts=100000)
 
-For a C++, C# or Delphi host, prototype integration via a local subprocess:
+    for candidate in result["candidates"]:
+        print(candidate["data_offset"], candidate["shape"], candidate["semantic"])
 
-    python -m ecu_map_core original.bin
+Install the optional learning dependencies with:
 
-Stdout is a versioned JSON object; errors go to stderr and exit code 2.
-Run in a worker process, never on the UI thread. File offsets are zero-based
-byte offsets, not ECU addresses. A future native C ABI/DLL would remove
-the Python runtime requirement. There is no implemented WinOLS plugin,
-vendor agreement, or verified WinOLS import interface yet.
+    python -m pip install ".[learning]"
 
-## Extended layout discovery (v0.2)
+Pass locally trained detection_model and semantic_model, or a private
+reference_index, as keyword arguments to analyze(). Without these inputs
+the corresponding evidence is marked not_requested. Nothing is downloaded.
 
-The original scan() function and its v1 JSON/model format remain available.
-Use scan_layouts() to enumerate explicitly selected v2 layout hypotheses:
+The existing subprocess adapter remains available for non-Python hosts:
 
-    from ecu_map_core import PROFILES, scan_layouts
+    python -m ecu_map_core original.bin --layout u16_counts_inline_xy_u16
 
-    result = scan_layouts(raw_binary, [
-        PROFILES["u16_counts_inline_xy_u16"],
-        PROFILES["u16_counts_inline_xy_s16"],
-    ])
-    print(result.to_dict())
+This emits legacy v2 layout JSON, not the integrated v3 analysis. The native
+C ABI/DLL is planned. There is no vendor-specific adapter yet.
 
-For a host using the subprocess adapter:
+## Capabilities and evidence
 
-    python -m ecu_map_core original.bin --layout u16_counts_inline_xy_s16
-
-Built-in profiles:
-
-| Profile | Layout |
+| Capability | Current state |
 | --- | --- |
-| u16_counts_inline_xy_u16 | uint16 table |
-| u8_counts_inline_xy_u8 | uint8 table |
-| u16_counts_inline_xy_s16 | signed int16 values |
-| u16_counts_inline_sxy_s32 | signed int16 axes, int32 values |
-| u16_counts_inline_xy_f32 | float32 values |
-| u16_count_inline_x_u16 | uint16 curve |
-| u16_count_inline_x_s16 | signed int16 curve |
+| Generic inline curves and tables | Supported layout hypotheses |
+| 8/16/32-bit signed and unsigned, float32 | Profile-dependent |
+| Intel HEX / Motorola S-record | Local parsing, integrity checks |
+| Matched A2L reference extraction | Bounded subset, EPK required |
+| External/shared axes | Reference-backed extraction only |
+| Neural candidate ranking | Local optional MLP, uncalibrated |
+| Headerless window enumeration | Standalone bounded search |
+| Reference-based name suggestion | Exact typed-content match; ambiguity retained |
+| Semantic topics | Experimental numeric classifier, abstention |
+| Physical unit and scaling | Matched A2L conversion subset only |
+| Integrated SDK | v3 JSON, inline candidates |
+| Code cross-references / automatic axis linking | Planned |
+| Native DLL / WinOLS integration | Planned, not verified |
 
-Custom LayoutSpec objects allow independent count, X, Y and payload types
-(including uint32). These are hypothetical generic record layouts, not
-verified Bosch or other OEM layouts. All fields share byte order.
-Descending axes and constant payloads are opt-in. NaN/infinity is rejected.
-Overlapping hypotheses remain separate; their structural score is a
-smoothness heuristic, not a confidence probability. Version 2 returns
-explicit candidate/attempt limit status. Select only relevant profiles
-to control false positives and runtime. v2 has no semantic classifier yet;
-the v1 model is intentionally not reused for incompatible feature types.
+No model is bundled. Training is local and depends on lawfully usable,
+reviewed data. Identical raw values may represent different functions.
+A structural score, a learned score, a topic and a reference name are
+different evidence types; none alone proves a function. Unknown values
+remain null rather than guessed. The SDK retains multiple hypotheses.
 
-## What v0.1 still does
+## Physical interpretation
 
-- Scans raw binary data for one explicit layout: uint16 X/Y dimensions,
-  ascending inline X and Y axes, then uint16 row-major values.
-- Supports little and big endian, bounded scan ranges, and alignment options.
-- Reports offsets for header, axes and payload, raw values, evidence, and a
-  smoothness heuristic. This heuristic is NOT a probability.
-- Includes a trainable supervised nearest-centroid classifier for verified
-  labels, with out-of-distribution distance and ambiguity rejection.
-- Leaves unknown physical units, scaling, ECU family and map meaning unknown.
-  A learned label is a hypothesis, not a verified function.
-- Does not alter firmware, connect to vehicles, tune or flash anything.
+    from ecu_map_core.physical import ingest_physical
 
-This is a deliberately limited reference implementation, not a replacement
-for the existing ECU Studio analyzers. The legacy v1 scanner cannot discover arbitrary layouts,
-shared axes, signed data, floating-point maps, constant maps or maps without
-dimension headers. The v2 engine adds explicit profiles but does not infer
-shared axes, pointers, padding, or headerless tables. False positives and false negatives remain possible.
+    examples, skipped = ingest_physical(a2l_text, firmware_lines)
 
-## Local reference ingestion (v0.3)
+For supported matched A2L records, raw values remain intact and physical
+values, factors, offsets, units and reference signal identifiers are
+returned separately. IDENTICAL, LINEAR and invertible affine RAT_FUNC
+conversions are supported. Unsupported formulas, tables, unit overrides
+and inconsistent external axis conversion metadata are not guessed.
+A raw scan never transfers scaling from a content match alone.
 
-The reference pipeline accepts matched Intel HEX and A2L inputs, validates
-the software identity and extracts supported inline and shared-axis records
-as raw training examples. It intentionally does not infer physical units
-or train semantic labels automatically. See
-[reference ingestion and data privacy](docs/REFERENCE_INGESTION.md).
+## SDK reference
 
-## Local neural learning (v0.4)
+| API | Purpose |
+| --- | --- |
+| scan() | Legacy v1 generic layout + optional centroid classification |
+| scan_layouts() | v2 structural profile enumeration |
+| analyze() | v3 combined inline candidate evidence |
+| search_windows() | Bounded raw payload ranking without A2L |
+| ingest_references() | Matched reference raw extraction |
+| ingest_physical() | Matched reference physical metadata |
+| read_mixed_pair() | Local candidate training examples |
+| fit_model() | Local neural candidate model |
+| fit_topics() | Local topic classification baseline |
+| index_reference_pair() | Local exact-content reference index |
 
-Experimental MLP scoring of selected payload windows, with exact duplicate
-exclusion and explicit invalid-test detection. See
-[learning pipeline](docs/LEARNING.md). No pretrained weights are included.
-The original v1 model and v2 scanner remain unchanged.
+All raw-binary scan addresses are file offsets, not ECU addresses.
+Search budgets and truncation must be respected. Headerless candidates
+do not yet have automatically reconstructed axes or verified dimensions.
 
-## Motorola S-record support (v0.5.0)
+## Documentation
 
-The reference and learning pipelines now detect Intel HEX or Motorola S-record
-input automatically. Software identity checks remain mandatory. See the
-[reference ingestion documentation](docs/REFERENCE_INGESTION.md).
+- [Integrated SDK and physical interpretation](docs/SDK.md)
+- [Reference ingestion and data privacy](docs/REFERENCE_INGESTION.md)
+- [Local neural learning](docs/LEARNING.md)
+- [Candidate search and mixed training](docs/CANDIDATE_SEARCH.md)
+- [Semantic classification and reference matching](docs/SEMANTIC.md)
 
-## Mixed learning and candidate search (v0.5)
+## Validation and development
 
-Learn from supported inline and external-axis payloads, then enumerate and
-rank numeric windows without A2L. See [candidate search](docs/CANDIDATE_SEARCH.md).
-The experimental search does not yet determine axes, physical meaning or exact
-map dimensions, and the model is trained locally; no weights are shipped.
-
-## Semantic grouping and local reference identification (v0.6)
-
-Experimental reference-name suggestions based on exact typed content and a
-separate, trainable numeric topic classifier with abstention. These require
-decoded candidates; neither proves exact map function. See
-[semantic engine](docs/SEMANTIC.md). No private labels or weights are shipped.
-
-## Training
-
-Supply verified Candidate objects and labels from correctly matched,
-lawfully usable BIN/A2L pairs or expert annotation. Minimum two examples per
-class and two classes for the baseline; this is only a mathematical minimum,
-not a sufficient production dataset.
-
-    from ecu_map_core import FeatureModel
-    import json
-
-    # verified_examples is an iterable of (Candidate, verified_label)
-    model = FeatureModel.fit(verified_examples)
-    with open("model.json", "w", encoding="utf-8") as f:
-        json.dump(model.to_dict(), f)
-
-    result = scan(raw_binary, model=model)
-
-Do not train on automatically inferred labels without human validation.
-Do not upload proprietary firmware or DAMOS/A2L to the repository.
-Training thresholds must be calibrated on validation data, then evaluated
-on software families not used for training. No pretrained weights or real
-ECU accuracy claims are included.
-
-## Test
-
-    python -m pip install -e .
+    python -m pip install -e ".[learning]"
     python -m unittest discover -s tests -v
 
-Tests use artificial binary records, not OEM firmware. Passing them only
-validates the supported format and model mechanics.
+CI uses synthetic fixtures on Windows and Linux. A passing software test
+suite is not a real-ECU detection benchmark. Separate evaluation by firmware
+lineage, exclude exact and near duplicates, distinguish candidate-window
+classification from full-image detection, validate semantic labels manually,
+and report rejected cases, false positives, precision and recall.
 
-## Roadmap and acceptance gates
+## Roadmap
 
-1. Import verified A2L metadata, with firmware identity and address mapping.
-2. Layout adapters: 8/16/32-bit, signed, float, 1D/2D tables, shared axes,
-   indirect pointers and ECU-specific layouts.
-3. Code evidence: architecture-specific disassembly and cross-references.
-4. Train detection and semantic classification independently; compare against
-   a deterministic baseline and include hard negative examples.
-5. Add a knowledge graph for axis units, physical relationships, function
-   groups, scaling hypotheses and conflicting evidence.
-6. Benchmark against held-out software builds and ECU families; report
-   exact offset/dimension precision, recall, class metrics, unknown rejection
-   and runtime, with separate structural/semantic verification.
-7. Stabilize schema and native ABI, package signed Windows DLL and Linux
-   shared library, supply reference host adapters and compatibility tests.
+- [x] Generic layout engine and local reference extraction
+- [x] Local trainable candidate and topic classifiers
+- [x] Bounded definition-free window enumeration
+- [x] Integrated inline analysis API and reference conversion subset
+- [ ] Link external axes and reconstruct headerless map dimensions
+- [ ] Code cross-reference and architecture-specific evidence
+- [ ] Reviewed functional labels and physical knowledge constraints
+- [ ] Full-firmware benchmarks on independent ECU families
+- [ ] Native C ABI, DLL, packaging and host integration tests
 
-This standalone repository does not yet specify a distribution license.
-The initial code was also published on a branch of ECU Studio AI, a GPL-3.0
-repository; review copyright and any existing license obligations before
-commercial distribution. No OEM firmware or proprietary training data is included.
+## Privacy and licensing
+
+Never commit proprietary firmware, A2L/DAMOS files, extracted reference
+data, private fingerprints, trained weights or evaluation inputs.
+Keep these artifacts outside the repository. Ignore rules help prevent
+accidental commits but are not a security boundary. Tests use synthetic
+data only.
+
+This repository does not yet specify a distribution license. Initial code
+was also published on a branch of ECU Studio AI (GPL-3.0); review applicable
+rights and obligations before commercial distribution. No OEM files or
+private pretrained weights are included.
