@@ -11,8 +11,8 @@ metrics cannot be inherited by this SDK.
 
 | Source functionality | Source module | Core status |
 | --- | --- | --- |
-| Profile/region detection | profiles, data_regions, region_classes | Missing |
-| Header and curve records | axis_records, curve_records | Partial inline subset |
+| Profile/region detection | profiles, data_regions, region_classes | Partial: architecture signatures and region hints; ECU profiles and pointer tables missing |
+| Header and curve records | axis_records, curve_records | Partial: optional 30 packed profiles, mixed widths; no record-chain recovery |
 | Headerless inferred row pitch | structure_scan | New bounded variable-grid surface search; not equivalent pitch inference |
 | Native CPU reference detection | cpu_refs, structure_scan, tricore_refs | Partial TriCore address pairs and explicit C16x/ST10, 8051, HC11 pattern scans |
 | TriCore call/lookup roles and dataflow | tricore_refs, tricore_flow | Missing |
