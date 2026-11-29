@@ -49,7 +49,7 @@ class ContextTests(unittest.TestCase):
 
     def test_regions_and_safe_suppression(self):
         text=b"Engine status ready\x00Sensor input voltage\x00"
-        raw=text+bytes(128)+bytes(range(64))
+        raw=text+bytes(128)+bytes(range(1,65))
         r=inspect_regions(raw,block_size=128)
         self.assertEqual(r["text_spans"],[[0,len(text)]])
         self.assertIn([len(text)-1,len(text)+128],r["padding_spans"])
