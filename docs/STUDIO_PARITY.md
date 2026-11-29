@@ -20,7 +20,7 @@ metrics cannot be inherited by this SDK.
 | Typed geometry reconciliation | fusion, precision | Partial exact-key fusion |
 | Sister-version name transfer | name_transfer | New stricter unique-context transfer subset |
 | Definition-based labels/functions | intelligence, function_id | Partial weak topics and exact content; function graph missing |
-| A2L/XDF/RomRaider/CSV import | a2l, xdf, romraider, definitions | A2L subset only |
+| A2L/XDF/RomRaider/CSV import | a2l, xdf, romraider, definitions | Independent bounded subsets of all four formats; incomplete |
 | Reviewed learning gates | recognition/safe_classifier | Missing robust promotion gate |
 | UI, firmware editing, flash workflows | UI and editing modules | Intentionally outside SDK scope |
 
@@ -79,3 +79,10 @@ for local comparison. It is not part of independent Core and cannot satisfy the
 independent parity gate. The current native pipeline still lacks unrestricted
 pitch inference, automatic region recognition, verified code-derived lookup roles,
 and broader independent definition processing. No measured independent parity.
+
+## v0.15 update
+
+Independent CSV, XML XDF and direct RomRaider definition readers now exist.
+Nonpacked storage, legacy XDF, linked XDF axes, RomRaider inheritance and
+non-affine conversions remain outside these subsets. The v0.14 pinned Studio
+integration passed; independent real-data parity remains unmeasured.
