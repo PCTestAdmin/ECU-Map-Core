@@ -14,7 +14,7 @@ metrics cannot be inherited by this SDK.
 | Profile/region detection | profiles, data_regions, region_classes | Missing |
 | Header and curve records | axis_records, curve_records | Partial inline subset |
 | Headerless inferred row pitch | structure_scan | New bounded variable-grid surface search; not equivalent pitch inference |
-| Native CPU reference detection | cpu_refs, structure_scan, tricore_refs | Partial TriCore address-pairs only |
+| Native CPU reference detection | cpu_refs, structure_scan, tricore_refs | Partial TriCore address pairs and explicit C16x/ST10, 8051, HC11 pattern scans |
 | TriCore call/lookup roles and dataflow | tricore_refs, tricore_flow | Missing |
 | Shared axis object identity | axis_refs | Partial co-reference hypotheses |
 | Typed geometry reconciliation | fusion, precision | Partial exact-key fusion |
@@ -56,16 +56,26 @@ and independently prepared truth JSON: firmware_sha256, address_kind
 (file_offset_bytes), candidates with data_offset, shape, datatype and
 byte_order. Run:
 
-    python tools/compare_studio.py private/image.bin private/truth.json
+    python tools/compare_studio.py private/image.bin private/truth.json --lineage local_family_A
 
 Only add --complete-reference for an exhaustive reference. Otherwise
 unmatched hypotheses are not treated as false positives. The script
 disables bundled definitions in Studio and reports strict typed-key
 agreement, recall, omissions and scan time. Different budgets are
 reported; results are not a controlled speed benchmark. The script
-has not been executed against an installed Studio instance yet.
+has not been executed against real firmware yet. v0.13 adds a separate pinned
+synthetic integration workflow, unified independent pipeline and parity gate.
+See [PARITY_GATE.md](PARITY_GATE.md) for the current command and criteria.
 Keep all inputs and outputs outside Git.
 
 The SDK remains independent. No ECU Studio implementation, models or
 datasets are copied. ECU Studio is GPL-3.0; commercial distribution
 or combining the programs requires a separate license review.
+
+## v0.13 update
+
+A separate explicit reference tool exposes upstream recognition and metadata APIs
+for local comparison. It is not part of independent Core and cannot satisfy the
+independent parity gate. The current native pipeline still lacks unrestricted
+pitch inference, automatic region recognition, verified code-derived lookup roles,
+and broader independent definition processing. No measured independent parity.
