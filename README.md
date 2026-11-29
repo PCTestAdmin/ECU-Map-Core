@@ -2,7 +2,7 @@
 
 **An embeddable intelligence engine for automotive ECU calibration analysis.**
 
-Experimental SDK v0.11.0 · Python 3.10+ · Local and offline · Read-only
+Experimental SDK v0.12.0 · Python 3.10+ · Local and offline · Read-only
 
 ECU Map Core is a headless library intended for calibration editors, engineering
 workbenches and other host applications. It is not a standalone editor, chatbot,
@@ -36,7 +36,7 @@ AI services. Models and reference indices are supplied by the host.
 
 ## Quick start
 
-From the v0.11 development branch:
+From the v0.12 development branch:
 
     python -m pip install .
 
@@ -76,6 +76,8 @@ C ABI/DLL is planned. There is no vendor-specific adapter yet.
 | External/shared axes | Reference extraction and experimental co-reference hypotheses |
 | Neural candidate ranking | Local optional MLP, uncalibrated |
 | Headerless window enumeration | Standalone bounded search |
+| Unanchored surface discovery | Experimental variable-grid search (NumPy) |
+| Sister-version name transfer | Conservative unique-context subset; not verified |
 | Code-anchored variable rectangle search | Experimental, configurable shape range |
 | Reference-based name suggestion | Exact typed-content match; ambiguity retained |
 | Semantic topics | Experimental numeric classifier, abstention |
@@ -150,6 +152,25 @@ are retained. The in-process TriCore adapter does not yet recover function
 identities; a suitable static reference export is necessary for this step.
 See [external axis intelligence](docs/AXIS_INTELLIGENCE.md).
 
+## ECU Studio AI parity (v0.12)
+
+The [capability parity matrix](docs/STUDIO_PARITY.md) tracks which
+analysis functions from ECU Studio AI have independent SDK equivalents.
+A similar feature is not proof of equivalent accuracy. Editing, GUI and
+flash workflows are deliberately outside scope.
+
+    from ecu_map_core import SurfaceConfig, search_surfaces, transfer_names
+
+    surface = search_surfaces(firmware, SurfaceConfig())
+    names = transfer_names(source_bytes, firmware, reviewed_source_definitions,
+                           same_lineage=True, target_analysis=surface)
+
+Both APIs return unverified hypotheses; name transfer does not transfer
+axes, scaling or units. Surface search needs the optional learning extra.
+The local comparison tool tools/compare_studio.py is developer-only and
+requires a separately installed ECU Studio checkout. No Studio runtime
+dependency, source code or private data is bundled in the SDK.
+
 ## Physical interpretation
 
     from ecu_map_core.physical import ingest_physical
@@ -172,6 +193,8 @@ A raw scan never transfers scaling from a content match alone.
 | analyze() | v3 combined inline candidate evidence |
 | search_windows() | Bounded raw payload ranking without A2L |
 | scan_tricore() | In-process TriCore address-pair hypotheses |
+| search_surfaces() | Bounded unanchored surface hypotheses |
+| transfer_names() | Reviewed sister-version name suggestions |
 | link_axes() | Bounded external axis and shared storage hypotheses |
 | fuse_candidates() | Exact typed candidate consolidation |
 | CodeEvidence | Firmware-bound static reference importer |
@@ -190,6 +213,7 @@ may receive separate axis hypotheses but do not have verified dimensions or axis
 
 ## Documentation
 
+- [ECU Studio AI capability parity and local comparison](docs/STUDIO_PARITY.md)
 - [External axis intelligence](docs/AXIS_INTELLIGENCE.md)
 - [TriCore analysis and fusion](docs/TRICORE.md)
 - [Code-anchored geometry and architectural comparison](docs/GEOMETRY.md)
@@ -222,7 +246,8 @@ and report rejected cases, false positives, precision and recall.
 - [ ] Verify headerless boundaries and axis assignments with lookup argument evidence
 - [x] Initial in-process TriCore address-pair analysis and same-start hypothesis fusion
 - [ ] TriCore control/dataflow, C16x/ST10, lookup argument recovery, cross-offset conflict resolution
-- [ ] Relocation-aware name transfer and model promotion gates
+- [x] Conservative relocation-aware name transfer subset and unanchored surface search
+- [ ] Measured parity with ECU Studio, broader transfer and reviewed model promotion gates
 - [x] Static cross-reference import and candidate association
 - [x] Exact typed candidate benchmark mechanics
 - [ ] Validate Ghidra exporter on real architectures; indirect addressing, dataflow and lookup routines
