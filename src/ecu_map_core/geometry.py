@@ -4,6 +4,7 @@ No address or dimension is inferred from semantic names. A code reference
 is a start hypothesis, and the next reference is not a proven boundary.
 """
 from dataclasses import dataclass
+from hashlib import sha256
 import math
 import struct
 
@@ -127,7 +128,7 @@ def search_anchored_geometry(data, code_evidence, config=None):
         processed+=1
     if stop_reason is None and len(anchors)>cfg.max_anchors:
         stop_reason="anchor_limit"
-    return {"schema_version":1,"address_kind":"file_offset_bytes",
+    return {"schema_version":1,"firmware_sha256":sha256(data).hexdigest(),"address_kind":"file_offset_bytes",
             "candidate_kind":"anchored_payload_geometry",
             "attempts":attempts,"cells_examined":cells_examined,"omitted_by_rank_limit":omitted,"anchors_total":len(anchors),"anchors_processed":processed,
             "per_anchor_limit":cfg.per_anchor,"truncated":stop_reason is not None,
