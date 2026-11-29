@@ -7,9 +7,9 @@ Local and offline · Read-only · No external AI services · Python 3.10+
 ## Project status
 
 The default branch currently contains the experimental v0.1.0 baseline.
-Active development has progressed to **v0.9.0**, available in the
-[development branch](https://github.com/PCTestAdmin/ECU-Map-Core/tree/feature/anchored-geometry-v0.9).
-The latest [full README and SDK examples](https://github.com/PCTestAdmin/ECU-Map-Core/blob/feature/anchored-geometry-v0.9/README.md)
+Active development has progressed to **v0.10.0**, available in the
+[development branch](https://github.com/PCTestAdmin/ECU-Map-Core/tree/feature/tricore-evidence-v0.10).
+The latest [full README and SDK examples](https://github.com/PCTestAdmin/ECU-Map-Core/blob/feature/tricore-evidence-v0.10/README.md)
 describe that development version. These changes are not yet merged into
 main and are not a production release.
 
@@ -23,7 +23,8 @@ main and are not a production release.
 | v0.6 – semantic topics and reference matching | [PR #6](https://github.com/PCTestAdmin/ECU-Map-Core/pull/6), synthetic CI passed |
 | v0.7 – integrated SDK and physical interpretation | [PR #7](https://github.com/PCTestAdmin/ECU-Map-Core/pull/7), synthetic CI passed |
 | v0.8 – static code evidence and exact benchmark | [PR #8](https://github.com/PCTestAdmin/ECU-Map-Core/pull/8), synthetic CI passed |
-| v0.9 – code-anchored geometry | [PR #9](https://github.com/PCTestAdmin/ECU-Map-Core/pull/9), pending validation |
+| v0.9 – code-anchored geometry | [PR #9](https://github.com/PCTestAdmin/ECU-Map-Core/pull/9), synthetic CI passed |
+| v0.10 – in-process TriCore and typed candidate fusion | [PR #10](https://github.com/PCTestAdmin/ECU-Map-Core/pull/10), pending validation |
 
 The goal is an independent library for other calibration applications,
 not a new editor. The development branch combines structural evidence,
@@ -33,6 +34,8 @@ reference metadata. Static cross-reference import and candidate association are 
 No real-firmware accuracy or verified vendor integration is claimed.
 
 The v0.9 architecture review draws on ECU Studio AI and adds a standalone bounded variable-rectangle search at imported static reference targets. Native CPU decoding, external axis linking and relocation-aware name transfer remain open.
+
+The v0.10 development branch adds an optional in-process Capstone TriCore adapter for adjacent address-formation instructions and same-image candidate fusion. CPU selection and code ranges are explicit; full dataflow and verified function naming remain open.
 
 **Data privacy:** never commit real firmware, reference definitions,
 extracted training data, private reference indices or learned weights.
