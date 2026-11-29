@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ecu-map-core"
-version = "0.7.0"
+version = "0.8.0"
 description = "Embeddable, read-only ECU calibration map discovery SDK"
 requires-python = ">=3.10"
 dependencies = []
