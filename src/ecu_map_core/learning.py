@@ -62,9 +62,9 @@ def build_windows(image, refs, axes, layouts, order, seed=0):
 
 def read_training_pair(a2l_text, hex_lines, seed=0):
     """Read a matched pair locally and return private examples in memory."""
-    from .reference import load_a2l, parse_hex, verify_identity
+    from .reference import load_a2l, parse_firmware, verify_identity
     refs, axes, layouts, order, epk, addr = load_a2l(a2l_text)
-    image = parse_hex(hex_lines)
+    image = parse_firmware(hex_lines)
     verify_identity(image, epk, addr)
     return build_windows(image, refs, axes, layouts, order, seed)
 
