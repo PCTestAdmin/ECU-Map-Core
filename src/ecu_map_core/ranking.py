@@ -66,7 +66,7 @@ def candidate_features(data,keys):
 
 def _matrix(x):
     x=np.asarray(x,dtype=np.float32)
-    if x.ndim!=2 or x.shape[1]!=FEATURE_COUNT or len(x)>1000000 or not np.isfinite(x).all():
+    if x.ndim!=2 or x.shape[1]!=FEATURE_COUNT or len(x)>2000000 or not np.isfinite(x).all():
         raise ValueError("invalid feature matrix")
     return x
 
@@ -82,7 +82,7 @@ def unique_training_rows(x,y):
     return u[ok],pos[ok]>0
 
 
-def fit_ranker(x,y):
+def fit_ranker(x,y,*,expanded=False,max_nonmatches=160000):
     """Train locally on generated candidate keys matched to reviewed truth.
 
     Output contains private learned parameters. Never commit it.
@@ -92,9 +92,20 @@ def fit_ranker(x,y):
     x,y=unique_training_rows(x,y)
     if min(int(y.sum()),int((~y).sum()))<10:
         raise ValueError("insufficient distinct examples of both labels")
-    m=HistGradientBoostingClassifier(max_iter=150,max_leaf_nodes=31,min_samples_leaf=15,
-                l2_regularization=1,random_state=0,early_stopping=False)
-    m.fit(x,y,sample_weight=np.where(y,5.,1.))
+    if type(max_nonmatches) is not int or not 10<=max_nonmatches<=1000000:
+        raise ValueError("invalid training sample budget")
+    if expanded:
+        neg=np.flatnonzero(~y);pos=np.flatnonzero(y)
+        keep=neg if len(neg)<=max_nonmatches else np.random.default_rng(0).choice(neg,max_nonmatches,replace=False)
+        idx=np.sort(np.concatenate((pos,keep)))
+        weights=np.where(y[idx],5.,len(neg)/len(keep))
+        m=HistGradientBoostingClassifier(max_iter=180,max_leaf_nodes=63,min_samples_leaf=12,
+                    l2_regularization=1,random_state=0,early_stopping=False)
+        m.fit(x[idx],y[idx],sample_weight=weights)
+    else:
+        m=HistGradientBoostingClassifier(max_iter=150,max_leaf_nodes=31,min_samples_leaf=15,
+                    l2_regularization=1,random_state=0,early_stopping=False)
+        m.fit(x,y,sample_weight=np.where(y,5.,1.))
     # Numeric-only export. Private sklearn structure checked against actual
     # predict_proba before returning; no pickled executable objects.
     trees=[]
@@ -163,10 +174,12 @@ def rank_candidates(data,keys,model,*,threshold=.5):
             "verified_function":False}
 
 
-def discover_ranked(data,model,*,threshold=.5,profiles=None,**scan_options):
+def discover_ranked(data,model,*,threshold=.5,profiles=None,expanded=False,**scan_options):
     """Independent raw-segment discovery followed by optional local ranking."""
     from hashlib import sha256
     from .fast_scan import scan_inline_keys,EXTENDED_PROFILES
+    if expanded:
+        scan_options={**{'allow_constant':True,'allow_repeated':True,'allow_descending':True},**scan_options}
     keys,diagnostics=scan_inline_keys(data,profiles=EXTENDED_PROFILES if profiles is None else profiles,**scan_options)
     result=rank_candidates(data,keys,model,threshold=threshold)
     def row(item):
