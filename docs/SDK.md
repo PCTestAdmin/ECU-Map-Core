@@ -1,0 +1,43 @@
+# Integrated SDK (experimental v0.7)
+
+The in-process entry point is ecu_map_core.analyze. It returns a
+JSON-compatible schema v3 object from raw bytes, with independently reported
+structural evidence, optional neural score, semantic topic and reference name.
+No network, GUI, file writes, proprietary data or pretrained model is required.
+
+    from ecu_map_core import analyze, PROFILES
+    result = analyze(raw_binary, profiles=[PROFILES["u16_counts_inline_xy_u16"]],
+                     max_attempts=100000)
+
+Optional keyword arguments detection_model, semantic_model and reference_index
+accept the respective local artifacts from the existing learning and semantic
+modules. Use the learning installation extra to enable these features.
+No fused confidence or verified function is produced. Only inline layouts
+from scan_layouts are integrated here; standalone headerless window search
+does not yet reconstruct axes and is not part of analyze. The scan has an
+explicit attempt budget and a truncation flag. All returned addresses in this
+API are file offsets. No native DLL or WinOLS adapter exists.
+
+## Physical values from matched references
+
+    from ecu_map_core.physical import ingest_physical
+    examples, skipped = ingest_physical(a2l_text, firmware_lines)
+
+This separate local API uses the mandatory identity and supported-layout
+checks. It adds physical_payload and physical_axes for each accepted map,
+with raw values retained. Supports A2L IDENTICAL, LINEAR and the affine
+invertible subset of RAT_FUNC where raw=(b*physical+c)/f and b,f are nonzero.
+The latter converts as physical=(f/b)*raw-c/b. Formula, nonlinear rational,
+tables, unit overrides and unsupported methods remain unknown. External
+axis conversion metadata must agree between the descriptor and axis object.
+Signal names are reference identifiers, not automatically understood physical
+quantities. A matched reference supports the metadata but is not independent
+proof of actual ECU behavior.
+
+Raw discovery never transfers a scale or unit from a content match alone.
+Multiple firmware functions can share raw values. Topic classification is
+not exact functional naming. Validation against unseen families and code
+cross-references remains required.
+
+Keep all reference inputs, outputs, indices and trained weights private.
+Tests contain artificial data only.
