@@ -27,7 +27,8 @@ def analyze_full(data, *, code_evidence=None, detection_model=None,
                  semantic_model=None, reference_index=None, profiles=None,
                  inline_config=None, surface_config=None, geometry_config=None,
                  max_inline_attempts=1_000_000, include_surface=True,
-                 include_axis_hypotheses=True):
+                 include_axis_hypotheses=True, include_context=True,
+                 suppress_pattern_only=False):
     """Run independent inline, unanchored and optionally code-anchored searches.
 
     Results share one payload-key schema. No rank fusion or confidence
@@ -38,6 +39,8 @@ def analyze_full(data, *, code_evidence=None, detection_model=None,
         raise ValueError("nonempty immutable image required")
     if len(data)>128*1024*1024:
         raise ValueError("image exceeds pipeline limit")
+    if suppress_pattern_only and not include_context:
+        raise ValueError('region suppression requires context inspection')
     digest=sha256(data).hexdigest()
     if code_evidence is not None:
         code_evidence.verify_image(data)
@@ -96,4 +99,10 @@ def analyze_full(data, *, code_evidence=None, detection_model=None,
     if code_evidence is not None and include_axis_hypotheses:
         result["external_axes"]=link_axes(data,code_evidence,result)
         result["truncated"]|=result["external_axes"]["truncated"]
+    if include_context:
+        from .architecture import detect_architecture
+        from .regions import inspect_regions, annotate_candidates
+        regions=inspect_regions(data)
+        result=annotate_candidates(data,result,regions,suppress_pattern_only=suppress_pattern_only)
+        result['image_context']={'architecture':detect_architecture(data),'regions':regions}
     return result
