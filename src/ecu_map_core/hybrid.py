@@ -41,7 +41,7 @@ def hybrid_population(data,inline_keys,studio_keys):
 
 def recognize_hybrid(segments,model=None,*,threshold=.5,preserve_address_gaps=False,
                      scan_options=None):
-    """Run Studio + broad independent scan, with optional local schema-3 filter.
+    """Run Studio + broad independent scan, with optional local schema-3 or schema-5 filter.
 
     Segments are explicit (base_address, immutable bytes). Both recognizers
     run without definitions. An optional diagnostic Studio-only dense image
@@ -54,8 +54,8 @@ def recognize_hybrid(segments,model=None,*,threshold=.5,preserve_address_gaps=Fa
     from .studio_backend import recognize
     if not math.isfinite(threshold) or not 0<=threshold<=1:
         raise ValueError("invalid rank threshold")
-    if model is not None and model.get("schema_version")!=3:
-        raise ValueError("schema-3 hybrid model required")
+    if model is not None and model.get("schema_version") not in (3,5):
+        raise ValueError("schema-3 or schema-5 hybrid model required")
     original=_segments(segments)
     bases=[b for b,_ in original]
     studio_segments=original;filled=0
@@ -94,6 +94,9 @@ def recognize_hybrid(segments,model=None,*,threshold=.5,preserve_address_gaps=Fa
         if diag["truncated"] and model is not None:
             raise ValueError("hybrid ranker requires complete inline population")
         keys,x,unsupported=hybrid_population(raw,inline,studio)
+        if model is not None and model.get('schema_version')==5:
+            from .record_features import record_features
+            x=record_features(raw,keys,x,profiles=opts['profiles'])
         scores=score_features(x,model) if model is not None else [None]*len(keys)
         def row(k,score):
             at,ny,nx,kind,bo=k
@@ -110,7 +113,7 @@ def recognize_hybrid(segments,model=None,*,threshold=.5,preserve_address_gaps=Fa
             "address_kind":"mapped_addresses","image_sha256":mapped_digest(original),
             "filled_gap_bytes":filled,"bundled_definitions_enabled":False,
             "candidates":accepted,"rejected":rejected,"unscored":unscored,"excluded_studio_observations":audit,
-            "threshold":threshold if model is not None else None,"ranker_used":model is not None,
+            "threshold":threshold if model is not None else None,"ranker_used":model is not None,"ranker_schema":model.get("schema_version") if model is not None else None,
             "studio_reports":studio_reports,"segment_reports":reports,
             "raw_union_count":len(accepted)+len(rejected)+len(unscored),
             "inline_truncated":any(r["scan"]["truncated"] for r in reports),
