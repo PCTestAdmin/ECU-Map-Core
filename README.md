@@ -19,16 +19,16 @@ editor. No GUI, cloud AI service, firmware modification or flashing.
 
 | | Version | Source |
 | --- | --- | --- |
-| Active development | **v0.26.0** | [Development branch](https://github.com/PCTestAdmin/ECU-Map-Core/tree/feature/special-record-recovery-v0.26) · [PR #29](https://github.com/PCTestAdmin/ECU-Map-Core/pull/29) |
+| Active development | **v0.26.0** | [Development branch](https://github.com/PCTestAdmin/ECU-Map-Core/tree/develop) · [PR #29](https://github.com/PCTestAdmin/ECU-Map-Core/pull/29) |
 | Default branch | v0.1.0 | Early independent prototype on `main` |
 
 The v0.26 development implementation passed both
 [SDK tests](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46454284051)
 and [ECU Studio integration tests](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46454284025).
 It is not merged into `main` or released for production use.
-The current SDK features below refer to the development branch.
+The current SDK features below refer to `develop`, the permanent active development branch. Previous feature branches and pull requests are retained as development history.
 
-**[Read the current SDK documentation and installation guide](https://github.com/PCTestAdmin/ECU-Map-Core/blob/feature/special-record-recovery-v0.26/README.md)**
+**[Read the current SDK documentation and installation guide](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/README.md)**
 
 ## Recognition capabilities
 
@@ -67,14 +67,14 @@ recognition accuracy.
 
 ## Get started
 
-Use the **development branch**, not the default v0.1 prototype:
+Use the **`develop` branch**, not the default v0.1 prototype:
 
 ```bash
-git clone --branch feature/special-record-recovery-v0.26 https://github.com/PCTestAdmin/ECU-Map-Core.git
+git clone --branch develop https://github.com/PCTestAdmin/ECU-Map-Core.git
 cd ECU-Map-Core
 ```
 
-Follow the [headless installation guide](https://github.com/PCTestAdmin/ECU-Map-Core/blob/feature/special-record-recovery-v0.26/docs/STUDIO_BACKEND.md)
+Follow the [headless installation guide](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/STUDIO_BACKEND.md)
 to install the reviewed ECU Studio dependency in a local Python environment.
 
 After installation, run the original recognition engine:
@@ -99,13 +99,13 @@ for the original engine. Native DLL and verified vendor integration are planned.
 
 | Guide | Purpose |
 | --- | --- |
-| [Current SDK README](https://github.com/PCTestAdmin/ECU-Map-Core/blob/feature/special-record-recovery-v0.26/README.md) | Installation, APIs and architecture |
-| [Original engine](https://github.com/PCTestAdmin/ECU-Map-Core/blob/feature/special-record-recovery-v0.26/docs/STUDIO_BACKEND.md) | Setup, dependency and licensing |
-| [Hybrid recognition](https://github.com/PCTestAdmin/ECU-Map-Core/blob/feature/special-record-recovery-v0.26/docs/HYBRID_RECOGNITION.md) | Combined search and candidate provenance |
-| [Axis-aware ranking](https://github.com/PCTestAdmin/ECU-Map-Core/blob/feature/special-record-recovery-v0.26/docs/AXIS_AWARE_RANKING.md) | Local model training and selection |
-| [Special-record recovery](https://github.com/PCTestAdmin/ECU-Map-Core/blob/feature/special-record-recovery-v0.26/docs/SPECIAL_RECORD_RECOVERY.md) | Latest experimental coverage extension |
-| [Reference transfer](https://github.com/PCTestAdmin/ECU-Map-Core/blob/feature/special-record-recovery-v0.26/docs/ANCHOR_TRANSFER.md) | Separate reference-assisted mode |
-| [All technical guides](https://github.com/PCTestAdmin/ECU-Map-Core/tree/feature/special-record-recovery-v0.26/docs) | Code analysis, file formats, evaluation and more |
+| [Current SDK README](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/README.md) | Installation, APIs and architecture |
+| [Original engine](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/STUDIO_BACKEND.md) | Setup, dependency and licensing |
+| [Hybrid recognition](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/HYBRID_RECOGNITION.md) | Combined search and candidate provenance |
+| [Axis-aware ranking](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/AXIS_AWARE_RANKING.md) | Local model training and selection |
+| [Special-record recovery](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/SPECIAL_RECORD_RECOVERY.md) | Latest experimental coverage extension |
+| [Reference transfer](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/ANCHOR_TRANSFER.md) | Separate reference-assisted mode |
+| [All technical guides](https://github.com/PCTestAdmin/ECU-Map-Core/tree/develop/docs) | Code analysis, file formats, evaluation and more |
 
 <details>
 <summary>Development history and alternative research branches</summary>
