@@ -81,6 +81,8 @@ v0.24 adds a separate blind constant-cell storage inventory and optional local r
 
 v0.25 adds an optional 68-feature header-aware hybrid ranker and global competition selection. Raw discovery remains unchanged; scores and preferred intervals do not verify map functions or exclude valid overlaps. Private models and measurements are not published.
 
+v0.25 adds an optional structure-aware hybrid model and non-overlapping primary review list with retained competing alternatives. Raw discovery remains unchanged. No private benchmark results or trained weights are published.
+
 **Data privacy:** never commit real firmware, reference definitions,
 extracted training data, private reference indices or learned weights.
 No pretrained model is shipped. Keep private artifacts outside Git.
