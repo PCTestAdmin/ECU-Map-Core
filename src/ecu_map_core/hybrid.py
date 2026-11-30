@@ -74,9 +74,11 @@ def recognize_hybrid(segments,model=None,*,threshold=.5,preserve_address_gaps=Fa
             raise ValueError("Studio image mismatch")
         studio_reports.append({"base_address":base,"diagnostics":out["diagnostics"],"candidate_count":len(out["candidates"])})
         for r in out["candidates"]:
-            native=r["upstream"]
+            native={"scan_base_address":base,"scan_image_bytes":len(data),"record":r["upstream"]}
             kind=r["datatype"];w=np.dtype(_DT[kind]).itemsize
             at=base+r["data_offset"];ny,nx=r["shape"]
+            if min(ny,nx)<1 or not 0<=r["data_offset"]<=len(data)-ny*nx*w:
+                audit.append({"reason":"invalid_studio_payload_bounds","address":at,"upstream":native});continue
             if r["major_stride_bits"] not in (0,w*8) or r["minor_stride_bits"]!=0:
                 audit.append({"reason":"nonpacked_studio_record","address":at,"upstream":native});continue
             j=bisect_right(bases,at)-1
@@ -110,5 +112,6 @@ def recognize_hybrid(segments,model=None,*,threshold=.5,preserve_address_gaps=Fa
             "candidates":accepted,"rejected":rejected,"unscored":unscored,"excluded_studio_observations":audit,
             "threshold":threshold if model is not None else None,"ranker_used":model is not None,
             "studio_reports":studio_reports,"segment_reports":reports,
+            "raw_union_count":len(accepted)+len(rejected)+len(unscored),
             "inline_truncated":any(r["scan"]["truncated"] for r in reports),
             "studio_exhaustive":None,"verified_function":False}
