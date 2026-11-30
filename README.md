@@ -2,7 +2,7 @@
 
 **Headless ECU calibration recognition SDK for third-party applications.**
 
-![Development version](https://img.shields.io/badge/development-v0.26.0-blue)
+![Development version](https://img.shields.io/badge/development-v0.27.0-blue)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
 ![Execution](https://img.shields.io/badge/execution-local%20%26%20offline-green)
 ![Access](https://img.shields.io/badge/firmware-read--only-green)
@@ -14,11 +14,11 @@ independent binary analysis and locally trained machine learning.
 The project is a reusable SDK, not a calibration editor, GUI, chatbot or
 flashing tool. It is developed separately from ECU Studio AI.
 
-> **Development status:** `develop` is the permanent active development branch. v0.26.0 is an experimental development build
-> ([PR #29](https://github.com/PCTestAdmin/ECU-Map-Core/pull/29)).
-> Both [SDK tests](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46454284051)
+> **Development status:** `develop` is the permanent active development branch. v0.27.0 is an experimental development build
+> available directly on `develop`.
+> Previous v0.26 [SDK tests](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46454284051)
 > and [upstream integration tests](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46454284025)
-> passed for the v0.26 implementation. This is not a production release or
+> passed for the v0.26 implementation; v0.27 validation is pending. This is not a production release or
 > a certified real-ECU accuracy result. The default branch remains v0.1.0.
 
 ## What it does
@@ -31,7 +31,7 @@ flashing tool. It is developed separately from ECU Studio AI.
 | Special-record recovery | Bounded flat axes, Float32 curves and single records between neighboring record hypotheses |
 | Constant storage | Headerless repeated-cell intervals with alternative geometries |
 | Code evidence | Architecture hypotheses, static references, bounded TriCore flow and reviewed lookup contracts |
-| Reference-assisted recognition | Unique anchors and unchanged payloads across related software revisions |
+| Reference-assisted recognition | Unique anchors and local full-record template bank; source name alternatives and conflicts preserved |
 | File and definition formats | Raw BIN, local Intel HEX / Motorola S-record parsers; supported A2L, CSV, XDF and RomRaider subsets |
 | Physical interpretation | Supported reference-backed affine conversions; no invented scaling |
 
@@ -52,7 +52,7 @@ flowchart TD
     B --> H["Optional special-record and constant-storage evidence"]
     G --> I["Structured results for host"]
     H --> I
-    J["Reviewed reference from related firmware"] --> K["Separate anchored reference transfer"]
+    J["Reviewed source references"] --> K["Separate anchored transfer and template bank"]
     K --> I
 ```
 
@@ -151,6 +151,7 @@ addresses supplied by the caller.
 | `recognize_hybrid()` | Combined blind search; optional schema-3 or schema-5 local ranking |
 | `special_record_evidence()` | Additional unranked rare-layout hypotheses |
 | `constant_block_evidence()` | Separate repeated-cell storage evidence; optional schema-4 model |
+| `search_reference_bank()` | Multi-image full-record search, source naming evidence and conflict rejection |
 | `transfer_anchored_records()` | Reference-assisted relocation hypotheses, with reviewed source and lineage |
 | `analyze()` / `analyze_full()` | Independent legacy and research pipelines |
 
@@ -161,10 +162,18 @@ addresses supplied by the caller.
 | Setup and original engine | [Studio backend](docs/STUDIO_BACKEND.md) |
 | Hybrid recognition and local training | [Hybrid recognition](docs/HYBRID_RECOGNITION.md) · [Axis-aware ranking](docs/AXIS_AWARE_RANKING.md) |
 | Special layouts and headerless storage | [Special records](docs/SPECIAL_RECORD_RECOVERY.md) · [Constant storage](docs/CONSTANT_STORAGE.md) · [Vectorized discovery](docs/VECTORIZED_DISCOVERY.md) |
-| Reference-assisted recognition | [Anchored transfer](docs/ANCHOR_TRANSFER.md) · [Context ranking and transfer](docs/CONTEXT_RANKING.md) |
+| Reference-assisted recognition | [Template bank](docs/TEMPLATE_BANK.md) · [Anchored transfer](docs/ANCHOR_TRANSFER.md) · [Context ranking and transfer](docs/CONTEXT_RANKING.md) |
 | Code intelligence and axes | [Static code evidence](docs/CODE_INTELLIGENCE.md) · [TriCore](docs/TRICORE.md) · [Lookup flow](docs/LOOKUP_FLOW.md) · [External axes](docs/AXIS_INTELLIGENCE.md) |
 | Definition files and physical values | [Reference ingestion](docs/REFERENCE_INGESTION.md) · [Definition interoperability](docs/DEFINITIONS.md) · [SDK](docs/SDK.md) |
 | Independent evaluation | [Parity gate](docs/PARITY_GATE.md) · [Capability comparison](docs/STUDIO_PARITY.md) |
+
+## Reference-assisted naming
+
+Use `search_reference_bank(target_segments, sources, hybrid=hybrid)` to find
+unique source-record templates without target addresses and annotate existing
+blind hypotheses. Cross-lineage matches provide name alternatives, not
+assigned names; conflicting source names remain unresolved. Source images
+and reviewed definitions must be supplied locally. See [template bank](docs/TEMPLATE_BANK.md).
 
 ## Validation and development
 
