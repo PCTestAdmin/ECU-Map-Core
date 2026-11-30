@@ -2,7 +2,7 @@
 
 **An embeddable intelligence engine for automotive ECU calibration analysis.**
 
-Experimental SDK v0.23.0 · Python 3.10+ · Local and offline · Read-only
+Experimental SDK v0.24.0 · Python 3.10+ · Local and offline · Read-only
 
 ECU Map Core is a headless library intended for calibration editors, engineering
 workbenches and other host applications. It is not a standalone editor, chatbot,
@@ -12,6 +12,18 @@ locally trainable machine learning and reference-backed interpretation.
 > Research prototype. Do not use its hypotheses as verified calibration
 > definitions. No confirmed WinOLS integration, commercial release or
 > production-grade detection accuracy is claimed.
+
+## Constant storage evidence (v0.24)
+
+    from ecu_map_core import recognize_constant_blocks, constant_block_evidence
+    blocks = recognize_constant_blocks(firmware, private_constant_block_model)
+    evidence = constant_block_evidence(segments, hybrid_result, private_constant_block_model)
+
+The optional blind storage scanner finds bounded repeated-cell runs and
+scores interval hypotheses with a local schema-4 model. It retains
+alternative geometries, types and endian interpretations. It neither
+recovers actual external axes nor changes existing hybrid selections.
+See [constant storage evidence](docs/CONSTANT_STORAGE.md).
 
 ## Anchored reference-assisted recognition (v0.23)
 
