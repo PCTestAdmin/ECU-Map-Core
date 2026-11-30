@@ -14,7 +14,7 @@ independent binary analysis and locally trained machine learning.
 The project is a reusable SDK, not a calibration editor, GUI, chatbot or
 flashing tool. It is developed separately from ECU Studio AI.
 
-> **Development status:** v0.26.0 is an experimental development build
+> **Development status:** `develop` is the permanent active development branch. v0.26.0 is an experimental development build
 > ([PR #29](https://github.com/PCTestAdmin/ECU-Map-Core/pull/29)).
 > Both [SDK tests](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46454284051)
 > and [upstream integration tests](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46454284025)
@@ -66,7 +66,7 @@ reference results do not silently override the blind recognizer.
 Requirements: Python 3.10+ and Git. Use a dedicated virtual environment.
 
 ```bash
-git clone --branch feature/special-record-recovery-v0.26 https://github.com/PCTestAdmin/ECU-Map-Core.git
+git clone --branch develop https://github.com/PCTestAdmin/ECU-Map-Core.git
 cd ECU-Map-Core
 python -m venv .venv
 ```
@@ -213,5 +213,5 @@ proprietary applications. See [licensing notes](docs/STUDIO_BACKEND.md).
 ---
 
 [Repository](https://github.com/PCTestAdmin/ECU-Map-Core) ·
-[Development PR](https://github.com/PCTestAdmin/ECU-Map-Core/pull/29) ·
+[v0.26 milestone PR](https://github.com/PCTestAdmin/ECU-Map-Core/pull/29) ·
 [Development history](https://github.com/PCTestAdmin/ECU-Map-Core/pulls?q=is%3Apr)
