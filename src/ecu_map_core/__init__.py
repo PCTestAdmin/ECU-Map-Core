@@ -5,7 +5,7 @@ __all__ = ["Candidate", "ScanConfig", "ScanResult", "scan", "FeatureModel"]
 from .layouts import LayoutSpec, LayoutCandidate, LayoutScanResult, PROFILES, scan_layouts
 
 __all__ += ["LayoutSpec", "LayoutCandidate", "LayoutScanResult", "PROFILES", "scan_layouts"]
-__version__ = "0.22.0"
+__version__ = "0.23.0"
 
 from .sdk import analyze
 __all__ += ["analyze"]
@@ -54,3 +54,14 @@ def recognize_hybrid(*args, **kwargs):
     return run(*args, **kwargs)
 
 __all__ += ["recognize_hybrid"]
+
+
+def transfer_anchored_records(*args, **kwargs):
+    from .anchor_transfer import transfer_anchored_records as run
+    return run(*args, **kwargs)
+
+def compare_anchor_hypotheses(*args, **kwargs):
+    from .anchor_transfer import compare_anchor_hypotheses as run
+    return run(*args, **kwargs)
+
+__all__ += ["transfer_anchored_records", "compare_anchor_hypotheses"]
