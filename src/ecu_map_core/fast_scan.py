@@ -7,9 +7,11 @@ PROFILES=((2,'uint16','uint16','uint16','uint16'),(2,'uint8','uint8','uint8','ui
 
 EXTENDED_PROFILES=PROFILES+tuple((2,"uint8",axis,axis,z,0) for axis in ("uint16","int16") for z in ("uint8","int8","uint16","int16"))+tuple((1,"uint8",axis,None,z,pad) for axis in ("uint16","int16") for z in ("uint8","int8","uint16","int16") for pad in (0,1))
 
-def scan_inline_keys(data, *, profiles=PROFILES, min_axis=4, max_axis=32, stride=1, max_candidates=1000000, max_checks=2_000_000_000, allow_descending=False, allow_constant=False, allow_repeated=False):
+def scan_inline_keys(data, *, profiles=PROFILES, min_axis=4, max_axis=32, stride=1, max_candidates=1000000, max_checks=2_000_000_000, allow_descending=False, allow_constant=False, allow_repeated=False, bounded_flat_axes=False, float_sanity=False):
     if not isinstance(data,bytes) or not 2<=min_axis<=max_axis<=64 or stride not in (1,2) or not 1<=max_candidates<=1000000 or not 1<=max_checks<=2_000_000_000 or not 1<=len(profiles)<=128:
         raise ValueError('invalid scan configuration')
+    if type(bounded_flat_axes) is not bool or type(float_sanity) is not bool or (bounded_flat_axes and not allow_repeated):
+        raise ValueError('bounded flat axis mode requires repeated points')
     keys=set(); checks=0; stop=None; completed=0
     for profile in profiles:
         dim,ct,xt,yt,zt=profile[:5]; pad=profile[5] if len(profile)==6 else 0
@@ -35,6 +37,11 @@ def scan_inline_keys(data, *, profiles=PROFILES, min_axis=4, max_axis=32, stride
                 xo=pos+dim*cw+pad; yo=xo+nx*xw; zo=yo+ny*yw; end=zo+nx*ny*zw
                 ok=end<=len(data)
                 pos,nx,ny,xo,yo,zo=[a[ok] for a in (pos,nx,ny,xo,yo,zo)]
+                def finite(v):
+                    valid=np.isfinite(v)
+                    if float_sanity and v.dtype.kind=='f':
+                        a=np.abs(v);valid&=(a==0)|((a>=1e-12)&(a<=1e12))
+                    return valid
                 def axis_mask(v,at,n,w):
                     good=np.ones(len(at),dtype=bool)
                     if not len(at):return good
@@ -45,20 +52,35 @@ def scan_inline_keys(data, *, profiles=PROFILES, min_axis=4, max_axis=32, stride
                             ids=np.flatnonzero((up|down)&(n>j))
                             if not len(ids):continue
                             a=v[at[ids]+(j-1)*w]; b=v[at[ids]+j*w]
-                            finite=np.isfinite(a)&np.isfinite(b)
-                            up[ids]&=finite&(b>=a);down[ids]&=finite&(b<=a);changed[ids]|=b!=a
-                        return changed&(up|(down if allow_descending else False))
-                    good&=np.isfinite(first)&np.isfinite(second)&((second!=first) if allow_descending else rising)
+                            pair_ok=finite(a)&finite(b)
+                            up[ids]&=pair_ok&(b>=a);down[ids]&=pair_ok&(b<=a);changed[ids]|=b!=a
+                        return (up|(down if allow_descending else False)) if bounded_flat_axes else changed&(up|(down if allow_descending else False))
+                    good&=finite(first)&finite(second)&((second!=first) if allow_descending else rising)
                     for j in range(2,int(n.max())):
                         ids=np.flatnonzero(good&(n>j))
                         if not len(ids): continue
                         a=v[at[ids]+(j-1)*w]; b=v[at[ids]+j*w]
-                        good[ids]&=np.isfinite(b)&np.where(rising[ids],b>a,b<a)
+                        good[ids]&=finite(b)&np.where(rising[ids],b>a,b<a)
                     return good
                 ok=axis_mask(xv,xo,nx,xw)
-                pos,nx,ny,yo,zo=[a[ok] for a in (pos,nx,ny,yo,zo)]
+                pos,nx,ny,xo,yo,zo=[a[ok] for a in (pos,nx,ny,xo,yo,zo)]
+                if bounded_flat_axes:
+                    xflat=xv[xo]==xv[xo+(nx-1)*xw]
+                    def bounded(v,a,n,w):
+                        before=a-w; after=a+n*w; good=(before>=0)&(after<len(v))
+                        ids=np.flatnonzero(good)
+                        good[ids]&=(v[before[ids]]!=v[a[ids]])&(v[after[ids]]!=v[a[ids]])
+                        return good
+                    bx=bounded(xv,xo,nx,xw)
                 if dim==2:
                     ok=axis_mask(yv,yo,ny,yw)
+                    if bounded_flat_axes:
+                        yflat=yv[yo]==yv[yo+(ny-1)*yw]
+                        by=bounded(yv,yo,ny,yw)
+                        ok&=(xflat|yflat)&(~xflat|bx)&(~yflat|by)
+                    pos,nx,ny,zo=[a[ok] for a in (pos,nx,ny,zo)]
+                elif bounded_flat_axes:
+                    ok=xflat&bx
                     pos,nx,ny,zo=[a[ok] for a in (pos,nx,ny,zo)]
                 # Payload checks are vectorized by cell count; bounded batch size.
                 counts=nx*ny
@@ -67,7 +89,7 @@ def scan_inline_keys(data, *, profiles=PROFILES, min_axis=4, max_axis=32, stride
                     for j in range(0,len(ids),max(1,65536//int(n))):
                         ix=ids[j:j+max(1,65536//int(n))]
                         vals=zv[zo[ix,None]+np.arange(n)*zw]
-                        valid=np.isfinite(vals).all(axis=1)
+                        valid=finite(vals).all(axis=1)
                         if not allow_constant: valid&=(vals.min(axis=1)!=vals.max(axis=1))
                         for k in ix[valid]:
                             key=(int(zo[k]),int(ny[k]),int(nx[k]),zt,'not_applicable' if zw==1 else order)
