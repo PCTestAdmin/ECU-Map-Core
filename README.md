@@ -2,7 +2,7 @@
 
 **An embeddable intelligence engine for automotive ECU calibration analysis.**
 
-Experimental SDK v0.21.0 · Python 3.10+ · Local and offline · Read-only
+Experimental SDK v0.22.0 · Python 3.10+ · Local and offline · Read-only
 
 ECU Map Core is a headless library intended for calibration editors, engineering
 workbenches and other host applications. It is not a standalone editor, chatbot,
@@ -12,6 +12,20 @@ locally trainable machine learning and reference-backed interpretation.
 > Research prototype. Do not use its hypotheses as verified calibration
 > definitions. No confirmed WinOLS integration, commercial release or
 > production-grade detection accuracy is claimed.
+
+## Hybrid recognition (v0.22)
+
+    from ecu_map_core import recognize_hybrid
+    result = recognize_hybrid([(0, firmware)], private_hybrid_model, threshold=.5)
+
+The optional hybrid path runs the real ECU Studio engine and the
+independent broad inline scanner. Exact typed mapped payload keys are
+merged, native observations retained, and an optional local schema-3
+ranker selects candidates using 48 numeric features including source
+membership. Without a model this is a raw union, not a curated map list.
+Original rejected and unscored candidates remain available. See
+[hybrid recognition and local training](docs/HYBRID_RECOGNITION.md).
+The original recognize() API is unchanged.
 
 ## Primary recognition backend (v0.21)
 
@@ -365,6 +379,7 @@ may receive separate axis hypotheses but do not have verified dimensions or axis
 
 ## Documentation
 
+- [Hybrid recognition and local training](docs/HYBRID_RECOGNITION.md)
 - [Primary ECU Studio recognition backend](docs/STUDIO_BACKEND.md)
 - [Contextual ranking and exact-context transfer](docs/CONTEXT_RANKING.md)
 - [Expanded structural coverage and training](docs/EXPANDED_COVERAGE.md)
