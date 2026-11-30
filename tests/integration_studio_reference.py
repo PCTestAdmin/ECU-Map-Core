@@ -73,6 +73,29 @@ class ReferenceBackendTests(unittest.TestCase):
                 self.assertEqual((row["data_offset"],row["shape"]),(m.offset,[m.rows,m.cols]))
                 self.assertFalse(row["verified_function"])
 
+    def test_hybrid_retains_actual_upstream_packed_keys(self):
+        from ecu_map_core import recognize, recognize_hybrid
+        from ecu_map_core.fast_scan import scan_inline_keys
+        parallel.enable(False)
+        raw=bytearray(random.Random(183).randbytes(8192))
+        raw[111:111+49]=bytes([5,7,10,20,35,60,90,2,5,9,14,20,27,35]+
+                               [40+4*r+2*c for r in range(7) for c in range(5)])
+        raw=bytes(raw)
+        profiles=[(2,"uint8","uint8","uint8","uint8")]
+        direct=recognize(raw,use_definitions=False)
+        merged=recognize_hybrid([(0,raw)],scan_options={"profiles":profiles})
+        rows=merged["candidates"]+merged["unscored"]
+        keys=lambda r:(r["address"],*r["shape"],r["datatype"],r["byte_order"])
+        expected={(r["data_offset"],*r["shape"],r["datatype"],r["byte_order"])
+                  for r in direct["candidates"]
+                  if r["major_stride_bits"] in (0,{"uint8":8,"int8":8,"uint16":16,"int16":16,"uint32":32,"int32":32,"float32":32}[r["datatype"]])
+                  and r["minor_stride_bits"]==0}
+        independent,_=scan_inline_keys(raw,profiles=profiles,allow_constant=True,
+                                       allow_repeated=True,allow_descending=True)
+        self.assertTrue(expected)
+        self.assertEqual({keys(r) for r in rows},expected|independent)
+        self.assertEqual({keys(r) for r in rows if "studio" in r["sources"]},expected)
+
     def test_csv_import_through_real_backend(self):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/"synthetic.bin"
