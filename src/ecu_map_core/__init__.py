@@ -5,7 +5,7 @@ __all__ = ["Candidate", "ScanConfig", "ScanResult", "scan", "FeatureModel"]
 from .layouts import LayoutSpec, LayoutCandidate, LayoutScanResult, PROFILES, scan_layouts
 
 __all__ += ["LayoutSpec", "LayoutCandidate", "LayoutScanResult", "PROFILES", "scan_layouts"]
-__version__ = "0.24.0"
+__version__ = "0.25.0"
 
 from .sdk import analyze
 __all__ += ["analyze"]
@@ -76,3 +76,10 @@ def constant_block_evidence(*args, **kwargs):
     return run(*args, **kwargs)
 
 __all__ += ["recognize_constant_blocks", "constant_block_evidence"]
+
+
+def fit_axis_ranker(*args, **kwargs):
+    from .axis_ranker import fit_axis_ranker as run
+    return run(*args, **kwargs)
+
+__all__ += ["fit_axis_ranker"]
