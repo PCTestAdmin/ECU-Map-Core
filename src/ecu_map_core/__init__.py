@@ -5,7 +5,7 @@ __all__ = ["Candidate", "ScanConfig", "ScanResult", "scan", "FeatureModel"]
 from .layouts import LayoutSpec, LayoutCandidate, LayoutScanResult, PROFILES, scan_layouts
 
 __all__ += ["LayoutSpec", "LayoutCandidate", "LayoutScanResult", "PROFILES", "scan_layouts"]
-__version__ = "0.23.0"
+__version__ = "0.24.0"
 
 from .sdk import analyze
 __all__ += ["analyze"]
@@ -65,3 +65,14 @@ def compare_anchor_hypotheses(*args, **kwargs):
     return run(*args, **kwargs)
 
 __all__ += ["transfer_anchored_records", "compare_anchor_hypotheses"]
+
+
+def recognize_constant_blocks(*args, **kwargs):
+    from .constant_blocks import recognize_constant_blocks as run
+    return run(*args, **kwargs)
+
+def constant_block_evidence(*args, **kwargs):
+    from .constant_blocks import constant_block_evidence as run
+    return run(*args, **kwargs)
+
+__all__ += ["recognize_constant_blocks", "constant_block_evidence"]
