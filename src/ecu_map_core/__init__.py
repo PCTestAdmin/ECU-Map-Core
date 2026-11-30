@@ -5,7 +5,7 @@ __all__ = ["Candidate", "ScanConfig", "ScanResult", "scan", "FeatureModel"]
 from .layouts import LayoutSpec, LayoutCandidate, LayoutScanResult, PROFILES, scan_layouts
 
 __all__ += ["LayoutSpec", "LayoutCandidate", "LayoutScanResult", "PROFILES", "scan_layouts"]
-__version__ = "0.21.0"
+__version__ = "0.22.0"
 
 from .sdk import analyze
 __all__ += ["analyze"]
@@ -46,3 +46,11 @@ __all__ += ["scan_tricore_flow", "LookupContract", "recover_lookup_maps"]
 
 from .studio_backend import recognize
 __all__ += ["recognize"]
+
+
+def recognize_hybrid(*args, **kwargs):
+    """Optional combined Studio and independent recognition (NumPy required)."""
+    from .hybrid import recognize_hybrid as run
+    return run(*args, **kwargs)
+
+__all__ += ["recognize_hybrid"]
