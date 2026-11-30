@@ -2,7 +2,7 @@
 
 **An embeddable intelligence engine for automotive ECU calibration analysis.**
 
-Experimental SDK v0.22.0 · Python 3.10+ · Local and offline · Read-only
+Experimental SDK v0.23.0 · Python 3.10+ · Local and offline · Read-only
 
 ECU Map Core is a headless library intended for calibration editors, engineering
 workbenches and other host applications. It is not a standalone editor, chatbot,
@@ -12,6 +12,18 @@ locally trainable machine learning and reference-backed interpretation.
 > Research prototype. Do not use its hypotheses as verified calibration
 > definitions. No confirmed WinOLS integration, commercial release or
 > production-grade detection accuracy is claimed.
+
+## Anchored reference-assisted recognition (v0.23)
+
+    from ecu_map_core import transfer_anchored_records, compare_anchor_hypotheses
+    transfer = transfer_anchored_records(source_segments, target_segments,
+                                         reviewed_definitions, same_lineage=True)
+    assisted = compare_anchor_hypotheses(blind_hybrid_result, transfer)
+
+The local optional reference transfer uses globally unique bracketing
+anchors and identical payload bytes in related images. It is deliberately
+separate from autonomous recognition and does not validate target axes,
+storage traversal or scaling. See [anchored reference transfer](docs/ANCHOR_TRANSFER.md).
 
 ## Hybrid recognition (v0.22)
 
