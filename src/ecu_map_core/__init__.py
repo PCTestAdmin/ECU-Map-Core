@@ -5,7 +5,7 @@ __all__ = ["Candidate", "ScanConfig", "ScanResult", "scan", "FeatureModel"]
 from .layouts import LayoutSpec, LayoutCandidate, LayoutScanResult, PROFILES, scan_layouts
 
 __all__ += ["LayoutSpec", "LayoutCandidate", "LayoutScanResult", "PROFILES", "scan_layouts"]
-__version__ = "0.26.0"
+__version__ = "0.27.0"
 
 from .sdk import analyze
 __all__ += ["analyze"]
@@ -90,3 +90,15 @@ def special_record_evidence(*args, **kwargs):
     return run(*args, **kwargs)
 
 __all__ += ["special_record_evidence"]
+
+
+def discover_named_templates(*args, **kwargs):
+    from .template_bank import discover_named_templates as run
+    return run(*args, **kwargs)
+
+
+def search_reference_bank(*args, **kwargs):
+    from .template_bank import search_reference_bank as run
+    return run(*args, **kwargs)
+
+__all__ += ["discover_named_templates", "search_reference_bank"]
