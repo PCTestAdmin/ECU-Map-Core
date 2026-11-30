@@ -83,6 +83,8 @@ v0.25 adds an optional 68-feature header-aware hybrid ranker and global competit
 
 v0.25 adds an optional structure-aware hybrid model and non-overlapping primary review list with retained competing alternatives. Raw discovery remains unchanged. No private benchmark results or trained weights are published.
 
+v0.25 adds an axis-aware hybrid feature schema and weighted hard-nonmatch training, plus optional conflict selection. It improves candidate evaluation rather than claiming new raw discovery coverage. No private measurements or model parameters are published.
+
 **Data privacy:** never commit real firmware, reference definitions,
 extracted training data, private reference indices or learned weights.
 No pretrained model is shipped. Keep private artifacts outside Git.
