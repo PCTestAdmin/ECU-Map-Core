@@ -132,3 +132,12 @@ scanner instead of attempting to reproduce its behavior. Independent
 research and parity measurements remain separate. This is actual upstream
 reuse, not proof of independent parity. See [STUDIO_BACKEND.md](STUDIO_BACKEND.md)
 for installation, GPL licensing and the exact-result integration test.
+
+## v0.22 update
+
+The optional hybrid API merges exact typed keys from actual Studio output
+and independent inline discovery. A local schema-3 ranker may select
+from this union while retaining rejected and unsupported observations.
+This is a combined backend, not an independent Studio replacement.
+See [hybrid recognition](HYBRID_RECOGNITION.md). No private model or
+measurement is published.
