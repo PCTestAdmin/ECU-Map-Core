@@ -1,0 +1,32 @@
+name: Public headless benchmark package
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: PCTestAdmin/ECU-Studio-AI
+          ref: 0df29ee6360f2efdfd195a058966ae7586e4c29c
+          path: studio-source
+          persist-credentials: false
+      - name: Package only tracked public source
+        run: |
+          mkdir -p "$RUNNER_TEMP/benchmark-source"
+          git -C studio-source archive --format=tar HEAD | tar -xf - -C "$RUNNER_TEMP/benchmark-source"
+          git archive --format=zip --output="$RUNNER_TEMP/ecu-map-core.zip" HEAD src pyproject.toml README.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-headless-benchmark-source
+          path: |
+            ${{ runner.temp }}/benchmark-source/
+            ${{ runner.temp }}/ecu-map-core.zip
+          retention-days: 1
