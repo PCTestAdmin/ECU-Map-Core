@@ -2,7 +2,7 @@
 
 **An embeddable intelligence engine for automotive ECU calibration analysis.**
 
-Experimental SDK v0.25.0 · Python 3.10+ · Local and offline · Read-only
+Experimental SDK v0.26.0 · Python 3.10+ · Local and offline · Read-only
 
 ECU Map Core is a headless library intended for calibration editors, engineering
 workbenches and other host applications. It is not a standalone editor, chatbot,
@@ -12,6 +12,15 @@ locally trainable machine learning and reference-backed interpretation.
 > Research prototype. Do not use its hypotheses as verified calibration
 > definitions. No confirmed WinOLS integration, commercial release or
 > production-grade detection accuracy is claimed.
+
+## Special-record recovery (v0.26)
+
+    from ecu_map_core import special_record_evidence
+    extra = special_record_evidence(segments, hybrid_result)
+
+Optional separate coverage evidence for bounded flat axes, float32
+curves and bracketed records. New keys are not automatically accepted
+or scored by earlier models. See [special-record recovery](docs/SPECIAL_RECORD_RECOVERY.md).
 
 ## Axis-aware hybrid ranking (v0.25)
 
