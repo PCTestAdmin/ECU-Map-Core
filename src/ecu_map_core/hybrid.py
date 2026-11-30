@@ -54,8 +54,11 @@ def recognize_hybrid(segments,model=None,*,threshold=.5,preserve_address_gaps=Fa
     from .studio_backend import recognize
     if not math.isfinite(threshold) or not 0<=threshold<=1:
         raise ValueError("invalid rank threshold")
-    if model is not None and model.get("schema_version")!=3:
-        raise ValueError("schema-3 hybrid model required")
+    if model is not None and model.get("schema_version") not in (3,5):
+        raise ValueError("schema-3 or schema-5 hybrid model required")
+    with_headers=model is not None and model.get("schema_version")==5
+    if with_headers and set(scan_options or {})-{"max_candidates","max_checks"}:
+        raise ValueError("schema-5 model requires the default broad profile configuration")
     original=_segments(segments)
     bases=[b for b,_ in original]
     studio_segments=original;filled=0
@@ -94,6 +97,9 @@ def recognize_hybrid(segments,model=None,*,threshold=.5,preserve_address_gaps=Fa
         if diag["truncated"] and model is not None:
             raise ValueError("hybrid ranker requires complete inline population")
         keys,x,unsupported=hybrid_population(raw,inline,studio)
+        if with_headers:
+            from .header_features import inline_header_features
+            x=np.column_stack((x,inline_header_features(raw,keys)))
         scores=score_features(x,model) if model is not None else [None]*len(keys)
         def row(k,score):
             at,ny,nx,kind,bo=k
@@ -111,6 +117,7 @@ def recognize_hybrid(segments,model=None,*,threshold=.5,preserve_address_gaps=Fa
             "filled_gap_bytes":filled,"bundled_definitions_enabled":False,
             "candidates":accepted,"rejected":rejected,"unscored":unscored,"excluded_studio_observations":audit,
             "threshold":threshold if model is not None else None,"ranker_used":model is not None,
+            "ranker_schema":model.get("schema_version") if model is not None else None,
             "studio_reports":studio_reports,"segment_reports":reports,
             "raw_union_count":len(accepted)+len(rejected)+len(unscored),
             "inline_truncated":any(r["scan"]["truncated"] for r in reports),
