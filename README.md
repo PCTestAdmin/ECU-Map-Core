@@ -2,7 +2,7 @@
 
 **Headless ECU calibration recognition SDK for third-party applications.**
 
-![Development version](https://img.shields.io/badge/development-v0.26.0-blue)
+![Development version](https://img.shields.io/badge/development-v0.27.0-blue)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
 ![Execution](https://img.shields.io/badge/execution-local%20%26%20offline-green)
 ![Access](https://img.shields.io/badge/firmware-read--only-green)
@@ -19,13 +19,13 @@ editor. No GUI, cloud AI service, firmware modification or flashing.
 
 | | Version | Source |
 | --- | --- | --- |
-| Active development | **v0.26.0** | [Development branch](https://github.com/PCTestAdmin/ECU-Map-Core/tree/develop) · [PR #29](https://github.com/PCTestAdmin/ECU-Map-Core/pull/29) |
+| Active development | **v0.27.0** | [Development branch](https://github.com/PCTestAdmin/ECU-Map-Core/tree/develop) |
 | Default branch | v0.1.0 | Early independent prototype on `main` |
 
 The v0.26 development implementation passed both
 [SDK tests](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46454284051)
 and [ECU Studio integration tests](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46454284025).
-It is not merged into `main` or released for production use.
+The v0.27 development version adds a local reference template bank; its full CI status is not yet confirmed. It is not merged into `main` or released for production use.
 The current SDK features below refer to `develop`, the permanent active development branch. Previous feature branches and pull requests are retained as development history.
 
 **[Read the current SDK documentation and installation guide](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/README.md)**
@@ -40,7 +40,7 @@ The current SDK features below refer to `develop`, the permanent active developm
 | Special-record recovery | Flat-axis records, Float32 curves and bracketed layout hypotheses |
 | Constant storage | Headerless repeated-cell intervals with alternative dimensions |
 | Code and axis evidence | Experimental code references, lookup arguments and axis associations |
-| Reference-assisted matching | Reviewed definition transfer between related software revisions |
+| Reference-assisted matching | Local full-record template bank and anchored transfer, with name conflicts retained |
 | File formats | BIN, Intel HEX, Motorola S-record; documented definition-format subsets |
 
 Recognition returns hypotheses, not certified calibration definitions.
@@ -97,6 +97,8 @@ for the original engine. Native DLL and verified vendor integration are planned.
 
 ## Technical documentation
 
+Latest addition: [reference template bank](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/TEMPLATE_BANK.md) — full-record matching with source naming evidence and explicit abstention.
+
 | Guide | Purpose |
 | --- | --- |
 | [Current SDK README](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/README.md) | Installation, APIs and architecture |
@@ -118,6 +120,7 @@ for the original engine. Native DLL and verified vendor integration are planned.
 | v0.24 – constant storage | [#25](https://github.com/PCTestAdmin/ECU-Map-Core/pull/25) |
 | v0.25 – axis-aware ranking (ancestor of v0.26) | [#28](https://github.com/PCTestAdmin/ECU-Map-Core/pull/28) |
 | v0.26 – special-record recovery | [#29](https://github.com/PCTestAdmin/ECU-Map-Core/pull/29) |
+| v0.27 – reference template bank | [develop](https://github.com/PCTestAdmin/ECU-Map-Core/tree/develop) |
 
 The v0.25 [competition-selection](https://github.com/PCTestAdmin/ECU-Map-Core/pull/26)
 and [record-context](https://github.com/PCTestAdmin/ECU-Map-Core/pull/27)
