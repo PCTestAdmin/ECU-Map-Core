@@ -5,7 +5,7 @@ __all__ = ["Candidate", "ScanConfig", "ScanResult", "scan", "FeatureModel"]
 from .layouts import LayoutSpec, LayoutCandidate, LayoutScanResult, PROFILES, scan_layouts
 
 __all__ += ["LayoutSpec", "LayoutCandidate", "LayoutScanResult", "PROFILES", "scan_layouts"]
-__version__ = "0.25.0"
+__version__ = "0.26.0"
 
 from .sdk import analyze
 __all__ += ["analyze"]
@@ -83,3 +83,10 @@ def fit_axis_ranker(*args, **kwargs):
     return run(*args, **kwargs)
 
 __all__ += ["fit_axis_ranker"]
+
+
+def special_record_evidence(*args, **kwargs):
+    from .special_discovery import special_record_evidence as run
+    return run(*args, **kwargs)
+
+__all__ += ["special_record_evidence"]
