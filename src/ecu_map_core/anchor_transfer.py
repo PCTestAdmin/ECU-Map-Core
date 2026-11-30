@@ -94,3 +94,34 @@ def transfer_anchored_records(source_segments,target_segments,definitions,*,same
         key=(row['address'],tuple(row['shape']),row['datatype'],row['byte_order'])
         if len(names[key])>1:row.update(name=None,alternatives=sorted(names[key]),status='conflicting_reference_names')
     return out
+
+
+def compare_anchor_hypotheses(hybrid,transfer):
+    """Return separate reference proposals annotated by prior blind-search status.
+
+    Never modify or relabel the blind result, nor count reference hits as
+    autonomous discoveries. A matching typed key does not establish its name.
+    """
+    if (hybrid.get('backend')!='studio_and_independent_hybrid' or
+            hybrid.get('address_kind')!='mapped_addresses' or
+            transfer.get('address_kind')!='mapped_addresses' or
+            hybrid.get('image_sha256')!=transfer.get('image_sha256') or
+            not hybrid.get('image_sha256')):
+        raise ValueError('hybrid and transfer image mismatch')
+    def key(row):
+        return (row['address'],tuple(row['shape']),row['datatype'],row['byte_order'])
+    seen={}
+    for bucket in ('candidates','rejected','unscored'):
+        for row in hybrid[bucket]:
+            k=key(row)
+            if k in seen and seen[k]!=bucket:raise ValueError('conflicting hybrid selection status')
+            seen[k]=bucket
+    rows=[]
+    for row in transfer['candidates']:
+        rows.append(dict(row,blind_status=seen.get(key(row),'not_detected'),
+                         reference_assisted=True,verified_function=False))
+    return {'schema_version':1,'status':'separate_reference_hypotheses',
+            'address_kind':'mapped_addresses','image_sha256':transfer['image_sha256'],
+            'candidates':rows,'blind_inline_truncated':hybrid.get('inline_truncated'),
+            'reference_truncated':transfer.get('truncated'),
+            'verified_function':False}
