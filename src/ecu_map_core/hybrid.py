@@ -54,8 +54,8 @@ def recognize_hybrid(segments,model=None,*,threshold=.5,preserve_address_gaps=Fa
     from .studio_backend import recognize
     if not math.isfinite(threshold) or not 0<=threshold<=1:
         raise ValueError("invalid rank threshold")
-    if model is not None and model.get("schema_version")!=3:
-        raise ValueError("schema-3 hybrid model required")
+    if model is not None and model.get("schema_version") not in (3,5):
+        raise ValueError("schema-3 or schema-5 hybrid model required")
     original=_segments(segments)
     bases=[b for b,_ in original]
     studio_segments=original;filled=0
@@ -94,6 +94,9 @@ def recognize_hybrid(segments,model=None,*,threshold=.5,preserve_address_gaps=Fa
         if diag["truncated"] and model is not None:
             raise ValueError("hybrid ranker requires complete inline population")
         keys,x,unsupported=hybrid_population(raw,inline,studio)
+        if model is not None and model.get('schema_version')==5:
+            from .axis_context import axis_context_features
+            x=np.column_stack((x,axis_context_features(raw,keys)))
         scores=score_features(x,model) if model is not None else [None]*len(keys)
         def row(k,score):
             at,ny,nx,kind,bo=k
