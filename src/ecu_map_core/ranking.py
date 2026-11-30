@@ -112,25 +112,25 @@ def unique_training_rows(x,y,*,feature_count=FEATURE_COUNT):
     return u[ok],pos[ok]>0
 
 
-def fit_ranker(x,y,*,expanded=False,context=False,max_nonmatches=160000):
+def fit_ranker(x,y,*,expanded=False,context=False,hybrid=False,max_nonmatches=160000):
     """Train locally on generated candidate keys matched to reviewed truth.
 
     Output contains private learned parameters. Never commit it.
     Weighting improves rare-match ranking; the result is not a probability.
     """
     from sklearn.ensemble import HistGradientBoostingClassifier
-    feature_count=46 if context else FEATURE_COUNT
+    feature_count=48 if hybrid else (46 if context else FEATURE_COUNT)
     x,y=unique_training_rows(x,y,feature_count=feature_count)
     if min(int(y.sum()),int((~y).sum()))<10:
         raise ValueError("insufficient distinct examples of both labels")
     if type(max_nonmatches) is not int or not 10<=max_nonmatches<=1000000:
         raise ValueError("invalid training sample budget")
-    if expanded or context:
+    if expanded or context or hybrid:
         neg=np.flatnonzero(~y);pos=np.flatnonzero(y)
         keep=neg if len(neg)<=max_nonmatches else np.random.default_rng(0).choice(neg,max_nonmatches,replace=False)
         idx=np.sort(np.concatenate((pos,keep)))
         weights=np.where(y[idx],5.,len(neg)/len(keep))
-        m=HistGradientBoostingClassifier(max_iter=180,max_leaf_nodes=63,min_samples_leaf=12,
+        m=HistGradientBoostingClassifier(max_iter=120 if hybrid else 180,max_leaf_nodes=63,min_samples_leaf=12,
                     l2_regularization=1,random_state=0,early_stopping=False)
         m.fit(x[idx],y[idx],sample_weight=weights)
     else:
@@ -145,7 +145,7 @@ def fit_ranker(x,y,*,expanded=False,context=False,max_nonmatches=160000):
             raise ValueError("unsupported trained tree")
         trees.append([[int(n['feature_idx']),float(n['num_threshold']),int(n['left']),
                        int(n['right']),float(n['value']),bool(n['is_leaf'])] for n in stage[0].nodes])
-    model={"schema_version":2 if context else 1,"feature_count":feature_count,
+    model={"schema_version":3 if hybrid else (2 if context else 1),"feature_count":feature_count,
            "base":float(m._baseline_prediction[0,0]),"trees":trees}
     check=x[::max(1,len(x)//3000)]
     if not np.allclose(score_features(check,model),m.predict_proba(check)[:,1],atol=1e-10,rtol=0):
@@ -154,7 +154,7 @@ def fit_ranker(x,y,*,expanded=False,context=False,max_nonmatches=160000):
 
 
 def _validate(model):
-    if not isinstance(model,dict) or (model.get("schema_version"),model.get("feature_count")) not in ((1,38),(2,46)):
+    if not isinstance(model,dict) or (model.get("schema_version"),model.get("feature_count")) not in ((1,38),(2,46),(3,48)):
         raise ValueError("unsupported rank model schema")
     feature_count=model["feature_count"]
     base=model.get("base");trees=model.get("trees")
@@ -198,6 +198,8 @@ def rank_candidates(data,keys,model,*,threshold=.5):
     """Keep accepted and rejected keys explicitly; do not infer function names."""
     if not math.isfinite(threshold) or not 0<=threshold<=1:
         raise ValueError("invalid threshold")
+    if model.get('schema_version')==3:
+        raise ValueError('hybrid model requires hybrid population features')
     keys,x=candidate_features(data,keys)
     if model.get('schema_version')==2:x=context_features(keys,x)
     scores=score_features(x,model)
