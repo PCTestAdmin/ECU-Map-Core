@@ -25,7 +25,7 @@ editor. No GUI, cloud AI service, firmware modification or flashing.
 The v0.26 development implementation passed both
 [SDK tests](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46454284051)
 and [ECU Studio integration tests](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46454284025).
-The v0.29 development version passed both SDK and upstream integration CI. v0.30 passed both CI suites. v0.31 passed both CI suites. v0.32 adds a separately ranked pre-fusion code-descriptor path for autonomous code-only discoveries; its full CI status is not yet confirmed. It is not merged into `main` or released for production use.
+The v0.29 development version passed both SDK and upstream integration CI. v0.30 passed both CI suites. v0.32 adds a separately ranked pre-fusion code-descriptor path for autonomous code-only discoveries. Both the SDK and upstream integration CI suites passed for the current development commit. It is not merged into `main` or released for production use.
 The current SDK features below refer to `develop`, the permanent active development branch. Previous feature branches and pull requests are retained as development history.
 
 **[Read the current SDK documentation and installation guide](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/README.md)**
