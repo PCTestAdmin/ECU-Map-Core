@@ -85,7 +85,7 @@ def build_naming_context(segments,result,*,code=None,max_candidates=10000,max_ce
                      math.log1p(reuse),math.log1p(calls),float(evidence is not None),
                      float(evidence[2]) if evidence else 0.,float(evidence[3]) if evidence else 0.,
                      float(len(ax)==2)]
-        out.append(dict({k:v for k,v in r.items() if k!="axes"},context=context))
+        out.append(dict(r,context=context))
     return dict(schema_version=1,backend="naming_context_graph",address_kind="mapped_addresses",
                 image_sha256=digest,rows=out,code_supplied=code is not None,verified_function=False)
 
@@ -179,7 +179,7 @@ def name_context_candidates(segments,result,model,*,code=None,min_margin=.15,max
     out=[]
     for r in graph["rows"]:
         p=_predict(_vector(r),arrays,min_margin) if r["context"] is not None else dict(name_hypothesis=None,status="unscored_context",verified_function=False)
-        out.append(dict({k:v for k,v in r.items() if k!="example"},**p))
+        out.append(dict({k:v for k,v in r.items() if k not in ("example","axes")},**p))
     return dict(schema_version=1,backend="contextual_function_names",address_kind="mapped_addresses",
                 image_sha256=graph["image_sha256"],annotations=out,verified_function=False)
 
@@ -199,3 +199,36 @@ def evaluate_context_namer(train,test,*,min_margin=.15):
         accepted+=int(p is not None);correct+=int(p==name)
     return dict(test_count=total,accepted=accepted,correct=correct,wrong=accepted-correct,
                 unknown=total-accepted,duplicate_excluded=excluded),model
+
+
+def prepare_context_training(graph,definitions,*,group):
+    """Join reviewed, digest-bound reference labels to actual graph rows.
+
+    Require exact typed key, axes and storage order. Labels never change
+    graph degrees or select the discovery population. Conflicts abstain.
+    """
+    if graph.get("backend")!="naming_context_graph" or graph.get("address_kind")!="mapped_addresses" or definitions.get("address_kind")!="mapped_addresses" or graph.get("image_sha256")!=definitions.get("image_sha256"):
+        raise ValueError("training image mismatch")
+    if not isinstance(group,str) or not group.strip() or len(group)>256:
+        raise ValueError("valid lineage group required")
+    truth=defaultdict(set)
+    for i,r in enumerate(definitions["candidates"]):
+        if i>=100000:raise ValueError("reference budget")
+        if r.get("reviewed") is not True or r.get("packed") is not True:continue
+        name=r.get("name")
+        if not isinstance(name,str) or not name.strip() or len(name)>256:continue
+        try:layout=(tuple(_axis_key(a) for a in r["axes"]),r["storage_order"],name)
+        except (KeyError,TypeError):continue
+        truth[_key(r)].add(layout)
+    rows=[];skipped=Counter()
+    for i,r in enumerate(graph["rows"]):
+        if i>=100000:raise ValueError("graph budget")
+        if r["context"] is None:skipped["unscored_context"]+=1;continue
+        matches=truth.get(_key(r),set())
+        if len(matches)!=1:skipped["missing_or_conflicting_reference"]+=1;continue
+        axes,order,name=next(iter(matches))
+        if axes!=tuple(_axis_key(a) for a in r["axes"]) or order!=r["example"]["storage_order"]:
+            skipped["layout_mismatch"]+=1;continue
+        item=dict(example=r["example"],context=r["context"],group=group,name=name,reviewed=True)
+        _vector(item);rows.append(item)
+    return dict(rows=rows,matched=len(rows),skipped=dict(skipped),image_sha256=graph["image_sha256"])

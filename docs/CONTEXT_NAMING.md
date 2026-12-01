@@ -37,3 +37,19 @@ v0.36 on separate constructed lineage groups. Code descriptors in the
 benchmark are generated metadata, not actual disassembly. No real ECU naming
 accuracy, coverage or competitor performance is established. Use local reviewed
 families and keep private inputs, labels, graph data and learned weights local.
+
+## Training from reviewed A2L inventory and inline-only candidates
+
+`recover_inline_layouts(segments, result, profiles=..., storage_order=...)`
+returns a new candidate view with unique counted inline axis hypotheses.
+It checks all supplied profiles and compatible byte orders, never crosses
+mapped gaps, and preserves native observations and ambiguous alternatives.
+The caller must establish the 2D storage order; the scanner alone cannot
+prove row-major versus column-major. No profile-specific assumptions are
+applied silently. Curves do not require a separate order decision.
+
+`prepare_context_training(graph, reviewed_inventory, group="local-lineage")`
+joins reviewed labels only after graph construction by exact typed key,
+axis identity and storage order. It never uses reference names to construct
+candidate populations or graph degrees. Missing/conflicting references
+and mismatched layouts are skipped. The returned rows contain private data.

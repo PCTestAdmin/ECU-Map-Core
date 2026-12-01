@@ -231,7 +231,7 @@ The optional v0.35 locally trained topology model predicts reviewed function-nam
 
 ## Contextual naming
 
-The optional v0.36 graph-context model adds shared typed axes, local table neighborhoods and code-routine evidence to decoded surface features. See [contextual naming](docs/CONTEXT_NAMING.md). It returns separate hypotheses and never changes blind detection.
+The optional v0.36 graph-context model adds shared typed axes, local table neighborhoods and code-routine evidence to decoded surface features. See [contextual naming](docs/CONTEXT_NAMING.md). Unique counted inline layouts can be reconstructed explicitly, and reviewed references can be joined to graph rows for local training. The naming path returns separate hypotheses and never changes blind detection.
 
 ## Validation and development
 

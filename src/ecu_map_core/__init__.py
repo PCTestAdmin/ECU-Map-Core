@@ -245,3 +245,17 @@ def evaluate_context_namer(*args, **kwargs):
     return run(*args, **kwargs)
 
 __all__ += ["evaluate_context_namer"]
+
+
+def recover_inline_layouts(*args, **kwargs):
+    from .inline_layouts import recover_inline_layouts as run
+    return run(*args, **kwargs)
+
+__all__ += ["recover_inline_layouts"]
+
+
+def prepare_context_training(*args, **kwargs):
+    from .context_namer import prepare_context_training as run
+    return run(*args, **kwargs)
+
+__all__ += ["prepare_context_training"]
