@@ -68,3 +68,31 @@ caller-defined groups, not automatically inferred ECU ancestry. Do not select
 groups or repeatedly tune thresholds based on the same final test set.
 The synthetic database regression adds 12 held-out examples and an exact
 relocated training duplicate; the duplicate must not contribute to accuracy.
+
+## Adaptive retrieval (v0.39)
+
+```python
+index = kb.similarity_index(profile="hybrid-v1", exclude_groups=["holdout-lineage"])
+match = index.search(decoded_example, group="local-lineage-A")
+related = index.rank_images(segments, hybrid_result)
+annotations = index.scan(segments, hybrid_result, group="local-lineage-A")
+from ecu_map_core import prioritize_review
+queue = prioritize_review(annotations, fused_naming_result)
+```
+
+The snapshot resamples logical surfaces onto a common 16-point grid in
+normalized actual axis coordinates. Axis magnitude/spacing, value magnitude,
+gradient and peak errors constrain retrieval. Same datatype, dimensionality,
+axis direction and at most a factor-two dimension change are required;
+constant surfaces only match exactly. Thresholds are experimental, not
+calibrated probabilities. All eligible competing names are considered before
+truncating displayed alternatives; repeated entries never outvote a conflict.
+A name remains a hypothesis and requires caller-attested matching lineage.
+Related-image ranking uses mutually unique distinct surface matches and
+never establishes lineage by itself. Search is exhaustive within bounded
+snapshots, not an ANN index. Rebuild after ingest or revocation; old snapshots
+retain old data and must not be used as current evidence. The review queue
+prioritizes disagreement, ambiguity, unknowns and layout issues; it never
+creates reviewed records. Review and ingest explicitly using the existing API.
+The synthetic resize/drift matrix compares exact lookup and adaptive search;
+no real ECU recognition rate or manufacturer identity is established.

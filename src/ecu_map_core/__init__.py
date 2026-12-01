@@ -5,7 +5,7 @@ __all__ = ["Candidate", "ScanConfig", "ScanResult", "scan", "FeatureModel"]
 from .layouts import LayoutSpec, LayoutCandidate, LayoutScanResult, PROFILES, scan_layouts
 
 __all__ += ["LayoutSpec", "LayoutCandidate", "LayoutScanResult", "PROFILES", "scan_layouts"]
-__version__ = "0.38.0"
+__version__ = "0.39.0"
 
 from .sdk import analyze
 __all__ += ["analyze"]
@@ -281,3 +281,10 @@ def KnowledgeBase(*args, **kwargs):
     return open_store(*args, **kwargs)
 
 __all__ += ["KnowledgeBase"]
+
+
+def prioritize_review(*args, **kwargs):
+    from .knowledge_similarity import prioritize_review as run
+    return run(*args, **kwargs)
+
+__all__ += ["prioritize_review"]

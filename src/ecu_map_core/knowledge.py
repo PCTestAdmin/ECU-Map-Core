@@ -224,6 +224,8 @@ class KnowledgeBase:
         _text(profile,"profile")
         if type(max_rows) is not int or not 1<=max_rows<=_MAX_ROWS or type(max_cells) is not int or not 1<=max_cells<=100000000:
             raise ValueError("invalid training budget")
+        if isinstance(exclude_groups,str) or isinstance(only_groups,str):
+            raise ValueError("lineage groups must be collections")
         exclude=set(exclude_groups);only=None if only_groups is None else set(only_groups)
         for g in exclude|(only or set()):_text(g,"lineage")
         rows=[];cells=0
@@ -334,3 +336,10 @@ class KnowledgeBase:
                     test_groups=sorted(groups),training_audit=train_audit,test_audit=test_audit,
                     test_count=scored,duplicate_or_feature_conflict_excluded=excluded,unseen_name_count=unseen,
                     metrics={m:dict(v) for m,v in totals.items()},verified_function=False)
+
+
+    def similarity_index(self,*,profile,exclude_groups=(),max_rows=10000,max_cells=_MAX_CELLS):
+        """Create a bounded, immutable-in-use snapshot of active observations."""
+        from .knowledge_similarity import SimilarityIndex
+        rows=self._read_rows(profile,exclude_groups=exclude_groups,max_rows=max_rows,max_cells=max_cells)
+        return SimilarityIndex(rows,profile=profile)
