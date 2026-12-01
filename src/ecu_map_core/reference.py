@@ -53,6 +53,8 @@ def parse_hex(lines):
             raise ValueError('unsupported HEX record')
     if not eof:
         raise ValueError('missing HEX EOF')
+    if not chunks:
+        raise ValueError('HEX image has no mapped payload bytes')
     segments = []
     for addr, data in sorted(chunks):
         if segments and addr < segments[-1][0] + len(segments[-1][1]):

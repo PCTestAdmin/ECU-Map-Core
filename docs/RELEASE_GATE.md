@@ -17,9 +17,17 @@ The Studio-backed path needs the reviewed version 1.21.0-rc2 from commit
 to avoid pulling the GUI dependency. For full SDK experiments use
 .[learning,code,definitions,headless]. Python >=3.10 is supported by CI.
 
-The offline-install workflow builds a temporary wheelhouse on the runner,
-records hashes, then installs into a fresh environment with --no-index and
---only-binary=:all:. It tests the pinned package tree and synthetic recognition.
-No wheels are published or uploaded. This tests an offline installation from
-the exact artifacts resolved during one job; it is not yet a cross-run
-dependency lock or signed reproducible distribution. Those and confirmation of third-party distribution rights remain release gates. Never include private data or trained models.
+The offline-install workflow uses the hash-locked Linux x86_64 / CPython 3.12
+runtime dependencies in requirements/offline-linux-py312.lock, taken from
+the passing v0.36 CI wheelhouse. It downloads binary wheels with
+--require-hashes, builds SDK and pinned Studio source wheels separately
+without resolving runtime dependencies, then installs into a fresh
+environment with --no-index and --require-hashes for the third-party
+runtime dependencies. It checks the pinned package tree and synthetic
+recognition. No wheels are published or uploaded. This is a platform-specific
+runtime lock, not a cross-platform lock or a bit-for-bit reproducible build:
+build tools and locally built source wheels are not hash-locked.
+Other supported platforms use the SDK test matrix. Review and deliberately
+update the dependency lock when upgrading. Confirmation of third-party
+distribution rights remains a release gate. Never include private data or
+trained models.

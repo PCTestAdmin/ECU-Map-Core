@@ -108,5 +108,16 @@ class ReferenceTests(unittest.TestCase):
         self.assertEqual(sum(skipped.values()), 1)
 
 
+    def test_empty_hex_payload_contract(self):
+        eof=line(0,1)
+        for lines in ([eof],[line(12,0),eof],[line(0,4,b'\x00\x01'),line(0,0),eof]):
+            with self.assertRaisesRegex(ValueError,'no mapped payload'):
+                parse_hex(lines)
+        image=parse_hex([line(0,0),line(8,0,b'abc'),line(9,0),line(24,0,b'def'),eof])
+        self.assertEqual(image.segments,((8,b'abc'),(24,b'def')))
+        with self.assertRaises(ValueError):parse_hex([line(0,0,b'a')])
+        with self.assertRaises(ValueError):parse_hex([eof,line(0,0,b'a')])
+
+
 if __name__ == '__main__':
     unittest.main()

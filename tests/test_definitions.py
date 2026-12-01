@@ -69,3 +69,64 @@ class DefinitionTests(unittest.TestCase):
             import_romraider(raw,text.replace("<rom>","<rom base='missing'>"))
         with self.assertRaises(ValueError):
             import_romraider(raw+b"z",text)
+
+
+    def test_xdf_explicit_dimension_conflicts(self):
+        def table(x='',y='',z='mmedrowcount="2" mmedcolcount="4"',zextra=''):
+            return ('<XDFFORMAT><XDFTABLE><title>demo</title>'
+                    '<XDFAXIS id="x">'+x+'</XDFAXIS><XDFAXIS id="y">'+y+'</XDFAXIS>'
+                    '<XDFAXIS id="z"><EMBEDDEDDATA mmedaddress="0x20" '+z+'/>'
+                    +zextra+'</XDFAXIS></XDFTABLE></XDFFORMAT>')
+        raw=bytes(range(128))
+        good=table('<indexcount>4</indexcount>','<indexcount>2</indexcount>')
+        self.assertEqual(import_xdf(raw,good)["candidates"][0]["shape"],[2,4])
+        self.assertEqual(import_xdf(raw,table())["candidates"][0]["shape"],[2,4])
+        inferred=table('<indexcount>04</indexcount>','<indexcount>2</indexcount>',z='')
+        self.assertEqual(import_xdf(raw,inferred)["candidates"][0]["shape"],[2,4])
+        for bad in (table('<indexcount>3</indexcount>'),
+                    table(y='<indexcount>3</indexcount>'),
+                    table('<indexcount>4</indexcount><indexcount>4</indexcount>'),
+                    table('<indexcount></indexcount>'),
+                    table('<EMBEDDEDDATA mmedaddress="0" mmedcolcount="3"/>'),
+                    table('<EMBEDDEDDATA mmedaddress="0" mmedrowcount="2" mmedcolcount="2"/>'),
+                    table(zextra='<indexcount>7</indexcount>'),
+                    table(z='mmedrowcount="0" mmedcolcount="4"')):
+            with self.subTest(bad=bad):
+                doc=import_xdf(raw,bad)
+                self.assertEqual(doc["candidates"],[])
+                self.assertEqual(doc["rejected"],{"inconsistent_or_invalid_xdf_dimensions":1})
+        curve=table('<indexcount>4</indexcount><EMBEDDEDDATA mmedaddress="0" mmedrowcount="4"/>',
+                    z='mmedrowcount="1" mmedcolcount="4"')
+        self.assertEqual(import_xdf(raw,curve)["candidates"][0]["shape"],[1,4])
+        self.assertEqual(import_xdf(raw,curve)["candidates"][0]["axes"]["x"]["count"],4)
+        constant='<XDFFORMAT><XDFCONSTANT><title>c</title><EMBEDDEDDATA mmedaddress="0x20"/></XDFCONSTANT></XDFFORMAT>'
+        self.assertEqual(import_xdf(raw,constant)["candidates"][0]["shape"],[1,1])
+        self.assertFalse(import_xdf(raw,constant.replace('mmedaddress="0x20"','mmedaddress="0x20" mmedcolcount="2"'))["candidates"])
+        self.assertFalse(import_xdf(raw,good.replace('mmedaddress="0x20"','mmedaddress="0x7f"'))["candidates"])
+
+    def test_xdf_fixed_labels_never_use_stale_address(self):
+        def table(labels,embedded='',linked=''):
+            return ('<XDFFORMAT><XDFTABLE><title>demo</title><XDFAXIS id="x">'
+                    '<indexcount>3</indexcount><units>rpm</units>'+labels+embedded+linked+
+                    '</XDFAXIS><XDFAXIS id="z"><EMBEDDEDDATA mmedaddress="0x20" mmedcolcount="3"/>'
+                    '</XDFAXIS></XDFTABLE></XDFFORMAT>')
+        raw=bytes(range(128))
+        labels='<LABEL index="2" value="300"/><LABEL index="0" value="100.5"/><LABEL index="1" value="-20"/>'
+        stale='<EMBEDDEDDATA mmedaddress="0x08" mmedcolcount="3"/><MATH equation="X*2"/>'
+        for embedded in ('',stale,stale.replace('0x08','0xffff')):
+            row=import_xdf(raw,table(labels,embedded))["candidates"][0]
+            self.assertEqual(row["axes"]["x"]["values"],[100.5,-20.,300.])
+            self.assertIsNone(row["axes"]["x"]["data_offset"])
+            self.assertEqual(row["axis_diagnostics"]["x"],"fixed_labels")
+            self.assertEqual(row["axes"]["x"]["unit"],"rpm")
+        for bad in (labels.replace('index="2"','index="1"'),labels.replace('index="2"','index="3"'),
+                    labels.replace('value="300"','value="nan"'),labels.replace('value="300"','value="RPM"'),
+                    labels.replace('<LABEL index="2" value="300"/>',''),labels.replace('index="2"','')):
+            row=import_xdf(raw,table(bad,stale))["candidates"][0]
+            self.assertIsNone(row["axes"]["x"])
+            self.assertEqual(row["axis_diagnostics"]["x"],"invalid_or_incomplete_fixed_labels")
+        for label_set,reason in ((labels,"conflicting_fixed_and_linked_axis"),("","unsupported_linked_axis")):
+            row=import_xdf(raw,table(label_set,stale,'<embedinfo type="3" linkobjid="0x10"/>'))["candidates"][0]
+            self.assertIsNone(row["axes"]["x"])
+            self.assertEqual(row["axis_diagnostics"]["x"],reason)
+        self.assertEqual(import_xdf(raw,table('',stale))["candidates"][0]["axes"]["x"]["data_offset"],8)

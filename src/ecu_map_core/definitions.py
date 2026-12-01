@@ -157,25 +157,93 @@ def _xdf_storage(node):
     return emb,kind,endian,order,a,b
 
 
-def _xdf_axis(data,node,n,base):
-    if node is None or n<2:
-        return None
-    # A linked axis must not accidentally use a stale embedded address.
-    if node.find("embedinfo") is not None or node.find("EMBEDINFO") is not None:
+class _XdfGeometryError(ValueError):
+    pass
+
+
+def _xdf_count(value):
+    """Distinguish omitted counts from invalid explicit declarations."""
+    if value is None:
         return None
     try:
+        # XDF counts are normally decimal, including leading zeroes.
+        n=int(value,16 if value.strip().lower().startswith("0x") else 10)
+    except (ValueError,TypeError,AttributeError) as exc:
+        raise _XdfGeometryError("invalid explicit dimension") from exc
+    if not 1<=n<=512*512:
+        raise _XdfGeometryError("invalid explicit dimension")
+    return n
+
+
+def _xdf_indexcount(node):
+    if node is None:return None
+    elements=node.findall("indexcount")
+    if len(elements)>1:raise _XdfGeometryError("duplicate indexcount")
+    if not elements:return None
+    return _xdf_count(elements[0].text or "")
+
+
+def _xdf_dimension(payload_count,axis):
+    counts=[n for n in (_xdf_count(payload_count),_xdf_indexcount(axis)) if n is not None]
+    if len(set(counts))>1:raise _XdfGeometryError("axis/payload dimension conflict")
+    return counts[0] if counts else 1
+
+
+def _xdf_axis_dimensions(node,n):
+    if node is None:return
+    explicit=_xdf_indexcount(node)
+    if explicit is not None and explicit!=n:
+        raise _XdfGeometryError("axis indexcount mismatch")
+    embs=node.findall("EMBEDDEDDATA")
+    if len(embs)>1:raise _XdfGeometryError("duplicate axis storage")
+    if embs:
+        emb=embs[0]
+        counts=[v for v in (_xdf_count(emb.get("mmedrowcount")),_xdf_count(emb.get("mmedcolcount"))) if v is not None]
+        if counts and (math.prod(counts)!=n or len(counts)==2 and min(counts)!=1):
+            raise _XdfGeometryError("axis embedded dimension mismatch")
+
+
+def _xdf_axis(data,node,n,base):
+    """Return axis data plus a reason; labels never fall back to storage."""
+    if node is None:
+        return None,"absent"
+    labels=node.findall("LABEL")
+    linked=node.find("embedinfo") is not None or node.find("EMBEDINFO") is not None
+    if labels:
+        if linked:
+            return None,"conflicting_fixed_and_linked_axis"
+        values={}
+        try:
+            if len(labels)!=n:raise ValueError("label count mismatch")
+            for label in labels:
+                idx=int(label.attrib["index"],10)
+                value=float(label.attrib["value"])
+                if not 0<=idx<n or idx in values or not math.isfinite(value):
+                    raise ValueError("invalid or duplicate label")
+                values[idx]=value
+        except (ValueError,TypeError,KeyError,OverflowError):
+            return None,"invalid_or_incomplete_fixed_labels"
+        # Labels declare physical breakpoints, not raw cells. Ignore stale
+        # embedded addresses, flags and formulas; never claim an address.
+        return {"count":n,"data_offset":None,"values":[values[i] for i in range(n)],
+                "unit":node.findtext("units") or None,"source":"xdf_fixed_labels",
+                "verified_function":False},"fixed_labels"
+    if n<2:
+        return None,"not_applicable"
+    if linked:
+        return None,"unsupported_linked_axis"
+    if node.find("EMBEDDEDDATA") is None:
+        return None,"missing_axis_storage"
+    try:
         emb,k,e,o,a,b=_xdf_storage(node)
-        if _int(emb.get("mmedrowcount"),1)*_int(emb.get("mmedcolcount"),n)!=n:
-            raise ValueError("axis count mismatch")
         r=_record(data,"axis",_int(emb.get("mmedaddress"))+base,1,n,k,e,a,b,
                   node.findtext("units"),"xdf",o)
-        return dict(r,count=n)
+        return dict(r,count=n),"stored_axis"
     except (ValueError,TypeError,OverflowError):
-        return None
-
+        return None,"unsupported_or_invalid_axis_storage"
 
 def import_xdf(data,text):
-    """Packed XML XDF subset: affine scaling, flat cells, direct axes."""
+    """Packed XML XDF subset: affine scaling, flat cells, direct/fixed axes."""
     _input(data,text)
     root=_xml(text)
     if root.tag!="XDFFORMAT": raise ValueError("not XML XDF")
@@ -204,11 +272,26 @@ def import_xdf(data,text):
             if z is None: raise ValueError("missing Z axis")
             emb,k,e,o,a,b=_xdf_storage(z)
             x,y=axes.get("x"),axes.get("y")
-            cols=_int(emb.get("mmedcolcount"),_int(x.findtext("indexcount") if x is not None else None,1)) if table else 1
-            rows=_int(emb.get("mmedrowcount"),_int(y.findtext("indexcount") if y is not None else None,1)) if table else 1
+            if table:
+                cols=_xdf_dimension(emb.get("mmedcolcount"),x)
+                rows=_xdf_dimension(emb.get("mmedrowcount"),y)
+                zcount=_xdf_indexcount(z)
+                if zcount is not None and zcount!=rows*cols:
+                    raise _XdfGeometryError("Z indexcount mismatch")
+                _xdf_axis_dimensions(x,cols)
+                _xdf_axis_dimensions(y,rows)
+            else:
+                rows=cols=1
+                if any(_xdf_count(emb.get(attr)) not in (None,1) for attr in ("mmedrowcount","mmedcolcount")) or _xdf_indexcount(entry) not in (None,1):
+                    raise _XdfGeometryError("constant dimension mismatch")
             r=_record(data,(entry.findtext("title") or "").strip(),_int(emb.get("mmedaddress"))+base,
                       rows,cols,k,e,a,b,z.findtext("units"),"xdf",o)
-            r["axes"]={"x":_xdf_axis(data,x,cols,base),"y":_xdf_axis(data,y,rows,base)}
+            decoded={role:_xdf_axis(data,node,n,base) for role,node,n in (("x",x,cols),("y",y,rows))}
+            r["axes"]={role:pair[0] for role,pair in decoded.items()}
+            r["axis_diagnostics"]={role:pair[1] for role,pair in decoded.items()}
+        except _XdfGeometryError:
+            _reject(result,"inconsistent_or_invalid_xdf_dimensions")
+            continue
         except (ValueError,TypeError,OverflowError):
             _reject(result,"unsupported_or_invalid_xdf_record")
             continue

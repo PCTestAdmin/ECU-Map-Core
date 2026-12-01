@@ -24,8 +24,13 @@ Supported subsets:
   factor, bias and unit. No nonpacked storage or external-axis columns.
 - XML XDF tables/constants with direct packed 8/16/32-bit integer
   storage, row/column-major order, base offsets and affine math. Direct
-  stored axis descriptors may be preserved. Missing or linked axes stay
-  unknown. Legacy text XDF, linked axes, arbitrary strides, non-affine
+  stored axis descriptors may be preserved. Complete finite zero-based
+  numeric LABEL values are preserved as fixed physical breakpoints with no
+  stored address; incomplete or conflicting labels stay unknown with an
+  axis diagnostic, never falling back to embedded storage. Explicit Z
+  row/column and X/Y count declarations must agree, including embedded
+  vector dimensions; explicit Z indexcount must match the cell count.
+  Missing or linked axes stay unknown. Legacy text XDF, linked axes, arbitrary strides, non-affine
   formulas and other flags are not supported.
 - RomRaider direct numeric 2D/3D tables, numeric static or direct stored
   axes, affine scaling and explicit endian. Inheritance, includes,
