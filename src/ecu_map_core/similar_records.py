@@ -33,11 +33,12 @@ def _distance(old, new):
     return math.sqrt(sum(e*e for e in errors)/len(errors)), max(errors)
 
 
-def discover_similar_records(source_segments, target_segments, definitions, *,
+def _discover_records(source_segments, target_segments, definitions, *,
+                             allow_axis_drift=False, max_axis_rmse=0.12,
                              same_lineage=False, hybrid=None, max_rmse=0.10,
                              min_margin=0.035, max_search_bytes=2**34,
                              max_hits=100000, max_cells=10000000):
-    """Find relocated, numerically changed inline records using exact axes.
+    """Find relocated, numerically changed inline records using exact or tolerant axes.
 
     Only reviewed, packed source definitions are used. Target addresses are
     discovered from bytes; no target definitions are supplied. Ambiguous
@@ -54,6 +55,8 @@ def discover_similar_records(source_segments, target_segments, definitions, *,
             raise ValueError("invalid work limit")
     if any(type(v) not in (int,float) or not math.isfinite(v) for v in (max_rmse,min_margin)) or not 0 < max_rmse <= 0.25 or not 0 < min_margin <= max_rmse:
         raise ValueError("invalid similarity thresholds")
+    if type(allow_axis_drift) is not bool or type(max_axis_rmse) not in (int,float) or not math.isfinite(max_axis_rmse) or not 0 < max_axis_rmse <= 0.25:
+        raise ValueError("invalid axis tolerance")
     known = {}
     if hybrid is not None:
         if hybrid.get("backend") != "studio_and_independent_hybrid" or hybrid.get("address_kind") != "mapped_addresses" or hybrid.get("image_sha256") != td:
@@ -107,6 +110,7 @@ def discover_similar_records(source_segments, target_segments, definitions, *,
             if len(set(prefix)) < 5 or len(set(old)) < 4:
                 raise ValueError("uninformative record")
             spans = []
+            source_axes = []
             for axis in r["axes"]:
                 aa, count, typ, bo = (axis[k] for k in ("address","count","datatype","byte_order"))
                 end = aa+count*WIDTH[typ]
@@ -118,24 +122,54 @@ def discover_similar_records(source_segments, target_segments, definitions, *,
                 v = _values(_span(src,aa,end-aa),typ,bo)
                 if not (all(a<b for a,b in zip(v,v[1:])) or all(a>b for a,b in zip(v,v[1:]))):
                     raise ValueError("nonmonotone axis")
+                source_axes.append((aa-start, end-start, typ, bo, v))
         except ValueError:
             rejected["invalid_or_uninformative_source"] += 1
             continue
-        options = []
-        for base, raw, pos in locations(prefix):
-            p = pos+len(prefix)
-            if p+size > len(raw):
+        anchor, anchor_offset, fixed_spans = prefix, 0, []
+        if allow_axis_drift:
+            try:
+                anchor_offset, anchor, fixed_spans = _count_anchor(r, prefix, source_axes)
+            except (ValueError, KeyError, TypeError):
+                rejected["invalid_or_missing_count_fields"] += 1
                 continue
-            cells += n
+        options = []
+        for base, raw, hit in locations(anchor):
+            pos = hit-anchor_offset
+            p = pos+len(prefix)
+            if pos < 0 or p+size > len(raw):
+                continue
+            cells += n + (sum(len(a[-1]) for a in source_axes) if allow_axis_drift else 0)
             if cells > max_cells:
                 raise ValueError("numeric comparison budget exceeded")
+            axis_scores = []
+            axes_changed = False
+            if allow_axis_drift:
+                if any(raw[pos+off:pos+off+len(b)] != b for off,b in fixed_spans):
+                    continue
+                for lo,hi,typ,bo,old_axis in source_axes:
+                    try:
+                        new_axis = _values(raw[pos+lo:pos+hi],typ,bo)
+                    except ValueError:
+                        break
+                    ascending = old_axis[-1] > old_axis[0]
+                    if not all((a<b if ascending else a>b) for a,b in zip(new_axis,new_axis[1:])):
+                        break
+                    error, peak_axis = _axis_distance(old_axis,new_axis)
+                    if error > max_axis_rmse or peak_axis > 2*max_axis_rmse:
+                        break
+                    axis_scores.append(error)
+                    axes_changed |= old_axis != new_axis
+                if len(axis_scores) != len(source_axes):
+                    continue
             try:
                 new = _values(raw[p:p+size],kind,order)
             except ValueError:
                 continue
             score, peak = _distance(old,new)
             if score <= max_rmse and peak <= 3*max_rmse:
-                options.append((score,base+p,peak,old != new))
+                joint = max(score, max(axis_scores, default=0.0))
+                options.append((joint,base+p,peak,old != new,score,tuple(axis_scores),axes_changed))
         options.sort()
         if not options:
             rejected["no_similar_payload"] += 1
@@ -144,33 +178,98 @@ def discover_similar_records(source_segments, target_segments, definitions, *,
         if not separated:
             rejected["ambiguous_location"] += 1
         # Keep all plausible alternatives, including nonwinning source rows.
-        for i,(score,address,peak,changed) in enumerate(options):
+        for i,(joint,address,peak,changed,score,axis_scores,axes_changed) in enumerate(options):
             axes = [dict(a,address=address+a["address"]-at) for a in r["axes"]]
             groups[(address,shape,kind,order)].append(dict(
                 name=r["name"], source_address=at, axes=axes, rmse=score,
-                peak_error=peak, payload_changed=changed,
+                peak_error=peak, payload_changed=changed, joint_score=joint,
+                axis_rmse=list(axis_scores), axes_changed=axes_changed,
                 unique_best_location=separated and i==0))
 
     candidates, ambiguous = [], []
     for key, observations in sorted(groups.items()):
         address,shape,kind,order = key
-        observations.sort(key=lambda o:(o["rmse"],o["source_address"],o["name"]))
+        observations.sort(key=lambda o:(o["joint_score"],o["source_address"],o["name"]))
         best = observations[0]
         names = sorted({o["name"] for o in observations})
         axis_keys = {tuple((a["address"],a["count"],a["datatype"],a["byte_order"])
                           for a in o["axes"]) for o in observations}
         # Do not let a weaker or ambiguous source observation force a name.
         unique = best["unique_best_location"] and len(axis_keys)==1 and (
-            len(observations)==1 or observations[1]["rmse"]-best["rmse"] >= min_margin)
+            len(observations)==1 or observations[1]["joint_score"]-best["joint_score"] >= min_margin)
         row = dict(address=address,shape=list(shape),datatype=kind,byte_order=order,
                    name=names[0] if unique and same_lineage and len(names)==1 else None,
                    name_alternatives=names, axes=best["axes"] if len(axis_keys)==1 else [],
-                   evidence="exact_inline_axes_numeric_similarity", observations=observations,
+                   evidence=("count_anchored_axis_and_payload_similarity" if allow_axis_drift else "exact_inline_axes_numeric_similarity"), observations=observations,
                    blind_status=known.get(key,"not_detected") if hybrid is not None else "not_compared",
                    reference_assisted=True, verified_function=False, verified_axes=False)
         (candidates if unique else ambiguous).append(row)
-    return dict(schema_version=1, backend="similar_reference_records",
+    return dict(schema_version=1, backend=("adaptive_reference_records" if allow_axis_drift else "similar_reference_records"),
                 address_kind="mapped_addresses", image_sha256=td,
                 candidates=candidates, ambiguous=ambiguous, rejected=dict(rejected),
                 search_bytes_budgeted=search_bytes, prefix_hits=hits, compared_cells=cells,
                 truncated=False, verified_function=False)
+
+
+def _axis_distance(old, new):
+    # Compare axis magnitudes AND step pattern. Do not normalize away
+    # arbitrary changes in physical units, scale or origin.
+    scale = abs(old[-1]-old[0])
+    errors = [abs(a-b)/scale for a,b in zip(old,new)]
+    step_errors = [abs((b-a)-(d-c))/scale
+                   for a,b,c,d in zip(old,old[1:],new,new[1:])]
+    point_rms = math.sqrt(sum(x*x for x in errors)/len(errors))
+    step_rms = math.sqrt(sum(x*x for x in step_errors)/len(step_errors))
+    return max(point_rms,step_rms), max(errors+step_errors)
+
+
+def _count_anchor(record, prefix, axes):
+    """Only explicit reviewed count fields, never guessed target metadata."""
+    fields = record.get("count_fields")
+    if not isinstance(fields,(tuple,list)) or len(fields)!=len(axes):
+        raise ValueError("missing count fields")
+    used = set()
+    for lo,hi,*_ in axes:
+        used.update(range(lo,hi))
+    count_bytes = {}
+    counts = []
+    for off,kind,order,count in fields:
+        if kind not in WIDTH or kind=="float32" or order not in ("little","big","not_applicable") or (WIDTH[kind]==1)!=(order=="not_applicable"):
+            raise ValueError("invalid count type")
+        w=WIDTH[kind]
+        if type(off) is not int or type(count) is not int or not 0<=off<=len(prefix)-w or count<2:
+            raise ValueError("invalid count offset")
+        positions=set(range(off,off+w))
+        if positions & used or positions & count_bytes.keys():
+            raise ValueError("overlapping count")
+        raw=prefix[off:off+w]
+        if _values(raw,kind,order)!=(count,):
+            raise ValueError("source count mismatch")
+        counts.append(count)
+        count_bytes.update((off+i,b) for i,b in enumerate(raw))
+    if sorted(counts)!=sorted(len(a[-1]) for a in axes):
+        raise ValueError("count dimensions mismatch")
+    def spans(cells):
+        out=[]
+        for i,b in sorted(cells.items()):
+            if out and i==out[-1][0]+len(out[-1][1]):
+                out[-1][1].append(b)
+            else:
+                out.append((i,bytearray([b])))
+        return [(i,bytes(b)) for i,b in out]
+    off,anchor=max(spans(count_bytes),key=lambda x:(len(x[1]),len(set(x[1]))))
+    if len(anchor)<2 or len(set(count_bytes.values()))<2:
+        raise ValueError("weak count anchor")
+    fixed=spans({i:b for i,b in enumerate(prefix) if i not in used})
+    return off,anchor,fixed
+
+
+def discover_similar_records(source_segments,target_segments,definitions,**kwargs):
+    """v0.33 exact-inline-axis reference retrieval (unchanged default)."""
+    return _discover_records(source_segments,target_segments,definitions,**kwargs)
+
+
+def discover_adaptive_records(source_segments,target_segments,definitions,**kwargs):
+    """v0.34 reviewed count-anchored retrieval with bounded axis drift."""
+    return _discover_records(source_segments,target_segments,definitions,
+                             allow_axis_drift=True,**kwargs)

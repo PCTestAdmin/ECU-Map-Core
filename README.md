@@ -2,7 +2,7 @@
 
 **Headless ECU calibration recognition SDK for third-party applications.**
 
-![Development version](https://img.shields.io/badge/development-v0.33.0-blue)
+![Development version](https://img.shields.io/badge/development-v0.34.0-blue)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
 ![Execution](https://img.shields.io/badge/execution-local%20%26%20offline-green)
 ![Access](https://img.shields.io/badge/firmware-read--only-green)
@@ -14,7 +14,7 @@ independent binary analysis and locally trained machine learning.
 The project is a reusable SDK, not a calibration editor, GUI, chatbot or
 flashing tool. It is developed separately from ECU Studio AI.
 
-> **Development status:** `develop` is the permanent active development branch. v0.33.0 is experimental, not a production release or certified real-ECU accuracy result. The SDK and ECU Studio integration workflows passed for the [v0.32 development commit](https://github.com/PCTestAdmin/ECU-Map-Core/commit/a5037efd31734b0a9b18f18da9e7cb5371ca996b). The v0.33 tolerance-based reference experiment requires fresh CI. Use `develop` for the latest development version.
+> **Development status:** `develop` is the permanent active development branch. v0.34.0 is experimental, not a production release or certified real-ECU accuracy result. The SDK and ECU Studio integration workflows passed for the [v0.32 development commit](https://github.com/PCTestAdmin/ECU-Map-Core/commit/a5037efd31734b0a9b18f18da9e7cb5371ca996b). The v0.34 adaptive reference experiment requires fresh CI. Use `develop` for the latest development version.
 
 ## What it does
 
@@ -220,6 +220,10 @@ silently changing the established hybrid list. See
 ## Tolerant reference retrieval
 
 The optional v0.33 `discover_similar_records()` path searches unchanged inline axis prefixes and compares altered typed payloads, with ambiguity and lineage gates. See [tolerant reference retrieval](docs/SIMILAR_RECORDS.md). It does not change blind recognition or certify names.
+
+## Adaptive axis recognition
+
+The optional v0.34 `discover_adaptive_records()` path searches reviewed count fields, then tests axis magnitude, spacing, direction and numeric payload similarity. It can recover relocated records with changed axis points and values; ambiguous matches remain separate. See [adaptive reference retrieval](docs/ADAPTIVE_RECORDS.md).
 
 ## Validation and development
 
