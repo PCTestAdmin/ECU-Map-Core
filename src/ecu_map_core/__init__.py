@@ -5,7 +5,7 @@ __all__ = ["Candidate", "ScanConfig", "ScanResult", "scan", "FeatureModel"]
 from .layouts import LayoutSpec, LayoutCandidate, LayoutScanResult, PROFILES, scan_layouts
 
 __all__ += ["LayoutSpec", "LayoutCandidate", "LayoutScanResult", "PROFILES", "scan_layouts"]
-__version__ = "0.29.0"
+__version__ = "0.30.0"
 
 from .sdk import analyze
 __all__ += ["analyze"]
@@ -123,3 +123,30 @@ def recognize_reference_library(*args, **kwargs):
     return run(*args, **kwargs)
 
 __all__ += ["ingest_reference_inventory", "align_linked_records", "recognize_reference_library"]
+
+
+def rank_reference_sources(*args, **kwargs):
+    from .family_intelligence import rank_reference_sources as run
+    return run(*args, **kwargs)
+
+
+def fit_family_profiles(*args, **kwargs):
+    from .family_profiles import fit_family_profiles as run
+    return run(*args, **kwargs)
+
+
+def scan_family_profiles(*args, **kwargs):
+    from .family_profiles import scan_family_profiles as run
+    return run(*args, **kwargs)
+
+
+def recognize_code_descriptors(*args, **kwargs):
+    from .code_descriptors import recognize_code_descriptors as run
+    return run(*args, **kwargs)
+
+
+def recognize_family_evidence(*args, **kwargs):
+    from .family_evidence import recognize_family_evidence as run
+    return run(*args, **kwargs)
+
+__all__ += ["rank_reference_sources", "fit_family_profiles", "scan_family_profiles", "recognize_code_descriptors", "recognize_family_evidence"]
