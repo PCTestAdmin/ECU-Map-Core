@@ -108,4 +108,40 @@ class KnowledgeTests(unittest.TestCase):
             self.assertNotEqual(bundle["snapshot_sha256"],excluded["snapshot_sha256"])
 
 
+    def test_database_holdout_and_duplicate_leakage(self):
+        with KnowledgeBase(self.path,create=True) as db:
+            for g in range(4):
+                for v in range(4):
+                    for c in (0,1):ingest(db,g,v,c)
+            # Unique reviewed logical surfaces across held-out classes.
+            for g in (4,5,6):
+                for v in range(4):ingest(db,g,v,(g+v)%2)
+            # Relocate an exact training image under a new digest/group.
+            target,segments,result,code,doc=reviewed(0,0,0)
+            base,raw=segments[0]
+            moved=[(base+900000,raw)]
+            def relocate(r):
+                return dict(r,address=r["address"]+900000,
+                            axes=[dict(a,address=a["address"]+900000) for a in r["axes"]])
+            digest=mapped_digest(moved)
+            relocated=dict(result,image_sha256=digest,candidates=[relocate(r) for r in result["candidates"]])
+            relocated_doc=dict(doc,image_sha256=digest,candidates=[relocate(r) for r in doc["candidates"]])
+            relocated_code=dict(code,image_sha256=digest,candidates=[
+                dict(relocate(r),scan_base_address=r["scan_base_address"]+900000) for r in code["candidates"]])
+            db.ingest_reviewed(moved,relocated,relocated_doc,group="duplicate_group",profile="synthetic-v1",
+                               reviewer="test",reference_id="synthetic",code=relocated_code)
+            groups=["group_4","group_5","group_6","duplicate_group"]
+            stats=db.evaluate_holdout(profile="synthetic-v1",test_groups=groups)
+            self.assertEqual(stats["test_count"],12)
+            self.assertEqual(stats["duplicate_or_feature_conflict_excluded"],1)
+            self.assertEqual(stats["metrics"]["blind_fusion"],dict(correct=12,wrong=0,unknown=0))
+            self.assertFalse(set(groups)&set(stats["training_groups"]))
+            self.assertEqual(stats["snapshot_sha256"],db.train_models(profile="synthetic-v1",exclude_groups=groups)["snapshot_sha256"])
+            self.assertEqual(stats,db.evaluate_holdout(profile="synthetic-v1",test_groups=list(reversed(groups))))
+            with self.assertRaises(ValueError):db.evaluate_holdout(profile="synthetic-v1",test_groups=["missing"])
+            with self.assertRaises(ValueError):db.evaluate_holdout(profile="synthetic-v1",test_groups=[])
+            print("KNOWLEDGE_DB_HOLDOUT",stats["test_count"],stats["metrics"],
+                  "excluded=",stats["duplicate_or_feature_conflict_excluded"],flush=True)
+
+
 if __name__=="__main__":unittest.main()

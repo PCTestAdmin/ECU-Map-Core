@@ -54,3 +54,17 @@ The synthetic persistence test imports 32 generated reviewed examples,
 reopens the database, verifies deterministic model generation and evaluates
 24 held-out synthetic cases. No real ECU firmware or reference labels are
 included. Independently reviewed real ECU lineages remain necessary.
+
+## Database-backed holdout evaluation
+
+`kb.evaluate_holdout(profile="hybrid-v1", test_groups=["holdout-lineage"])`
+reads a bounded single stored population, trains only on the other groups,
+and compares surface, context and blind fusion. It excludes logical surface
+and either-view numeric feature duplicates across the split, including rows
+not ultimately used by training, and excludes conflicting test features.
+Reports include the training snapshot, actual held-out groups, accepted
+correct/wrong names, unknowns, unseen names and exclusion counts. This checks
+caller-defined groups, not automatically inferred ECU ancestry. Do not select
+groups or repeatedly tune thresholds based on the same final test set.
+The synthetic database regression adds 12 held-out examples and an exact
+relocated training duplicate; the duplicate must not contribute to accuracy.

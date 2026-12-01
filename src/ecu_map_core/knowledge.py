@@ -11,6 +11,9 @@ import numpy as np
 from .context_namer import build_naming_context,_key,_axis_key,_vector,fit_context_namer
 from .function_namer import function_features,fit_function_namer
 from .semantic import fingerprint
+from .context_namer import _arrays as context_arrays,_predict as predict_context,_margin
+from .function_namer import _model_arrays as surface_arrays,_predict as predict_surface
+from .function_fusion import _blind
 
 _APPLICATION_ID=0x4543554B
 _SCHEMA_VERSION=1
@@ -217,7 +220,7 @@ class KnowledgeBase:
                     status="same_lineage_exact_hypothesis" if accepted else "conflicting_names" if len(names)>1 else "unattested_lineage" if names else "unknown",
                     group_count=len({g for _,g in rows}),fingerprint=key,verified_function=False)
 
-    def _training_rows(self,profile,*,exclude_groups=(),only_groups=None,max_rows=10000,max_cells=_MAX_CELLS):
+    def _read_rows(self,profile,*,exclude_groups=(),only_groups=None,max_rows=10000,max_cells=_MAX_CELLS):
         _text(profile,"profile")
         if type(max_rows) is not int or not 1<=max_rows<=_MAX_ROWS or type(max_cells) is not int or not 1<=max_cells<=100000000:
             raise ValueError("invalid training budget")
@@ -235,6 +238,10 @@ class KnowledgeBase:
             row=dict(id=id,image_sha256=digest,group=group,name=name,example=example,context=context,
                      reviewed=True,fingerprint=key)
             _vector(row);rows.append(row)
+        return rows
+
+    @staticmethod
+    def _deduplicate(rows):
         # Exact conflicting surfaces are excluded even when their contexts
         # differ. Identical surfaces count only once, conservatively.
         by=defaultdict(list)
@@ -244,10 +251,17 @@ class KnowledgeBase:
                            conflicting_surfaces=sum(len({r["name"] for r in v})>1 for v in by.values()),
                            duplicate_rows=sum(len(v)-1 for v in by.values() if len({r["name"] for r in v})==1))
 
+    def _training_rows(self,profile,**kwargs):
+        return self._deduplicate(self._read_rows(profile,**kwargs))
+
     def train_models(self,*,profile,exclude_groups=(),min_groups=2,min_examples=4,
                      max_rows=10000,max_cells=_MAX_CELLS):
         """Train matching-vocabulary surface/context models from stored rows."""
         rows,audit=self._training_rows(profile,exclude_groups=exclude_groups,max_rows=max_rows,max_cells=max_cells)
+        return self._fit_bundle(profile,rows,audit,min_groups,min_examples)
+
+    @staticmethod
+    def _fit_bundle(profile,rows,audit,min_groups,min_examples):
         # Each classifier also applies its own feature-vector deduplication.
         # Intersect supported vocabularies and refit rather than invent names.
         while True:
@@ -263,3 +277,60 @@ class KnowledgeBase:
         return dict(schema_version=1,backend="knowledge_model_bundle",profile=profile,
                     snapshot_sha256=snapshot,training_rows=len(rows),training_groups=sorted({r["group"] for r in rows}),
                     audit=audit,surface_model=surface,context_model=context,verified_function=False)
+
+
+    def evaluate_holdout(self,*,profile,test_groups,min_groups=2,min_examples=4,min_margin=.15,
+                         max_rows=10000,max_cells=_MAX_CELLS):
+        """Train on one consistent stored population, then score held-out groups.
+
+        No target reference labels are used in training or in the decision.
+        Exclude cross-split exact logical surfaces and either view's duplicate
+        feature vectors against ALL original training rows, even those later
+        dropped due to conflicts or class support.
+        """
+        _margin(min_margin)
+        if isinstance(test_groups,str):
+            raise ValueError("holdout groups must be a collection")
+        groups=set(test_groups)
+        if not groups:raise ValueError("holdout groups required")
+        for group in groups:_text(group,"lineage")
+        all_rows=self._read_rows(profile,max_rows=max_rows,max_cells=max_cells)
+        train=[r for r in all_rows if r["group"] not in groups]
+        test=[r for r in all_rows if r["group"] in groups]
+        if {r["group"] for r in test}!=groups or not train:
+            raise ValueError("holdout groups absent or no training groups")
+        train_rows,train_audit=self._deduplicate(train)
+        bundle=self._fit_bundle(profile,train_rows,train_audit,min_groups,min_examples)
+        sa=surface_arrays(bundle["surface_model"]);ca=context_arrays(bundle["context_model"])
+        keys={r["fingerprint"] for r in train}
+        def feature_key(x):return np.round(x,10).tobytes()
+        surface_keys=set();context_keys=set()
+        for r in train:
+            v=_vector(r);surface_keys.add(feature_key(v[:56]));context_keys.add(feature_key(v))
+        test_rows,test_audit=self._deduplicate(test)
+        totals={m:Counter(correct=0,wrong=0,unknown=0) for m in ("surface","context","blind_fusion")}
+        excluded=unseen=0;scored=0
+        test_surface=set();test_context=set()
+        # A conflicting feature vector in the test population is not
+        # silently resolved by selecting whichever reviewed label came first.
+        by_surface=defaultdict(set);by_context=defaultdict(set)
+        vectors=[]
+        for r in test_rows:
+            v=_vector(r);s=feature_key(v[:56]);c=feature_key(v)
+            by_surface[s].add(r["name"]);by_context[c].add(r["name"])
+            vectors.append((r,v,s,c))
+        for r,v,s,c in vectors:
+            if (r["fingerprint"] in keys or s in surface_keys or c in context_keys or
+                s in test_surface or c in test_context or len(by_surface[s])>1 or len(by_context[c])>1):
+                excluded+=1;continue
+            test_surface.add(s);test_context.add(c)
+            scored+=1;unseen+=int(r["name"] not in sa[0])
+            p=predict_surface(v[:56],sa,min_margin);q=predict_context(v,ca,min_margin)
+            blind,_=_blind(p,q)
+            for method,name in (("surface",p["name_hypothesis"]),("context",q["name_hypothesis"]),("blind_fusion",blind)):
+                totals[method]["unknown" if name is None else "correct" if name==r["name"] else "wrong"]+=1
+        return dict(schema_version=1,backend="knowledge_group_holdout",profile=profile,
+                    snapshot_sha256=bundle["snapshot_sha256"],training_groups=bundle["training_groups"],
+                    test_groups=sorted(groups),training_audit=train_audit,test_audit=test_audit,
+                    test_count=scored,duplicate_or_feature_conflict_excluded=excluded,unseen_name_count=unseen,
+                    metrics={m:dict(v) for m,v in totals.items()},verified_function=False)
