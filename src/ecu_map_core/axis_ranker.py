@@ -12,10 +12,18 @@ def fit_axis_ranker(x,y,*,initial_nonmatches=100000,stratum_limit=80000):
     Train the final 180-tree model with inverse sampling weights per stratum.
     The portable output contains private learned parameters; never commit it.
     """
+    return _fit_view(x,y,feature_count=FEATURE_COUNT,schema=5,
+                     initial_nonmatches=initial_nonmatches,stratum_limit=stratum_limit)
+
+
+def _fit_view(x,y,*,feature_count,schema,initial_nonmatches=100000,stratum_limit=80000):
+    """Train one of the three bounded hybrid views with identical sampling."""
+    if (schema,feature_count) not in ((5,60),(6,76),(7,88)):
+        raise ValueError('unsupported view')
     from sklearn.ensemble import HistGradientBoostingClassifier
     if any(type(v) is not int or not 10<=v<=200000 for v in (initial_nonmatches,stratum_limit)):
         raise ValueError('invalid sampling limits')
-    x,y=unique_training_rows(x,y,feature_count=FEATURE_COUNT)
+    x,y=unique_training_rows(x,y,feature_count=feature_count)
     pos=np.flatnonzero(y);neg=np.flatnonzero(~y)
     if min(len(pos),len(neg))<10:raise ValueError('insufficient distinct examples')
     rng=np.random.default_rng(0)
@@ -33,7 +41,7 @@ def fit_axis_ranker(x,y,*,initial_nonmatches=100000,stratum_limit=80000):
     for stage in final._predictors:
         if len(stage)!=1 or any(stage[0].nodes['is_categorical']):raise ValueError('unsupported tree structure')
         trees.append([[int(n['feature_idx']),float(n['num_threshold']),int(n['left']),int(n['right']),float(n['value']),bool(n['is_leaf'])] for n in stage[0].nodes])
-    portable={'schema_version':5,'feature_count':FEATURE_COUNT,'base':float(final._baseline_prediction[0,0]),'trees':trees}
+    portable={'schema_version':schema,'feature_count':feature_count,'base':float(final._baseline_prediction[0,0]),'trees':trees}
     check=x[::max(1,len(x)//3000)]
     if not np.allclose(score_features(check,portable),final.predict_proba(check)[:,1],atol=1e-10,rtol=0):raise ValueError('portable model parity check failed')
     return portable
