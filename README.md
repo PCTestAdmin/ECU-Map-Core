@@ -2,7 +2,7 @@
 
 **Headless ECU calibration recognition SDK for third-party applications.**
 
-![Development version](https://img.shields.io/badge/development-v0.37.0-blue)
+![Development version](https://img.shields.io/badge/development-v0.38.0-blue)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
 ![Execution](https://img.shields.io/badge/execution-local%20%26%20offline-green)
 ![Access](https://img.shields.io/badge/firmware-read--only-green)
@@ -14,7 +14,7 @@ independent binary analysis and locally trained machine learning.
 The project is a reusable SDK, not a calibration editor, GUI, chatbot or
 flashing tool. It is developed separately from ECU Studio AI.
 
-> **Development status:** `develop` is the permanent active development branch. v0.37.0 is experimental, not a production release or certified real-ECU accuracy result. The SDK and ECU Studio integration workflows passed for the [v0.32 development commit](https://github.com/PCTestAdmin/ECU-Map-Core/commit/a5037efd31734b0a9b18f18da9e7cb5371ca996b). The v0.37 naming fusion experiment requires fresh CI. Use `develop` for the latest development version.
+> **Development status:** `develop` is the permanent active development branch. v0.38.0 is experimental, not a production release or certified real-ECU accuracy result. The SDK and ECU Studio integration workflows passed for the [v0.32 development commit](https://github.com/PCTestAdmin/ECU-Map-Core/commit/a5037efd31734b0a9b18f18da9e7cb5371ca996b). The v0.38 local knowledge-store experiment requires fresh CI. Use `develop` for the latest development version.
 
 ## What it does
 
@@ -236,6 +236,10 @@ The optional v0.36 graph-context model adds shared typed axes, local table neigh
 ## Fused function naming
 
 The optional v0.37 decision layer combines surface, graph context and reviewed reference retrieval while preserving blind and reference-assisted hypotheses separately. Conflicts abstain; reference-only records do not change discovery. See [fused function naming](docs/FUNCTION_FUSION.md).
+
+## Local calibration knowledge
+
+The optional v0.38 SQLite store keeps reviewed decoded tables and provenance locally, deduplicates surfaces and builds matched-vocabulary naming models without re-reading original references. See [local knowledge base](docs/KNOWLEDGE_BASE.md). No database, private model or firmware is shipped.
 
 ## Validation and development
 

@@ -5,7 +5,7 @@ __all__ = ["Candidate", "ScanConfig", "ScanResult", "scan", "FeatureModel"]
 from .layouts import LayoutSpec, LayoutCandidate, LayoutScanResult, PROFILES, scan_layouts
 
 __all__ += ["LayoutSpec", "LayoutCandidate", "LayoutScanResult", "PROFILES", "scan_layouts"]
-__version__ = "0.37.0"
+__version__ = "0.38.0"
 
 from .sdk import analyze
 __all__ += ["analyze"]
@@ -273,3 +273,11 @@ def evaluate_fused_inventory(*args, **kwargs):
     return run(*args, **kwargs)
 
 __all__ += ["evaluate_fused_inventory"]
+
+
+def KnowledgeBase(*args, **kwargs):
+    """Open the optional local calibration knowledge store (NumPy required)."""
+    from .knowledge import KnowledgeBase as open_store
+    return open_store(*args, **kwargs)
+
+__all__ += ["KnowledgeBase"]

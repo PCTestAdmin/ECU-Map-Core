@@ -57,3 +57,12 @@ dist/
 *code_evidence*.json
 *xrefs*.json
 *reference_export*.json
+
+# Private SQLite calibration knowledge and journals
+*.sqlite
+*.sqlite3
+*.db
+*.sqlite-*
+*.sqlite3-*
+*.db-*
+*knowledge*bundle*.json
