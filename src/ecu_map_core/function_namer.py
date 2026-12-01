@@ -190,17 +190,17 @@ def _native_layout(row,read):
     return options[0]
 
 
-def name_mapped_candidates(segments,result,model,*,min_margin=0.15,max_candidates=10000,max_cells=10000000):
+def _decode_mapped_candidates(segments,result,*,max_candidates=10000,max_cells=10000000):
     """Annotate mapped candidates with explicitly decoded axis/layout metadata.
 
     No source reference image is required at inference. Missing or ambiguous
     axes/storage order remain unscored. Existing names and discovery decisions
     are never changed. No physical scaling or unknown axis types are guessed.
     """
-    src=_segments(segments);digest=mapped_digest(src);arrays=_model_arrays(model)
+    src=_segments(segments);digest=mapped_digest(src)
     if result.get("address_kind")!="mapped_addresses" or result.get("image_sha256")!=digest:
         raise ValueError("candidate image mismatch")
-    if type(max_candidates) is not int or not 1<=max_candidates<=100000 or type(max_cells) is not int or not 1<=max_cells<=100000000 or type(min_margin) not in (int,float) or not math.isfinite(min_margin) or not 0<min_margin<=10:
+    if type(max_candidates) is not int or not 1<=max_candidates<=100000 or type(max_cells) is not int or not 1<=max_cells<=100000000:
         raise ValueError("invalid naming limits")
     rows=result.get("candidates")
     if not isinstance(rows,list) or len(rows)>max_candidates:raise ValueError("candidate naming budget")
@@ -243,9 +243,22 @@ def name_mapped_candidates(segments,result,model,*,min_margin=0.15,max_candidate
                     raise ValueError("overlapping axis/payload storage")
                 occupied.append((lo,hi));axis_values.append(decoded)
             example=dict(axes=axis_values,values=values,datatype=_TYPES[kind],storage_order=storage)
-            prediction=_predict(function_features(example),arrays,min_margin)
+            function_features(example)
+            decoded=dict(example=example,axes=axes)
         except (KeyError,TypeError,ValueError,OverflowError):
-            prediction=dict(name_hypothesis=None,status="unscored_layout",verified_function=False)
-        out.append(dict(key,existing_name=row.get("name"),**prediction))
-    return dict(schema_version=1,backend="learned_function_names",address_kind="mapped_addresses",
-                image_sha256=digest,annotations=out,verified_function=False)
+            decoded=dict(example=None,axes=[])
+        out.append(dict(key,existing_name=row.get("name"),**decoded))
+    return digest,out
+
+
+def name_mapped_candidates(segments,result,model,*,min_margin=0.15,max_candidates=10000,max_cells=10000000):
+    """Annotate mapped candidates without changing detection or existing names."""
+    if type(min_margin) not in (int,float) or not math.isfinite(min_margin) or not 0<min_margin<=10:
+        raise ValueError("invalid name margin")
+    arrays=_model_arrays(model)
+    digest,rows=_decode_mapped_candidates(segments,result,max_candidates=max_candidates,max_cells=max_cells)
+    out=[]
+    for r in rows:
+        prediction=_predict(function_features(r["example"]),arrays,min_margin) if r["example"] is not None else dict(name_hypothesis=None,status="unscored_layout",verified_function=False)
+        out.append(dict({k:v for k,v in r.items() if k not in ("example","axes")},**prediction))
+    return dict(schema_version=1,backend="learned_function_names",address_kind="mapped_addresses",image_sha256=digest,annotations=out,verified_function=False)

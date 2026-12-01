@@ -2,7 +2,7 @@
 
 **Headless ECU calibration recognition SDK for third-party applications.**
 
-![Development version](https://img.shields.io/badge/development-v0.35.0-blue)
+![Development version](https://img.shields.io/badge/development-v0.36.0-blue)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
 ![Execution](https://img.shields.io/badge/execution-local%20%26%20offline-green)
 ![Access](https://img.shields.io/badge/firmware-read--only-green)
@@ -14,7 +14,7 @@ independent binary analysis and locally trained machine learning.
 The project is a reusable SDK, not a calibration editor, GUI, chatbot or
 flashing tool. It is developed separately from ECU Studio AI.
 
-> **Development status:** `develop` is the permanent active development branch. v0.35.0 is experimental, not a production release or certified real-ECU accuracy result. The SDK and ECU Studio integration workflows passed for the [v0.32 development commit](https://github.com/PCTestAdmin/ECU-Map-Core/commit/a5037efd31734b0a9b18f18da9e7cb5371ca996b). The v0.35 naming and correctness changes require fresh CI. Use `develop` for the latest development version.
+> **Development status:** `develop` is the permanent active development branch. v0.36.0 is experimental, not a production release or certified real-ECU accuracy result. The SDK and ECU Studio integration workflows passed for the [v0.32 development commit](https://github.com/PCTestAdmin/ECU-Map-Core/commit/a5037efd31734b0a9b18f18da9e7cb5371ca996b). The v0.36 contextual naming experiment requires fresh CI. Use `develop` for the latest development version.
 
 ## What it does
 
@@ -228,6 +228,10 @@ The optional v0.34 `discover_adaptive_records()` path searches reviewed count fi
 ## Intelligent naming
 
 The optional v0.35 locally trained topology model predicts reviewed function-name hypotheses from decoded axes, table values and storage order, without a matching source image. See [function naming](docs/FUNCTION_NAMING.md). Unknown or ambiguous layouts abstain; existing names and discovery remain unchanged.
+
+## Contextual naming
+
+The optional v0.36 graph-context model adds shared typed axes, local table neighborhoods and code-routine evidence to decoded surface features. See [contextual naming](docs/CONTEXT_NAMING.md). It returns separate hypotheses and never changes blind detection.
 
 ## Validation and development
 

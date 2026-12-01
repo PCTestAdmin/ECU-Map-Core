@@ -33,8 +33,7 @@ adapter uses consistent native Studio observations with exact typed keys,
 explicit axis types and matching stored axis values to corroborate byte order.
 Unknown, conflicting, strided or overlapping layouts are not named. Existing discovery results and names are
 not overwritten. It does not infer a missing axis or prove physical units,
-function identity or calibration correctness. Code-context features and
-genuinely unseen function labels remain future work.
+function identity or calibration correctness. The optional v0.36 [contextual naming](CONTEXT_NAMING.md) layer adds graph and code-context features. Genuinely unseen function labels remain future work.
 
 The generated comparison deliberately holds row multiset and flattened
 statistics constant while varying the spatial arrangement. Four artificial

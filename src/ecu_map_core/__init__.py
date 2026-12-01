@@ -5,7 +5,7 @@ __all__ = ["Candidate", "ScanConfig", "ScanResult", "scan", "FeatureModel"]
 from .layouts import LayoutSpec, LayoutCandidate, LayoutScanResult, PROFILES, scan_layouts
 
 __all__ += ["LayoutSpec", "LayoutCandidate", "LayoutScanResult", "PROFILES", "scan_layouts"]
-__version__ = "0.35.0"
+__version__ = "0.36.0"
 
 from .sdk import analyze
 __all__ += ["analyze"]
@@ -210,3 +210,38 @@ def name_mapped_candidates(*args, **kwargs):
     return run(*args, **kwargs)
 
 __all__ += ["fit_function_namer", "predict_function_name", "evaluate_function_namer", "name_mapped_candidates"]
+
+
+def build_naming_context(*args, **kwargs):
+    from .context_namer import build_naming_context as run
+    return run(*args, **kwargs)
+
+__all__ += ["build_naming_context"]
+
+
+def fit_context_namer(*args, **kwargs):
+    from .context_namer import fit_context_namer as run
+    return run(*args, **kwargs)
+
+__all__ += ["fit_context_namer"]
+
+
+def predict_context_name(*args, **kwargs):
+    from .context_namer import predict_context_name as run
+    return run(*args, **kwargs)
+
+__all__ += ["predict_context_name"]
+
+
+def name_context_candidates(*args, **kwargs):
+    from .context_namer import name_context_candidates as run
+    return run(*args, **kwargs)
+
+__all__ += ["name_context_candidates"]
+
+
+def evaluate_context_namer(*args, **kwargs):
+    from .context_namer import evaluate_context_namer as run
+    return run(*args, **kwargs)
+
+__all__ += ["evaluate_context_namer"]
