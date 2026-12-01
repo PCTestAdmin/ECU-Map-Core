@@ -5,7 +5,7 @@ __all__ = ["Candidate", "ScanConfig", "ScanResult", "scan", "FeatureModel"]
 from .layouts import LayoutSpec, LayoutCandidate, LayoutScanResult, PROFILES, scan_layouts
 
 __all__ += ["LayoutSpec", "LayoutCandidate", "LayoutScanResult", "PROFILES", "scan_layouts"]
-__version__ = "0.34.0"
+__version__ = "0.35.0"
 
 from .sdk import analyze
 __all__ += ["analyze"]
@@ -188,3 +188,25 @@ def discover_adaptive_records(*args, **kwargs):
     return run(*args, **kwargs)
 
 __all__ += ["discover_adaptive_records"]
+
+
+def fit_function_namer(*args, **kwargs):
+    from .function_namer import fit_function_namer as run
+    return run(*args, **kwargs)
+
+
+def predict_function_name(*args, **kwargs):
+    from .function_namer import predict_function_name as run
+    return run(*args, **kwargs)
+
+
+def evaluate_function_namer(*args, **kwargs):
+    from .function_namer import evaluate_function_namer as run
+    return run(*args, **kwargs)
+
+
+def name_mapped_candidates(*args, **kwargs):
+    from .function_namer import name_mapped_candidates as run
+    return run(*args, **kwargs)
+
+__all__ += ["fit_function_namer", "predict_function_name", "evaluate_function_namer", "name_mapped_candidates"]

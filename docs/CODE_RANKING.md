@@ -57,6 +57,10 @@ Absolute addresses and routine identifiers are used only for local grouping.
 They are not numerical model inputs. No A2L names, target references,
 physical units or old rank scores enter the features.
 
+## Schema migration (v0.35)
+
+Code models now require schema 2: routine reuse is scan-segment-qualified and unknown/pointer routines contribute zero reuse. Retrain schema-1 weights locally; they are rejected explicitly. Valid out-of-domain geometries remain in `unscored`, raw unresolved rows and segment reports are retained, and an empty population is valid.
+
 ## Local model
 
 `fit_code_ranker()` trains a bounded Extra Trees classifier and exports only

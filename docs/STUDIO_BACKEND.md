@@ -19,8 +19,7 @@ The last command requires Git and network access at setup time. Alternatively
 install from a trusted local checkout of that commit with --no-deps.
 This deliberately installs only the headless dependencies; the upstream
 package metadata lists PySide6 for its GUI, which is not started or needed
-by the tested recognition path. The SDK checks the installed package
-version, not the exact commit; the CI checkout and above command pin it.
+by the tested recognition path. The SDK checks the installed package version and reports PEP 610 recorded VCS origin when available. The comparison target is not a verified installed commit. `require_recorded_pin=True` rejects absent or mismatched VCS metadata; local checkout installs may have unknown origin. Metadata alone is not cryptographic build attestation. The read-only postcondition checks actual materialized bytes and dirty-byte count.
 No runtime download, fallback or automatic update.
 
 ## Recognition
