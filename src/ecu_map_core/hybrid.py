@@ -40,8 +40,8 @@ def hybrid_population(data,inline_keys,studio_keys):
 
 
 def recognize_hybrid(segments,model=None,*,threshold=.5,preserve_address_gaps=False,
-                     scan_options=None):
-    """Run Studio + broad independent scan, with optional local schema-3 filter.
+                     scan_options=None,include_view_scores=False):
+    """Run Studio + broad independent scan, with optional local schema-3, schema-5 or ensemble filter.
 
     Segments are explicit (base_address, immutable bytes). Both recognizers
     run without definitions. An optional diagnostic Studio-only dense image
@@ -54,8 +54,10 @@ def recognize_hybrid(segments,model=None,*,threshold=.5,preserve_address_gaps=Fa
     from .studio_backend import recognize
     if not math.isfinite(threshold) or not 0<=threshold<=1:
         raise ValueError("invalid rank threshold")
-    if model is not None and model.get("schema_version") not in (3,5):
-        raise ValueError("schema-3 or schema-5 hybrid model required")
+    if type(include_view_scores) is not bool:raise ValueError('invalid view-score flag')
+    if model is not None and model.get("schema_version") not in (3,5,8):
+        raise ValueError("schema-3, schema-5 or schema-8 hybrid model required")
+    if include_view_scores and (model is None or model.get('schema_version')!=8):raise ValueError('view scores require ensemble model')
     original=_segments(segments)
     bases=[b for b,_ in original]
     studio_segments=original;filled=0
@@ -94,18 +96,27 @@ def recognize_hybrid(segments,model=None,*,threshold=.5,preserve_address_gaps=Fa
         if diag["truncated"] and model is not None:
             raise ValueError("hybrid ranker requires complete inline population")
         keys,x,unsupported=hybrid_population(raw,inline,studio)
-        if model is not None and model.get('schema_version')==5:
-            from .axis_context import axis_context_features
-            x=np.column_stack((x,axis_context_features(raw,keys)))
-        scores=score_features(x,model) if model is not None else [None]*len(keys)
+        views=spread=None
+        if model is not None and model.get('schema_version')==8:
+            from .hybrid_ensemble import ensemble_features,score_hybrid_ensemble
+            x=ensemble_features(raw,keys,x)
+            scores,views,spread=score_hybrid_ensemble(x,model)
+        else:
+            if model is not None and model.get('schema_version')==5:
+                from .axis_context import axis_context_features
+                x=np.column_stack((x,axis_context_features(raw,keys)))
+            scores=score_features(x,model) if model is not None else [None]*len(keys)
         def row(k,score):
             at,ny,nx,kind,bo=k
             return {"address":base+at,"shape":[ny,nx],"datatype":kind,"byte_order":bo,
                     "sources":(["inline"] if k in inline else [])+(["studio"] if k in studio else []),
                     "rank_score":None if score is None else float(score),"studio_observations":studio.get(k,[]),
                     "verified_function":False}
-        for k,s in zip(keys,scores):
-            (accepted if s is None or s>=threshold else rejected).append(row(k,s))
+        for i,(k,s) in enumerate(zip(keys,scores)):
+            item=row(k,s)
+            if include_view_scores:
+                item.update(view_scores=views[i].tolist(),rank_disagreement=float(spread[i]))
+            (accepted if s is None or s>=threshold else rejected).append(item)
         unscored.extend(row(k,None) for k in unsupported)
         reports.append({"base_address":base,"inline_candidates":len(inline),"studio_packed_candidates":len(studio),
                         "union_candidates":len(keys)+len(unsupported),"scan":diag})
@@ -114,6 +125,7 @@ def recognize_hybrid(segments,model=None,*,threshold=.5,preserve_address_gaps=Fa
             "filled_gap_bytes":filled,"bundled_definitions_enabled":False,
             "candidates":accepted,"rejected":rejected,"unscored":unscored,"excluded_studio_observations":audit,
             "threshold":threshold if model is not None else None,"ranker_used":model is not None,
+            "ranking_schema":model.get("schema_version") if model is not None else None,
             "studio_reports":studio_reports,"segment_reports":reports,
             "raw_union_count":len(accepted)+len(rejected)+len(unscored),
             "inline_truncated":any(r["scan"]["truncated"] for r in reports),
