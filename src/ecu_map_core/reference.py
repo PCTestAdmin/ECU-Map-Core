@@ -108,8 +108,18 @@ def blocks(ts):
         raise ValueError('unclosed A2L block')
 
 
-def option(t, key):
-    return t[t.index(key) + 1] if key in t else None
+def option(t, key, *, block="A2L block"):
+    if key not in t:
+        return None
+    i=t.index(key)+1
+    if i>=len(t) or t[i] in ("/begin","/end"):
+        raise ValueError(f"{block}: missing value for {key}")
+    return t[i]
+
+
+def _required(t, count, block):
+    if len(t)<count or any(v in ("/begin","/end") for v in t[:count]):
+        raise ValueError(f"{block}: truncated fixed parameters")
 
 
 def nested(t, kind):
@@ -139,6 +149,8 @@ def load_a2l(text):
     refs, axes, layouts = [], {}, {}
     common, par = [], []
     for kind, t in blocks(tokens(text)):
+        _required(t, {"MOD_COMMON":1,"MOD_PAR":1,"RECORD_LAYOUT":1,
+                      "AXIS_PTS":10,"CHARACTERISTIC":9}[kind], kind)
         if kind == 'MOD_COMMON':
             common.append(t)
         elif kind == 'MOD_PAR':
@@ -151,25 +163,30 @@ def load_a2l(text):
             if t[0] in axes:
                 raise ValueError('duplicate axis')
             # Reject axis-specific addressing/byte order overrides.
-            if any(k in t for k in ('BYTE_ORDER','ECU_ADDRESS_EXTENSION')) or option(t, 'DEPOSIT') not in (None, 'ABSOLUTE'):
+            if any(k in t for k in ('BYTE_ORDER','ECU_ADDRESS_EXTENSION')) or option(t, 'DEPOSIT', block='AXIS_PTS') not in (None, 'ABSOLUTE'):
                 continue
             axes[t[0]] = (int(t[2], 0), t[4], int(t[7]))
         elif kind == 'CHARACTERISTIC' and t[2] in ('CURVE', 'MAP'):
-            if any(k in t for k in ('BYTE_ORDER','ECU_ADDRESS_EXTENSION')) or option(t, 'DEPOSIT') not in (None, 'ABSOLUTE'):
+            if any(k in t for k in ('BYTE_ORDER','ECU_ADDRESS_EXTENSION')) or option(t, 'DEPOSIT', block='CHARACTERISTIC') not in (None, 'ABSOLUTE'):
                 continue
-            a = tuple((s[0], int(s[3]), option(s, 'AXIS_PTS_REF')) for s in nested(t, 'AXIS_DESCR'))
+            descriptors=list(nested(t,'AXIS_DESCR'))
+            for s in descriptors:_required(s,6,'AXIS_DESCR')
+            a = tuple((s[0], int(s[3]), option(s, 'AXIS_PTS_REF', block='AXIS_DESCR')) for s in descriptors)
             size = None
             if 'DP_BLOB' in t:
                 i = t.index('DP_BLOB')
+                _required(t[i+1:i+4],3,'CHARACTERISTIC DP_BLOB')
                 if int(t[i+2], 0) == int(t[3], 0):
                     size = int(t[i+3], 0)
             refs.append(Reference(int(t[3], 0), t[2], t[4], a, t[6], t[0], size))
     if len(common) != 1 or len(par) != 1:
         raise ValueError('single A2L module required')
-    order = option(common[0], 'BYTE_ORDER')
-    epk, epk_addr = option(par[0], 'EPK'), option(par[0], 'ADDR_EPK')
+    order = option(common[0], 'BYTE_ORDER', block='MOD_COMMON')
+    epk, epk_addr = option(par[0], 'EPK', block='MOD_PAR'), option(par[0], 'ADDR_EPK', block='MOD_PAR')
     if order not in ('MSB_LAST', 'MSB_FIRST') or not epk or not epk_addr:
         raise ValueError('explicit byte order and EPK required')
+    if len(epk)<3 or not (epk.startswith('"') and epk.endswith('"')):
+        raise ValueError('MOD_PAR: invalid EPK string')
     return refs, axes, layouts, order, epk[1:-1], int(epk_addr, 0)
 
 

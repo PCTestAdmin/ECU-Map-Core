@@ -46,14 +46,23 @@ def packed_reference(image, ref, axes, layouts, order):
             at,layout,maximum=axes[name];f=list(_fields(layouts[layout]))
             if count!=maximum:
                 raise ValueError('external declared length mismatch')
-            if len(f)==2 and f[0][0]=='NO_AXIS_PTS_X' and f[1][0]=='AXIS_PTS_X':
-                typ=f[0][2]
-                if typ=='FLOAT32_IEEE' or _decode(image,at,1,typ,order)[0]!=count:
-                    raise ValueError('external count mismatch')
-                at+=_width(typ);counted+=1;f=f[1:]
-            if len(f)!=1 or f[0][0]!='AXIS_PTS_X' or f[0][3:]!=['INDEX_INCR','DIRECT']:
+            origin=at;count_seen=False;vector=None
+            for key,_,typ,*params in f:
+                if key=='RESERVED':
+                    if typ not in _RESERVED:raise ValueError('unsupported reserved')
+                    at+=_RESERVED[typ]
+                elif key=='NO_AXIS_PTS_X' and not count_seen and vector is None:
+                    if typ=='FLOAT32_IEEE' or _decode(image,at,1,typ,order)[0]!=count:
+                        raise ValueError('external count mismatch')
+                    at+=_width(typ);counted+=1;count_seen=True
+                elif key=='AXIS_PTS_X' and vector is None and params==['INDEX_INCR','DIRECT']:
+                    vector=_axis(image,at,count,typ,order);at+=count*_width(typ)
+                else:
+                    raise ValueError('unsupported external axis layout')
+            if vector is None or f[-1][0]!='AXIS_PTS_X':
                 raise ValueError('unsupported external axis layout')
-            axis_rows[axis]=_axis(image,at,count,f[0][2],order)
+            image.read(origin,at-origin)
+            axis_rows[axis]=vector
     elif mode=={'STD_AXIS'}:
         fields=list(_fields(layouts[ref.layout]))
     else:

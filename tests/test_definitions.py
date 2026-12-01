@@ -43,6 +43,17 @@ class DefinitionTests(unittest.TestCase):
         self.assertEqual(decode_definition(raw,doc,r)["physical"],[[3,5,7],[9,11,13]])
         self.assertFalse(import_xdf(raw,text.replace('mmedtypeflags="7"','mmedtypeflags="32"'))["candidates"])
 
+    def test_malformed_xml_contract(self):
+        from xml.etree.ElementTree import ParseError
+        for parse,text in ((import_xdf,'<XDFFORMAT><XDFTABLE>'),
+                           (import_xdf,'not xml at all'),
+                           (import_romraider,'<roms>\n<rom>'),
+                           (import_romraider,'<roms><rom></roms>')):
+            with self.subTest(text=text):
+                with self.assertRaisesRegex(ValueError,r'line \d+, column \d+') as ctx:
+                    parse(bytes(16),text)
+                self.assertIsInstance(ctx.exception.__cause__,ParseError)
+
     def test_xdf_unsafe_xml(self):
         from defusedxml.common import DefusedXmlException
         with self.assertRaises(DefusedXmlException):

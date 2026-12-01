@@ -44,3 +44,13 @@ from semantic classification. Do not train on unverified functional labels.
 The same ingestion API accepts S1/S2/S3 data records and validates checksums,
 record counts, termination and address overlaps. No automatic relocation or
 EPK bypass is performed. Keep original and derived data outside Git.
+
+### Import diagnostics
+Malformed A2L fixed-parameter blocks and missing option values raise ValueError
+with block context. Malformed XDF and RomRaider XML raises ValueError with
+parser position; defusedxml security exceptions remain unchanged.
+The expanded inventory API supports explicitly declared reserved fields before
+external axis vectors (with or without a raw count). No implicit padding is
+inferred; all consumed bytes must be mapped. Payload size/count evidence and
+EPK requirements are unchanged. The older strict example extractor retains
+its original subset.
