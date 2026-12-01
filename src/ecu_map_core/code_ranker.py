@@ -142,20 +142,20 @@ def score_code_features(x,model):
     if x.ndim!=2 or x.shape[1]!=FEATURE_COUNT or len(x)>100000 or not np.isfinite(x).all():
         raise ValueError('invalid code feature matrix')
     out=np.zeros(len(x),np.float64)
-    for tree in trees:
+    arrays=[np.asarray(tree,dtype=np.float64) for tree in trees]
+    for a in arrays:
         for start in range(0,len(x),8192):
-            batch=x[start:start+8192];idx=np.zeros(len(batch),np.int32)
-            for _ in range(len(tree)):
-                active=np.fromiter((not tree[j][5] for j in idx),dtype=bool,count=len(idx))
-                if not active.any():break
-                ii=np.flatnonzero(active)
-                for q in ii:
-                    feature,threshold,left,right,_,_=tree[idx[q]]
-                    idx[q]=left if batch[q,feature]<=threshold else right
+            batch=x[start:start+8192];idx=np.zeros(len(batch),dtype=np.int64)
+            for _ in range(len(a)):
+                active=np.flatnonzero(a[idx,5]==0)
+                if not len(active):break
+                nodes=a[idx[active]]
+                idx[active]=np.where(batch[active,nodes[:,0].astype(int)]<=nodes[:,1],
+                                     nodes[:,2],nodes[:,3]).astype(np.int64)
             else:
                 raise ValueError('nonterminating code tree')
-            out[start:start+len(batch)]+=np.fromiter((tree[j][4] for j in idx),dtype=float,count=len(idx))
-    return out/len(trees)
+            out[start:start+len(batch)]+=a[idx,4]
+    return out/len(arrays)
 
 
 def fit_code_ranker(x,y,*,n_estimators=240):
