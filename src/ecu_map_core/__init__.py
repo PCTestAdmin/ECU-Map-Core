@@ -288,3 +288,15 @@ def prioritize_review(*args, **kwargs):
     return run(*args, **kwargs)
 
 __all__ += ["prioritize_review"]
+
+
+def fit_layout_catalog(*args, **kwargs):
+    from .layout_catalog import fit_layout_catalog as run
+    return run(*args, **kwargs)
+
+
+def scan_layout_catalog(*args, **kwargs):
+    from .layout_catalog import scan_layout_catalog as run
+    return run(*args, **kwargs)
+
+__all__ += ["fit_layout_catalog", "scan_layout_catalog"]

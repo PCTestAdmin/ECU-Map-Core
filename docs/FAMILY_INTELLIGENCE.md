@@ -95,3 +95,17 @@ No direct accuracy comparison to commercial competitors has been run.
 ECU Studio AI is unchanged; its GPL-3.0-only licensing obligations remain
 relevant. No private firmware, references, model parameters, sketches or
 measurements are published.
+
+## Reviewed geometry catalog
+
+`fit_layout_catalog(segments, reviewed_inventory, alignment=2)` learns counted
+inline geometries and axis directions from digest-bound reviewed source bytes.
+Unlike edge profiles it does not store axis endpoints or payload values. It
+retains count types, padding, axis types, directions, supported exact shapes
+and relative alignment residues. `scan_layout_catalog(target_segments, model)`
+searches each distinct count header once per segment, validates candidate
+axes and finite payloads, and returns separate reference-assisted layout
+hypotheses. Pass `use_alignment=False` if alignment is not independently
+established. Unknown geometries are outside the learned catalog; no names or
+storage order are assigned. Source-derived catalogs still belong in private
+storage. Work and output limits are explicit. Tests are generated only.
