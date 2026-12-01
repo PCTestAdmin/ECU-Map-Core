@@ -2,7 +2,7 @@
 
 **Headless ECU calibration recognition SDK for third-party applications.**
 
-![Development version](https://img.shields.io/badge/development-v0.31.0-blue)
+![Development version](https://img.shields.io/badge/development-v0.32.0-blue)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
 ![Execution](https://img.shields.io/badge/execution-local%20%26%20offline-green)
 ![Access](https://img.shields.io/badge/firmware-read--only-green)
@@ -14,11 +14,11 @@ independent binary analysis and locally trained machine learning.
 The project is a reusable SDK, not a calibration editor, GUI, chatbot or
 flashing tool. It is developed separately from ECU Studio AI.
 
-> **Development status:** `develop` is the permanent active development branch. v0.31.0 is an experimental development build
+> **Development status:** `develop` is the permanent active development branch. v0.32.0 is an experimental development build
 > available directly on `develop`.
-> Previous v0.30 [SDK tests](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46628117293)
-> and [upstream integration tests](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46628116838)
-> passed; v0.31 full CI validation is pending. This is not a production release or
+> Previous v0.31 [SDK tests](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46670683673)
+> and [upstream integration tests](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46670683390)
+> passed; v0.32 full CI validation is pending. This is not a production release or
 > a certified real-ECU accuracy result. The default branch remains v0.1.0.
 
 ## What it does
@@ -31,7 +31,7 @@ flashing tool. It is developed separately from ECU Studio AI.
 | Candidate ranking | Optional local tree models, including 60/76/88-feature multi-view ensemble with score disagreement |
 | Special-record recovery | Bounded flat axes, Float32 curves and single records between neighboring record hypotheses |
 | Constant storage | Headerless repeated-cell intervals with alternative geometries |
-| Code evidence | Architecture hypotheses, static references, bounded TriCore flow and reviewed lookup contracts |
+| Code evidence | Architecture hypotheses, static references, bounded TriCore flow, pre-fusion descriptors and optional local code ranking |
 | Reference-assisted recognition | Graded source inventory, unique templates and local landmark alignment; conflicts preserved |
 | File and definition formats | Raw BIN, local Intel HEX / Motorola S-record parsers; supported A2L, CSV, XDF and RomRaider subsets |
 | Physical interpretation | Supported reference-backed affine conversions; no invented scaling |
@@ -154,6 +154,7 @@ addresses supplied by the caller.
 | `constant_block_evidence()` | Separate repeated-cell storage evidence; optional schema-4 model |
 | `recognize_family_evidence()` | Automatically routed family profiles and direct pre-fusion code evidence |
 | `recognize_code_descriptors()` | Original TriCore call-descriptor hypotheses with sign alternatives |
+| `recognize_code_ranked()` | Optional portable Extra-Trees ranking of the separate code-descriptor population |
 | `ingest_reference_inventory()` | Expanded mapped source metadata with separate size/count evidence grades |
 | `recognize_reference_library()` | Combined template and landmark name/axis hypotheses, selectable review mode |
 | `transfer_linked_records()` | Reference-assisted payload, name and ordered axis-storage hypotheses |
@@ -168,7 +169,7 @@ addresses supplied by the caller.
 | Setup and original engine | [Studio backend](docs/STUDIO_BACKEND.md) |
 | Hybrid recognition and local training | [Multi-view ranking](docs/MULTIVIEW_RANKING.md) · [Hybrid recognition](docs/HYBRID_RECOGNITION.md) · [Axis-aware ranking](docs/AXIS_AWARE_RANKING.md) |
 | Special layouts and headerless storage | [Special records](docs/SPECIAL_RECORD_RECOVERY.md) · [Constant storage](docs/CONSTANT_STORAGE.md) · [Vectorized discovery](docs/VECTORIZED_DISCOVERY.md) |
-| Family-aware discovery | [Family intelligence](docs/FAMILY_INTELLIGENCE.md) |
+| Code-backed discovery | [Ranked code descriptors](docs/CODE_RANKING.md) · [Family intelligence](docs/FAMILY_INTELLIGENCE.md) |
 | Reference-assisted recognition | [Reference intelligence library](docs/REFERENCE_LIBRARY.md) · [Linked map and axis transfer](docs/LINKED_TRANSFER.md) · [Template bank](docs/TEMPLATE_BANK.md) · [Anchored transfer](docs/ANCHOR_TRANSFER.md) · [Context ranking and transfer](docs/CONTEXT_RANKING.md) |
 | Code intelligence and axes | [Static code evidence](docs/CODE_INTELLIGENCE.md) · [TriCore](docs/TRICORE.md) · [Lookup flow](docs/LOOKUP_FLOW.md) · [External axes](docs/AXIS_INTELLIGENCE.md) |
 | Definition files and physical values | [Reference ingestion](docs/REFERENCE_INGESTION.md) · [Definition interoperability](docs/DEFINITIONS.md) · [SDK](docs/SDK.md) |
@@ -211,6 +212,15 @@ recurrence and original-engine neighborhoods. Individual scores and their
 disagreement can be returned with `include_view_scores=True`. See
 [multi-view ranking](docs/MULTIVIEW_RANKING.md). Existing detectors and
 reference-assisted proposals are unchanged.
+
+## Ranked code descriptors
+
+The v0.32 code path applies a separate locally trained Extra-Trees model to
+the actual pre-fusion TriCore descriptors. Existing hybrid keys are annotated,
+and accepted keys absent from the complete prior hybrid population are exposed
+as `new_candidates`. This extends autonomous code-backed discovery without
+silently changing the established hybrid list. See
+[ranked code descriptors](docs/CODE_RANKING.md).
 
 ## Validation and development
 
