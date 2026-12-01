@@ -14,12 +14,7 @@ independent binary analysis and locally trained machine learning.
 The project is a reusable SDK, not a calibration editor, GUI, chatbot or
 flashing tool. It is developed separately from ECU Studio AI.
 
-> **Development status:** `develop` is the permanent active development branch. v0.32.0 is an experimental development build
-> available directly on `develop`.
-> v0.32 [SDK tests](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46679391476)
-> and [upstream integration tests](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46679391346)
-> passed. This is still an experimental development build, not a production release. This is not a production release or
-> a certified real-ECU accuracy result. The default branch remains v0.1.0.
+> **Development status:** `develop` is the permanent active development branch. v0.32.0 is experimental, not a production release or certified real-ECU accuracy result. The SDK and ECU Studio integration workflows passed for the [pre-integration development commit](https://github.com/PCTestAdmin/ECU-Map-Core/commit/a5037efd31734b0a9b18f18da9e7cb5371ca996b). Integration changes require fresh CI. Use `develop` for the latest development version.
 
 ## What it does
 
@@ -252,6 +247,28 @@ not establish that every unmatched candidate is false.
 - [ ] Better autonomous naming and physical interpretation
 - [ ] Independent full-firmware validation on new ECU families
 - [ ] Stable SDK contracts, native C ABI / DLL and host integration tests
+
+## Development history
+
+| Milestone | Reference |
+| --- | --- |
+| v0.21 – original ECU Studio backend | [#21](https://github.com/PCTestAdmin/ECU-Map-Core/pull/21) |
+| v0.22 – combined hybrid recognition | [#23](https://github.com/PCTestAdmin/ECU-Map-Core/pull/23) |
+| v0.23 – anchored reference transfer | [#24](https://github.com/PCTestAdmin/ECU-Map-Core/pull/24) |
+| v0.24 – constant storage | [#25](https://github.com/PCTestAdmin/ECU-Map-Core/pull/25) |
+| v0.25 – axis-aware ranking | [#28](https://github.com/PCTestAdmin/ECU-Map-Core/pull/28) |
+| v0.26 – special-record recovery | [#29](https://github.com/PCTestAdmin/ECU-Map-Core/pull/29) |
+| v0.27 – reference template bank | [develop](https://github.com/PCTestAdmin/ECU-Map-Core/tree/develop) |
+| v0.28 – linked map and axis recognition | [develop](https://github.com/PCTestAdmin/ECU-Map-Core/tree/develop) |
+| v0.29 – graded reference intelligence library | [develop](https://github.com/PCTestAdmin/ECU-Map-Core/tree/develop) |
+| v0.30 – family and code intelligence | [develop](https://github.com/PCTestAdmin/ECU-Map-Core/tree/develop) |
+| v0.31 – multi-view hybrid ranking | [develop](https://github.com/PCTestAdmin/ECU-Map-Core/tree/develop) |
+| v0.32 – ranked code descriptors | [develop](https://github.com/PCTestAdmin/ECU-Map-Core/tree/develop) |
+
+The v0.25 [competition-selection](https://github.com/PCTestAdmin/ECU-Map-Core/pull/26)
+and [record-context](https://github.com/PCTestAdmin/ECU-Map-Core/pull/27)
+branches are alternative research proposals, not included in the v0.32 lineage.
+Earlier milestones remain in Git and the complete pull request history.
 
 ## Privacy and licensing
 
