@@ -39,6 +39,19 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(scan_layout_catalog(dst,model)["candidates"],[])
         self.assertEqual(len(scan_layout_catalog(dst,model,use_alignment=False)["candidates"]),1)
 
+    def test_direction_is_optional_and_constant_payloads(self):
+        src,doc=fixture();model=fit_layout_catalog(src,doc)
+        dst,truth=fixture(base=2000);base,raw=dst[0];raw=bytearray(raw)
+        start=truth["candidates"][0]["record_start"]-base
+        struct.pack_into("<4H",raw,start+2,500,350,200,100)
+        struct.pack_into("<12h",raw,start+13,*([42]*12))
+        target=[(base,bytes(raw))]
+        self.assertEqual(scan_layout_catalog(target,model)["candidates"],[])
+        rows=scan_layout_catalog(target,model,use_direction=False)["candidates"]
+        self.assertEqual(len(rows),1)
+        self.assertEqual(rows[0]["address"],truth["candidates"][0]["address"])
+        with self.assertRaises(ValueError):scan_layout_catalog(target,model,use_direction="false")
+
     def test_invalid_source_and_target(self):
         src,doc=fixture();model=fit_layout_catalog(src,doc)
         dst,_=fixture(base=2000,wrong=True)

@@ -2,6 +2,8 @@
 from collections import defaultdict,Counter
 import math
 import struct
+import numpy as np
+from .fast_scan import _DT
 from .context_transfer import _segments,mapped_digest,_WIDTH as W
 from .similar_records import _span,_values
 
@@ -83,9 +85,9 @@ def fit_layout_catalog(segments,definitions,*,alignment=2,max_records=10000,max_
             seen.add((start,key))
             residues,support=groups.setdefault(key,(set(),[0]))
             residues.add(start%alignment);support[0]+=1
-            if len(groups)>max_profiles:raise RuntimeError("layout profile budget exceeded")
         except (ValueError,TypeError,KeyError,IndexError,OverflowError,struct.error) as exc:
             skipped[str(exc) if isinstance(exc,ValueError) else "invalid_metadata"]+=1
+        if len(groups)>max_profiles:raise ValueError("layout profile budget exceeded")
     profiles=[]
     for (shape,kind,bo,ct,cb,pad,axes),(residues,support) in sorted(groups.items()):
         profiles.append(dict(shape=list(shape),datatype=kind,byte_order=bo,count_datatype=ct,count_byte_order=cb,
@@ -94,7 +96,7 @@ def fit_layout_catalog(segments,definitions,*,alignment=2,max_records=10000,max_
                 skipped=dict(skipped),verified_function=False)
 
 
-def scan_layout_catalog(segments,model,*,use_alignment=True,max_search_bytes=2**34,max_hits=1000000,max_cells=100000000,max_candidates=200000):
+def scan_layout_catalog(segments,model,*,use_alignment=True,use_direction=True,max_search_bytes=2**34,max_hits=1000000,max_cells=100000000,max_candidates=200000):
     """Discover unknown values at known counted geometries, no target definitions.
 
     Group profiles by exact count-header bytes. Search each unique header once
@@ -105,7 +107,7 @@ def scan_layout_catalog(segments,model,*,use_alignment=True,max_search_bytes=2**
     if model.get("schema_version")!=1 or model.get("backend")!="reviewed_layout_catalog" or not isinstance(model.get("profiles"),list) or len(model["profiles"])>10000:
         raise ValueError("invalid layout catalog")
     alignment=model.get("alignment")
-    if type(alignment) is not int or alignment not in (1,2,4,8) or type(use_alignment) is not bool:raise ValueError("invalid alignment")
+    if type(alignment) is not int or alignment not in (1,2,4,8) or type(use_alignment) is not bool or type(use_direction) is not bool:raise ValueError("invalid alignment or direction option")
     for n,cap in ((max_search_bytes,2**40),(max_hits,10000000),(max_cells,1000000000),(max_candidates,1000000)):
         if type(n) is not int or not 1<=n<=cap:raise ValueError("invalid work limit")
     by=defaultdict(list)
@@ -116,46 +118,71 @@ def scan_layout_catalog(segments,model,*,use_alignment=True,max_search_bytes=2**
             raise ValueError("invalid profile support")
         by[h].append((i,r,dims))
     rows={};search=hits=cells=checks=0
+    def charge(n):
+        nonlocal cells
+        cells+=int(n)
+        if cells>max_cells:raise ValueError("layout cell budget exceeded")
     for base,data in src:
+        views={}
+        def view(t,b):
+            k=t,b
+            if k not in views:
+                dt=np.dtype((">" if b=="big" else "<")+_DT[t]);w=dt.itemsize
+                views[k]=np.ndarray((len(data)-w+1,),dtype=dt,buffer=data,strides=(1,)) if len(data)>=w else np.empty(0,dtype=dt)
+            return views[k]
         for h,profiles in by.items():
             search+=len(data)
             if search>max_search_bytes:raise ValueError("layout search byte budget exceeded")
             pos=data.find(h)
             while pos>=0:
-                hits+=1
-                if hits>max_hits:raise ValueError("layout hit budget exceeded")
+                batch=[]
+                while pos>=0 and len(batch)<4096:
+                    hits+=1
+                    if hits>max_hits:raise ValueError("layout hit budget exceeded")
+                    batch.append(pos);pos=data.find(h,pos+1)
+                positions=np.asarray(batch,dtype=np.int64)
                 for i,r,dims in profiles:
-                    checks+=1
-                    # Each profile check consumes at least one budget unit,
-                    # including rejected layouts sharing a very short header.
-                    cells+=1
-                    if cells>max_cells:raise ValueError("layout cell budget exceeded")
-                    if use_alignment and (base+pos)%alignment not in r["residues"]:continue
-                    cursor=pos+len(h)+r["padding"]
-                    end=cursor+sum(n*W[t] for n,(t,b,d) in zip(dims,r["axes"]))+math.prod(dims)*W[r["datatype"]]
-                    if end>len(data):continue
-                    axes=[];valid=True
+                    checks+=len(positions);charge(len(positions))
+                    offset=len(h)+r["padding"]
+                    total=offset+sum(n*W[t] for n,(t,b,d) in zip(dims,r["axes"]))
+                    count=math.prod(dims);w=W[r["datatype"]]
+                    starts=positions[positions+total+count*w<=len(data)]
+                    if use_alignment:
+                        # Python modulo of base first: no unsigned 64-bit overflow.
+                        starts=starts[np.isin((base%alignment+starts)%alignment,r["residues"])]
+                    axis_meta=[];cursor=offset
                     for n,(t,b,d) in zip(dims,r["axes"]):
-                        cells+=n
-                        if cells>max_cells:raise ValueError("layout cell budget exceeded")
-                        try:v=_values(data[cursor:cursor+n*W[t]],t,b);ok=_direction(v)==d
-                        except ValueError:ok=False
-                        if not ok:valid=False;break
-                        axes.append(dict(address=base+cursor,count=n,datatype=t,byte_order=b));cursor+=n*W[t]
-                    if not valid:continue
-                    cells+=math.prod(dims)
-                    if cells>max_cells:raise ValueError("layout cell budget exceeded")
-                    try:_values(data[cursor:end],r["datatype"],r["byte_order"])
-                    except ValueError:continue
-                    k=(base+cursor,tuple(r["shape"]),r["datatype"],r["byte_order"])
-                    if k not in rows:
-                        if len(rows)>=max_candidates:raise ValueError("layout candidate budget exceeded")
-                        rows[k]=dict(address=k[0],shape=list(k[1]),datatype=k[2],byte_order=k[3],layout_alternatives=[],
-                                     name=None,verified_function=False,verified_axes=False)
-                    row=rows[k]
-                    if len(row["layout_alternatives"])>=128:raise ValueError("layout alternatives budget exceeded")
-                    row["layout_alternatives"].append(dict(record_start=base+pos,axes=axes,profile_index=i,support=r["support"]))
-                pos=data.find(h,pos+1)
+                        if not len(starts):break
+                        charge(len(starts)*n)
+                        v=view(t,b)
+                        with np.errstate(invalid="ignore",over="ignore"):
+                            x=v[starts[:,None]+cursor+np.arange(n)*W[t]].astype(np.float64)
+                            delta=np.diff(x,axis=1)
+                            up=(delta>=0).all(1);down=(delta<=0).all(1);flat=(delta==0).all(1)
+                            ok=np.isfinite(x).all(1)
+                            ok &= (flat if d=="flat" else up&~flat if d=="rising" else down&~flat) if use_direction else (up|down)
+                        starts=starts[ok]
+                        axis_meta.append((cursor,n,t,b));cursor+=n*W[t]
+                    if not len(starts):continue
+                    charge(len(starts)*count)
+                    # Bound temporary payload matrices by cell count.
+                    for j in range(0,len(starts),max(1,65536//count)):
+                        st=starts[j:j+max(1,65536//count)]
+                        if r["datatype"]=="float32":
+                            vals=view(r["datatype"],r["byte_order"])[st[:,None]+total+np.arange(count)*w]
+                            st=st[np.isfinite(vals).all(1)]
+                        for start in st:
+                            start=int(start);at=base+start+total
+                            axes=[dict(address=base+start+o,count=n,datatype=t,byte_order=b) for o,n,t,b in axis_meta]
+                            k=(at,tuple(r["shape"]),r["datatype"],r["byte_order"])
+                            if k not in rows:
+                                if len(rows)>=max_candidates:raise ValueError("layout candidate budget exceeded")
+                                rows[k]=dict(address=k[0],shape=list(k[1]),datatype=k[2],byte_order=k[3],layout_alternatives=[],
+                                             name=None,verified_function=False,verified_axes=False)
+                            row=rows[k]
+                            if len(row["layout_alternatives"])>=128:raise ValueError("layout alternatives budget exceeded")
+                            row["layout_alternatives"].append(dict(record_start=base+start,axes=axes,profile_index=i,support=r["support"]))
+    for row in rows.values():row["layout_alternatives"].sort(key=lambda r:(r["record_start"],r["profile_index"]))
     return dict(schema_version=1,backend="reviewed_layout_discovery",address_kind="mapped_addresses",
                 image_sha256=mapped_digest(src),candidates=[rows[k] for k in sorted(rows)],
                 diagnostics=dict(unique_headers=len(by),search_bytes=search,header_hits=hits,profile_checks=checks,

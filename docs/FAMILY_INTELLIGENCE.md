@@ -109,3 +109,7 @@ hypotheses. Pass `use_alignment=False` if alignment is not independently
 established. Unknown geometries are outside the learned catalog; no names or
 storage order are assigned. Source-derived catalogs still belong in private
 storage. Work and output limits are explicit. Tests are generated only.
+
+Catalog scanning batches header hits and typed axis checks with NumPy. Both
+`use_alignment=False` and `use_direction=False` expose more permissive modes.
+Constant payloads are allowed; no function is inferred from a constant value.
