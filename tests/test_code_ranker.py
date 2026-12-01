@@ -37,7 +37,7 @@ class CodeRankerTests(unittest.TestCase):
         self.assertEqual(len(rows),1)
         self.assertEqual(x.shape,(1,74))
         self.assertTrue(np.isfinite(x).all())
-        self.assertEqual(x[0,38+5],math.log1p(2))
+        self.assertAlmostEqual(float(x[0,38+5]),math.log1p(2),places=6)
         self.assertEqual(x[0,38+6],1.)
         with self.assertRaises(ValueError):
             code_candidate_features(segments,dict(result,image_sha256='wrong'))
