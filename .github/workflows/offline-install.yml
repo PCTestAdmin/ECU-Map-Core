@@ -32,6 +32,6 @@ jobs:
           PIP_DISABLE_PIP_VERSION_CHECK: "1"
         run: |
           python -m venv "$RUNNER_TEMP/offline"
-          "$RUNNER_TEMP/offline/bin/python" -m pip install --no-index --only-binary=:all: --find-links "$RUNNER_TEMP/wheels" "ecu-map-core[learning,code,definitions,headless]==0.35.0"
+          "$RUNNER_TEMP/offline/bin/python" -m pip install --no-index --only-binary=:all: --find-links "$RUNNER_TEMP/wheels" "ecu-map-core[learning,code,definitions,headless]"
           "$RUNNER_TEMP/offline/bin/python" -m pip install --no-index --only-binary=:all: --no-deps --find-links "$RUNNER_TEMP/wheels" "ecu-studio-ai==1.21.0rc2"
           "$RUNNER_TEMP/offline/bin/python" -c 'from ecu_map_core import recognize; r=recognize(bytes(range(256))*32,use_definitions=False,require_verified_source=True); print(r["candidate_count"])'

@@ -141,6 +141,55 @@ def evaluate_function_namer(train,test,*,min_margin=0.15):
                 unknown=total-accepted,unseen_name=unseen,duplicate_excluded=excluded),model
 
 
+_NATIVE_TYPES=dict(u8="uint8",s8="int8",u16="uint16",s16="int16",
+                   u32="uint32",s32="int32",f32="float32")
+
+
+def _native_layout(row,read):
+    """Use only mutually consistent native axis metadata and stored bytes."""
+    observations=row.get("studio_observations")
+    if not isinstance(observations,list) or not 1<=len(observations)<=32:
+        raise ValueError("no bounded native layouts")
+    options=[]
+    ny,nx=row["shape"];kind=row["datatype"]
+    for obs in observations:
+        record=obs["record"];base=obs["scan_base_address"];size=obs["scan_image_bytes"]
+        dtype=record["dtype"]
+        if (type(base) is not int or base<0 or type(size) is not int or size<=0 or
+            type(record["offset"]) is not int or base+record["offset"]!=row["address"] or
+            (record["rows"],record["cols"])!=(ny,nx) or _NATIVE_TYPES[dtype]!=kind or
+            record["endian"] not in ("little","big") or
+            (record["endian"] if _WIDTH[kind]>1 else "not_applicable")!=row["byte_order"] or
+            record["major_stride_bits"] not in (0,8*_WIDTH[kind]) or record["minor_stride_bits"]!=0 or
+            any(t!=dtype for t in record.get("dtype_alternatives",[]))):
+            raise ValueError("conflicting native payload layout")
+        storage={"row-major":"ROW_DIR","column-major":"COLUMN_DIR"}[record["storage_order"]]
+        axes=[]
+        for axis,count in (("x",nx),("y",ny)):
+            if axis=="y" and ny==1:continue
+            offset=record["axis_"+axis+"_offset"]
+            typ=_NATIVE_TYPES[record["axis_"+axis+"_dtype"]]
+            w=_WIDTH[typ];step=record["axis_"+axis+"_step"]
+            stated=record["axes_"+axis]
+            if (not record.get("axis_"+axis+"_type_source") or type(offset) is not int or
+                not 0<=offset<=size-count*w or step not in (0,w) or
+                not isinstance(stated,list) or len(stated)!=count):
+                raise ValueError("incomplete native axis")
+            # Native axis byte order is not independently stated. Confirm it
+            # against the actual recorded raw points; refuse ambiguous reads.
+            matches=[]
+            for bo in (("not_applicable",) if w==1 else ("little","big")):
+                values=read(base+offset,count,typ,bo)
+                if tuple(stated)==values:
+                    matches.append(bo)
+            if len(matches)!=1:raise ValueError("axis byte order not corroborated")
+            axes.append(dict(address=base+offset,count=count,datatype=typ,byte_order=matches[0]))
+        options.append((axes,storage))
+    if any(x!=options[0] for x in options[1:]):
+        raise ValueError("conflicting native layouts")
+    return options[0]
+
+
 def name_mapped_candidates(segments,result,model,*,min_margin=0.15,max_candidates=10000,max_cells=10000000):
     """Annotate mapped candidates with explicitly decoded axis/layout metadata.
 
@@ -167,15 +216,32 @@ def name_mapped_candidates(segments,result,model,*,min_margin=0.15,max_candidate
         except (KeyError,TypeError,ValueError):
             raise ValueError("malformed candidate identity")
         try:
-            axes=row["axes"];storage=row["storage_order"]
-            if any(type(n) is not int for n in (nx,ny)) or not 2<=nx<=1024 or not 1<=ny<=1024 or not 4<=nx*ny<=4096 or len(axes)!=(1 if ny==1 else 2) or storage not in ("ROW_DIR","COLUMN_DIR") or row.get("axis_conflict") or row.get("type_ambiguous"):
+            if any(type(n) is not int for n in (nx,ny)) or not 2<=nx<=1024 or not 1<=ny<=1024 or not 4<=nx*ny<=4096 or kind not in _WIDTH or row.get("axis_conflict") or row.get("type_ambiguous"):
                 raise ValueError("unsupported layout")
             cells+=nx*ny+nx+(ny if ny>1 else 0)
+            if "axes" in row or "storage_order" in row:
+                if row.get("packed") is not True:
+                    raise ValueError("packed storage must be explicit")
+                axes=row["axes"];storage=row["storage_order"]
+            else:
+                obs=row.get("studio_observations")
+                if not isinstance(obs,list) or not 1<=len(obs)<=32:
+                    raise ValueError("missing native observations")
+                cells+=2*len(obs)*(nx+(ny if ny>1 else 0))
+                if cells>max_cells:raise RuntimeError("naming numeric budget exceeded")
+                axes,storage=_native_layout(row,read)
+            if len(axes)!=(1 if ny==1 else 2) or storage not in ("ROW_DIR","COLUMN_DIR"):
+                raise ValueError("unsupported axis layout")
             if cells>max_cells:raise RuntimeError("naming numeric budget exceeded")
             values=read(at,nx*ny,kind,order);axis_values=[]
+            occupied=[(at,at+nx*ny*_WIDTH[kind])]
             for i,a in enumerate(axes):
                 if a["count"]!=(nx if i==0 else ny):raise ValueError("axis shape mismatch")
-                axis_values.append(read(a["address"],a["count"],a["datatype"],a["byte_order"]))
+                decoded=read(a["address"],a["count"],a["datatype"],a["byte_order"])
+                lo=a["address"];hi=lo+a["count"]*_WIDTH[a["datatype"]]
+                if any(lo<end and start<hi for start,end in occupied):
+                    raise ValueError("overlapping axis/payload storage")
+                occupied.append((lo,hi));axis_values.append(decoded)
             example=dict(axes=axis_values,values=values,datatype=_TYPES[kind],storage_order=storage)
             prediction=_predict(function_features(example),arrays,min_margin)
         except (KeyError,TypeError,ValueError,OverflowError):

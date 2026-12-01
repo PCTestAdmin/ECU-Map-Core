@@ -59,7 +59,7 @@ class FunctionNamingTests(unittest.TestCase):
         e=test[0]["example"]
         raw=struct.pack("<80H",*e["axes"][0],*e["axes"][1],*e["values"])
         segments=[(1000,raw)]
-        row=dict(address=1032,shape=[8,8],datatype="uint16",byte_order="little",storage_order="ROW_DIR",name="existing",
+        row=dict(address=1032,shape=[8,8],datatype="uint16",byte_order="little",storage_order="ROW_DIR",packed=True,name="existing",
                  axes=[dict(address=1000,count=8,datatype="uint16",byte_order="little"),dict(address=1016,count=8,datatype="uint16",byte_order="little")])
         result=dict(address_kind="mapped_addresses",image_sha256=mapped_digest(segments),candidates=[row,dict(row,storage_order=None)])
         before=copy.deepcopy(result)
@@ -70,6 +70,27 @@ class FunctionNamingTests(unittest.TestCase):
         self.assertIsNone(predict_function_name(dict(e,values=[v+30000 for v in e["values"]]),model)["name_hypothesis"])
         with self.assertRaises(ValueError):name_mapped_candidates(segments,dict(result,image_sha256="bad"),model)
         with self.assertRaises(ValueError):predict_function_name(e,dict(model,scale=[0]*56))
+
+
+    def test_native_hybrid_layout_adapter(self):
+        train,test=self.datasets();model=fit_function_namer(train)
+        e=test[0]["example"]
+        raw=struct.pack("<80H",*e["axes"][0],*e["axes"][1],*e["values"])
+        segments=[(1000,raw)]
+        native=dict(offset=32,rows=8,cols=8,dtype="u16",endian="little",
+                    storage_order="row-major",major_stride_bits=0,minor_stride_bits=0,
+                    dtype_alternatives=[],axis_x_offset=0,axis_y_offset=16,
+                    axis_x_dtype="u16",axis_y_dtype="u16",axis_x_step=0,axis_y_step=0,
+                    axis_x_type_source="synthetic",axis_y_type_source="synthetic",
+                    axes_x=e["axes"][0],axes_y=e["axes"][1])
+        observation=dict(scan_base_address=1000,scan_image_bytes=len(raw),record=native)
+        row=dict(address=1032,shape=[8,8],datatype="uint16",byte_order="little",studio_observations=[observation])
+        bad=dict(observation,record=dict(native,axis_x_dtype=""))
+        result=dict(address_kind="mapped_addresses",image_sha256=mapped_digest(segments),
+                    candidates=[row,dict(row,studio_observations=[bad]),dict(row,studio_observations=[observation,bad])])
+        output=name_mapped_candidates(segments,result,model)["annotations"]
+        self.assertEqual(output[0]["name_hypothesis"],test[0]["name"])
+        self.assertEqual([x["status"] for x in output[1:]],["unscored_layout"]*2)
 
 
 if __name__=="__main__":unittest.main()

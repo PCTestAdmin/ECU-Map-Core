@@ -68,6 +68,10 @@ def main():
         raise ValueError("nonempty ground truth required")
     if version("ecu-studio-ai") not in ("1.21.0rc2","1.21.0-rc2"):
         raise ValueError("install reviewed reference version first")
+    from ecu_map_core.studio_backend import verify_installed_source, _check_read_only
+    provenance=verify_installed_source()
+    if provenance["status"]!="package_tree_matches":
+        raise ValueError("parity requires verified pinned Studio package files")
     from ecu_studio.core.model import BinaryImage
     from ecu_studio.core.scoped_scan import scan_calibration_candidates
     evidence=None
@@ -75,7 +79,9 @@ def main():
         evidence=CodeEvidence(raw,json.loads(args.code_evidence.read_text(encoding="utf-8")))
     t=monotonic()
     diagnostics={}
-    studio=scan_calibration_candidates(BinaryImage(raw),use_definitions=False,diagnostics=diagnostics)
+    image=BinaryImage(raw)
+    studio=scan_calibration_candidates(image,use_definitions=False,diagnostics=diagnostics)
+    _check_read_only(image,raw)
     studio_seconds=monotonic()-t
     studio_set,skipped=studio_keys(studio,len(raw))
     t=monotonic()
@@ -91,7 +97,7 @@ def main():
     print(json.dumps({"scope":"packed 2D exact typed payload key; not function or axis accuracy",
         "case":case,"studio_seconds":studio_seconds,"core_seconds":core_seconds,
         "studio_unsupported_rows":skipped,"studio_scope":diagnostics.get("scope"),
-        "studio_version":version("ecu-studio-ai"),"bundled_definitions":False,
+        "studio_version":version("ecu-studio-ai"),"studio_source_provenance":provenance,"bundled_definitions":False,
         "core_stages":full["stages"],"core_rank_omissions":full["rank_omissions"],
         "warning":"Different search budgets and scope; not a controlled speed comparison. Keep stdout private."},
         indent=2,allow_nan=False))

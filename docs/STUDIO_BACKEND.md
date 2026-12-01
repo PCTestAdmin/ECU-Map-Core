@@ -20,7 +20,7 @@ install from a trusted local checkout of that commit with --no-deps.
 This deliberately installs only the headless dependencies; the upstream
 package metadata lists PySide6 for its GUI, which is not started or needed
 by the tested recognition path. The SDK checks the installed package version and reports PEP 610 recorded VCS origin when available. The comparison target is not a verified installed commit. `require_recorded_pin=True` rejects absent or mismatched VCS metadata; local checkout installs may have unknown origin. Metadata alone is not cryptographic build attestation. For parity use `require_verified_source=True` to check all 230 installed package files against the pinned public Git blob manifest, including packaged recognition data. This verifies on-disk source identity, not dependency versions, loaded process state or a signed reproducible build. Missing, changed or unexpected files fail closed in strict mode. The read-only postcondition checks actual materialized bytes and dirty-byte count.
-No runtime download, fallback or automatic update.
+The local parity tool tools/compare_studio.py requires the verified package tree and checks the actual image after scanning. No runtime download, fallback or automatic update.
 
 ## Recognition
 

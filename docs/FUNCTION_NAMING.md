@@ -27,8 +27,11 @@ The evaluator rejects shared lineage groups and removes train/test duplicates.
 Related images must be assigned the same group by the caller.
 
 Mapped inference validates the image digest and reads only bounded actual
-segments. Explicit typed axes and storage order must be available; unknown
-or ambiguous metadata abstains. Existing discovery results and names are
+segments. Explicit packed typed axes and storage order must be available; unknown
+or ambiguous metadata abstains. Hybrid results can be passed directly: the
+adapter uses consistent native Studio observations with exact typed keys,
+explicit axis types and matching stored axis values to corroborate byte order.
+Unknown, conflicting, strided or overlapping layouts are not named. Existing discovery results and names are
 not overwritten. It does not infer a missing axis or prove physical units,
 function identity or calibration correctness. Code-context features and
 genuinely unseen function labels remain future work.

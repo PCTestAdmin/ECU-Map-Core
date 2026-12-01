@@ -38,3 +38,19 @@ class BackendGuardTests(unittest.TestCase):
         image.dirty_bytes=1;image.materialize.return_value=b"original"
         with self.assertRaises(RuntimeError): _check_read_only(image,b"original")
         image.dirty_bytes=0;_check_read_only(image,b"original")
+
+    def test_package_tree_detects_same_version_changed_bytes(self):
+        import tempfile
+        from pathlib import Path
+        from hashlib import sha1
+        from types import SimpleNamespace
+        from ecu_map_core.studio_backend import verify_installed_source
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"__init__.py"
+            raw=b"# original\n"
+            path.write_bytes(raw)
+            manifest={"__init__.py":sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()}
+            with patch("ecu_map_core.studio_backend.find_spec",return_value=SimpleNamespace(origin=str(path))), patch("ecu_map_core.studio_manifest.BASELINE_PACKAGE_BLOBS",manifest):
+                self.assertEqual(verify_installed_source()["status"],"package_tree_matches")
+                path.write_bytes(b"# modified\n")
+                self.assertEqual(verify_installed_source()["status"],"package_tree_mismatch")
