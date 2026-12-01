@@ -16,9 +16,9 @@ flashing tool. It is developed separately from ECU Studio AI.
 
 > **Development status:** `develop` is the permanent active development branch. v0.32.0 is an experimental development build
 > available directly on `develop`.
-> Previous v0.31 [SDK tests](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46670683673)
-> and [upstream integration tests](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46670683390)
-> passed; v0.32 full CI validation is pending. This is not a production release or
+> v0.32 [SDK tests](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46679391476)
+> and [upstream integration tests](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46679391346)
+> passed. This is still an experimental development build, not a production release. This is not a production release or
 > a certified real-ECU accuracy result. The default branch remains v0.1.0.
 
 ## What it does
