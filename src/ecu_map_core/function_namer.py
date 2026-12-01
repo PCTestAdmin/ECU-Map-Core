@@ -13,7 +13,8 @@ _TYPES=dict(uint8="UBYTE",int8="SBYTE",uint16="UWORD",int16="SWORD",
 
 def function_features(example):
     """30 legacy numeric features plus 26 order-aware surface features."""
-    base=semantic_features(example)
+    # Validate the original decoded record before canonicalizing storage.
+    fingerprint(example)
     axes=example["axes"]
     order=example.get("storage_order")
     if order not in ("ROW_DIR","COLUMN_DIR"):
@@ -23,7 +24,8 @@ def function_features(example):
         d=np.diff(np.asarray(axis,dtype=float))
         if not (np.all(d>0) or np.all(d<0)):
             raise ValueError("strict monotonic axis required")
-    raw=np.asarray(example["values"],dtype=float).reshape((ny,nx),order="C" if order=="ROW_DIR" else "F")
+    raw=np.ascontiguousarray(np.asarray(example["values"],dtype=float).reshape((ny,nx),order="C" if order=="ROW_DIR" else "F"))
+    base=semantic_features(dict(example,values=raw.ravel().tolist(),storage_order="ROW_DIR"))
     z=(raw-raw.min())/max(float(np.ptp(raw)),1e-30)
     # Resampled coarse surface in logical X/Y order, not file order.
     grid=np.linspace(0,1,4)
@@ -120,6 +122,8 @@ def predict_function_name(example,model,*,min_margin=0.15):
 
 def evaluate_function_namer(train,test,*,min_margin=0.15):
     """Require disjoint caller-defined lineage groups and drop duplicates."""
+    if type(min_margin) not in (int,float) or not math.isfinite(min_margin) or not 0<min_margin<=10:
+        raise ValueError('invalid name margin')
     train,test=list(train),list(test)
     if {r["group"] for r in train if r.get("reviewed") is True}&{r["group"] for r in test if r.get("reviewed") is True}:
         raise ValueError("training/test lineage overlap")

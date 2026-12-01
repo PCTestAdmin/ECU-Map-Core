@@ -16,6 +16,37 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 class ReferenceBackendTests(unittest.TestCase):
+    def test_verified_package_and_patch_guard(self):
+        from ecu_map_core import recognize
+        from ecu_map_core.studio_backend import verify_installed_source
+        from unittest.mock import patch
+        verified=verify_installed_source()
+        self.assertEqual(verified["status"],"package_tree_matches",verified)
+        self.assertEqual(verified["checked_files"],230)
+        raw=bytes(random.Random(194).randbytes(8192))
+        result=recognize(raw,use_definitions=False,require_verified_source=True)
+        self.assertEqual(result["installed_source_provenance"]["package_verification"]["status"],"package_tree_matches")
+        def patch_image(image,**kwargs):
+            image.commit([(0,raw[0],raw[0]^1)])
+            return []
+        with patch("ecu_studio.core.scoped_scan.scan_calibration_candidates",side_effect=patch_image):
+            with self.assertRaisesRegex(RuntimeError,"image changed"):
+                recognize(raw,use_definitions=False)
+
+    def test_empty_descriptor_real_backend(self):
+        from ecu_map_core import recognize_code_ranked
+        from unittest.mock import patch
+        from types import SimpleNamespace
+        from ecu_studio.core.architecture import TRICORE
+        model={"schema_version":2,"backend":"code_extra_trees","feature_count":74,
+               "trees":[[[0,0.,0,0,.8,True]]]}
+        for arch in ("unsupported",TRICORE):
+            with patch("ecu_studio.core.architecture.detect_architecture",return_value=SimpleNamespace(name=arch)), patch("ecu_studio.core.tricore_refs.call_descriptors",return_value={}):
+                result=recognize_code_ranked([(0,bytes(8192))],model)
+            self.assertEqual(result["candidates"],[])
+            self.assertEqual(result["raw_candidate_count"],0)
+            self.assertEqual(len(result["segment_reports"]),1)
+
     def test_actual_scanner_output_preserved(self):
         parallel.enable(False)
         rng=random.Random(208)

@@ -5,7 +5,9 @@ copy or modify upstream code, start its GUI, or install anything itself.
 The upstream detector's result is authoritative for this backend.
 """
 from dataclasses import asdict,is_dataclass
-from hashlib import sha256
+from hashlib import sha256,sha1
+from importlib.util import find_spec
+from pathlib import Path
 from importlib.metadata import version,distribution,PackageNotFoundError
 import json
 import math
@@ -43,6 +45,39 @@ def installed_source_provenance():
     return result
 
 
+def verify_installed_source():
+    """Compare actual installed package bytes to the pinned public Git tree.
+
+    Verifies on-disk files, not loaded process state, dependencies or a
+    signed reproducible build. No network or package import is required.
+    """
+    from .studio_manifest import BASELINE_PACKAGE_BLOBS
+    result=dict(expected_commit=BASELINE_COMMIT,verified_installed_commit=None,
+                status="unknown",checked_files=0,mismatches=[])
+    try:
+        spec=find_spec("ecu_studio")
+        if spec is None or not spec.origin:return result
+        root=Path(spec.origin).parent
+        files={str(p.relative_to(root)).replace(chr(92),"/") for p in root.rglob("*")
+               if p.is_file() and "__pycache__" not in p.parts}
+        expected=set(BASELINE_PACKAGE_BLOBS)
+        mismatch=set(files^expected)
+        for name,blob in BASELINE_PACKAGE_BLOBS.items():
+            path=root/name
+            if name not in files:continue
+            if path.is_symlink():mismatch.add(name);continue
+            data=path.read_bytes()
+            if sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()!=blob:
+                mismatch.add(name)
+            result["checked_files"]+=1
+        result.update(status="package_tree_mismatch" if mismatch else "package_tree_matches",
+                      mismatches=sorted(mismatch)[:100],
+                      verified_installed_commit=None if mismatch else BASELINE_COMMIT)
+    except (OSError,ValueError,ImportError):
+        return result
+    return result
+
+
 def _check_read_only(image,data):
     if image.dirty_bytes!=0 or image.materialize()!=data:
         raise RuntimeError("upstream image changed during read-only recognition")
@@ -62,7 +97,7 @@ def _jsonable(obj):
 
 
 def recognize(data, *, use_definitions=True, include_u32=False, include_flow=False,
-              progress=None, step=None, require_recorded_pin=False):
+              progress=None, step=None, require_recorded_pin=False, require_verified_source=False):
     """Use the actual upstream recognition algorithm with its default limits.
 
     No independent scanning, model gating, or candidate suppression is
@@ -73,10 +108,14 @@ def recognize(data, *, use_definitions=True, include_u32=False, include_flow=Fal
     """
     if not isinstance(data,bytes) or not 0<len(data)<=_MAX_BYTES:
         raise ValueError("nonempty immutable bytes within the image limit required")
-    if any(type(v) is not bool for v in (use_definitions,include_u32,include_flow,require_recorded_pin)):
+    if any(type(v) is not bool for v in (use_definitions,include_u32,include_flow,require_recorded_pin,require_verified_source)):
         raise TypeError("recognition flags must be bool")
     installed=_installed_version()
     provenance=installed_source_provenance()
+    if require_verified_source:
+        provenance['package_verification']=verify_installed_source()
+        if provenance['package_verification']['status']!='package_tree_matches':
+            raise RuntimeError('installed Studio source does not match pinned package tree')
     if require_recorded_pin and provenance['status']!='recorded_pin_matches':
         raise RuntimeError('pinned VCS installation origin not established')
     from ecu_studio.core.model import BinaryImage
@@ -91,6 +130,7 @@ def recognize(data, *, use_definitions=True, include_u32=False, include_flow=Fal
     maps=scan_calibration_candidates(image,use_definitions=use_definitions,
                                      include_u32=include_u32,progress=progress,
                                      step=step,diagnostics=diagnostics)
+    _check_read_only(image,data)
     # Snapshot every upstream record before optional secondary analysis.
     # Keep all native fields including stride and axis provenance.
     rows=[]

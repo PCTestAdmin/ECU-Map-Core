@@ -1,0 +1,37 @@
+name: Offline headless install
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: PCTestAdmin/ECU-Studio-AI
+          ref: 0df29ee6360f2efdfd195a058966ae7586e4c29c
+          path: studio-reference
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Prepare temporary wheelhouse
+        run: |
+          python -m pip wheel --wheel-dir "$RUNNER_TEMP/wheels" ".[learning,code,definitions,headless]"
+          python -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/wheels" ./studio-reference
+          sha256sum "$RUNNER_TEMP"/wheels/*.whl
+      - name: Install using local wheels only
+        env:
+          PIP_NO_INDEX: "1"
+          PIP_DISABLE_PIP_VERSION_CHECK: "1"
+        run: |
+          python -m venv "$RUNNER_TEMP/offline"
+          "$RUNNER_TEMP/offline/bin/python" -m pip install --no-index --only-binary=:all: --find-links "$RUNNER_TEMP/wheels" "ecu-map-core[learning,code,definitions,headless]==0.35.0"
+          "$RUNNER_TEMP/offline/bin/python" -m pip install --no-index --only-binary=:all: --no-deps --find-links "$RUNNER_TEMP/wheels" "ecu-studio-ai==1.21.0rc2"
+          "$RUNNER_TEMP/offline/bin/python" -c 'from ecu_map_core import recognize; r=recognize(bytes(range(256))*32,use_definitions=False,require_verified_source=True); print(r["candidate_count"])'

@@ -51,7 +51,7 @@ class FunctionNamingTests(unittest.TestCase):
         matrix=np.asarray(e["values"]).reshape(8,8)
         col=dict(e,values=matrix.ravel(order="F").tolist(),storage_order="COLUMN_DIR")
         self.assertEqual(function_features(e).shape,(56,))
-        np.testing.assert_allclose(function_features(e)[30:],function_features(col)[30:])
+        np.testing.assert_allclose(function_features(e),function_features(col),atol=1e-12)
         with self.assertRaises(ValueError):function_features(dict(e,storage_order="unknown"))
 
     def test_mapped_naming_and_abstention(self):

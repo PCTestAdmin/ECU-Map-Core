@@ -48,7 +48,9 @@ def _clean(obj):
 
 
 def _base(image):
+    from ecu_map_core.studio_backend import installed_source_provenance
     return {"schema_version":1,"backend":"external_ecu_studio_reference",
+            "installed_source_provenance":installed_source_provenance(),
             "installed_version":version("ecu-studio-ai"),
             "comparison_target_commit":BASELINE_COMMIT,
             "firmware_sha256":image.digest,"address_kind":"file_offset_bytes",
@@ -109,10 +111,15 @@ def main():
     parser.add_argument("--definition",type=Path)
     parser.add_argument("--source",type=Path)
     parser.add_argument("--flow",action="store_true",help="experimental TriCore dataflow")
+    parser.add_argument("--require-verified-source",action="store_true",help="verify installed package tree against reviewed Git blobs")
     args=parser.parse_args()
     # PEP 440 normalizes the prerelease version string.
     if version("ecu-studio-ai") not in ("1.21.0rc2",BASELINE_VERSION):
         raise ValueError("Install the explicitly reviewed reference version first")
+    if args.require_verified_source:
+        from ecu_map_core.studio_backend import verify_installed_source
+        verification=verify_installed_source()
+        if verification["status"]!="package_tree_matches":raise ValueError("pinned Studio package tree mismatch")
     image=_image(args.firmware)
     if args.operation=="scan":
         result=scan(image,flow=args.flow)
@@ -124,6 +131,7 @@ def main():
         if args.source is None or args.definition is None:
             parser.error("--source and --definition required")
         result=transfer(_image(args.source),image,args.definition)
+    if args.require_verified_source:result["installed_source_provenance"]["package_verification"]=verification
     print(json.dumps(result,ensure_ascii=True,allow_nan=False))
 
 
