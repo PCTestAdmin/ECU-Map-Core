@@ -5,7 +5,7 @@ __all__ = ["Candidate", "ScanConfig", "ScanResult", "scan", "FeatureModel"]
 from .layouts import LayoutSpec, LayoutCandidate, LayoutScanResult, PROFILES, scan_layouts
 
 __all__ += ["LayoutSpec", "LayoutCandidate", "LayoutScanResult", "PROFILES", "scan_layouts"]
-__version__ = "0.30.0"
+__version__ = "0.31.0"
 
 from .sdk import analyze
 __all__ += ["analyze"]
@@ -150,3 +150,10 @@ def recognize_family_evidence(*args, **kwargs):
     return run(*args, **kwargs)
 
 __all__ += ["rank_reference_sources", "fit_family_profiles", "scan_family_profiles", "recognize_code_descriptors", "recognize_family_evidence"]
+
+
+def fit_hybrid_ensemble(*args, **kwargs):
+    from .hybrid_ensemble import fit_hybrid_ensemble as run
+    return run(*args, **kwargs)
+
+__all__ += ["fit_hybrid_ensemble"]
