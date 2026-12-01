@@ -96,6 +96,23 @@ class ReferenceBackendTests(unittest.TestCase):
         self.assertEqual({keys(r) for r in rows},expected|independent)
         self.assertEqual({keys(r) for r in rows if "studio" in r["sources"]},expected)
 
+    def test_pre_fusion_descriptor_evidence(self):
+        from ecu_map_core.code_descriptors import descriptor_rows, recognize_code_descriptors
+        from ecu_studio.core.axis_arrays import CountAxis
+        from ecu_studio.core.tricore_refs import CallDescriptor
+        raw=bytes(256)
+        x=CountAxis(8,9,4,1,(1,2,3,4))
+        y=CountAxis(16,17,3,1,(2,4,6))
+        call=CallDescriptor(64,x,y,120,(200,),cell_width=2,cell_signed=None)
+        rows,unresolved=descriptor_rows(raw,{64:call})
+        self.assertEqual(len(rows),2)
+        self.assertEqual({r['datatype'] for r in rows},{'uint16','int16'})
+        self.assertEqual(rows[0]['shape'],[3,4])
+        self.assertTrue(all(r['type_ambiguous'] and not r['verified_function'] for r in rows))
+        self.assertEqual(unresolved,[])
+        empty=recognize_code_descriptors([(0,raw)])
+        self.assertEqual(empty['candidates'],[])
+
     def test_csv_import_through_real_backend(self):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/"synthetic.bin"
