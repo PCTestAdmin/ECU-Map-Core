@@ -1,7 +1,21 @@
 """Expose pre-fusion code-backed descriptors from the pinned Studio core."""
 from bisect import bisect_right
+import math
 from .context_transfer import _segments,mapped_digest
 from .studio_backend import _installed_version
+
+
+def _axis_summary(axis):
+    values=tuple(float(v) for v in axis.values)
+    if not values or not all(math.isfinite(v) for v in values):
+        raise ValueError('invalid axis values')
+    diff=[b-a for a,b in zip(values,values[1:])]
+    mean=sum(abs(v) for v in diff)/len(diff) if diff else 0.0
+    variance=sum((abs(v)-mean)**2 for v in diff)/len(diff) if diff else 0.0
+    return {'first':values[0],'last':values[-1],'span':max(values)-min(values),
+            'zero_step_fraction':sum(v==0 for v in diff)/len(diff) if diff else 0.0,
+            'nondecreasing_fraction':sum(v>=0 for v in diff)/len(diff) if diff else 0.0,
+            'step_regularity':1/(1+math.sqrt(variance)/max(mean,1e-30)) if diff else 0.0}
 
 
 def descriptor_rows(data,calls):
@@ -12,11 +26,11 @@ def descriptor_rows(data,calls):
     for at,c in sorted(calls.items()):
         nx=c.x_axis.count;ny=c.y_axis.count if c.y_axis else 1
         if not 1<=nx<=1024 or not 1<=ny<=1024 or nx*ny>65536:continue
-        axes=[{'offset':a.offset,'count':a.count,'width':a.width,'header_offset':a.header,'datatype_hypotheses':(['float32'] if a.dtype=='f32' else ['uint'+str(a.width*8),'int'+str(a.width*8)]),'byte_order':'not_applicable' if a.width==1 else 'little'} for a in (c.x_axis,c.y_axis) if a]
+        axes=[{'offset':a.offset,'count':a.count,'width':a.width,'header_offset':a.header,'datatype_hypotheses':(['float32'] if a.dtype=='f32' else ['uint'+str(a.width*8),'int'+str(a.width*8)]),'byte_order':'not_applicable' if a.width==1 else 'little','numeric_summary':_axis_summary(a)} for a in (c.x_axis,c.y_axis) if a]
         if any(not 0<=a['offset']<=len(data)-a['count']*a['width'] for a in axes):continue
         width=widths.get(at)
         nxt=bounds[bisect_right(bounds,at)] if bisect_right(bounds,at)<len(bounds) else len(data)
-        base={'data_offset':at,'shape':[ny,nx],'axes':axes,'routine_offset':None if c.pointer else c.callee,'call_sites':list(c.sites),'pointer_descriptor':c.pointer,'record':c.record,'prelookup':c.prelookup,'pre_scope':c.pre_scope,'axis_state':c.axis_state,'verified_function':False,'verified_axes':False,'width_source':'routine_load' if c.cell_width is not None and width==c.cell_width else 'upstream_boundary_or_routine_vote'}
+        base={'data_offset':at,'shape':[ny,nx],'axes':axes,'routine_offset':None if c.pointer else c.callee,'call_sites':list(c.sites),'pointer_descriptor':c.pointer,'record':c.record,'prelookup':c.prelookup,'pre_scope':c.pre_scope,'axis_state':c.axis_state,'verified_function':False,'verified_axes':False,'width_source':'routine_load' if c.cell_width is not None and width==c.cell_width else 'upstream_boundary_or_routine_vote','routine_group_id':c.callee,'routine_cell_width_known':c.cell_width is not None,'routine_cell_signed_known':c.cell_signed is not None,'curve_mode':c.curve}
         if width not in (1,2,4) or not 0<=at<=min(nxt,len(data))-nx*ny*width:
             unresolved.append(dict(base,reason='unresolved_cell_width'));continue
         types=(['int'+str(width*8)] if c.cell_signed is True else ['uint'+str(width*8)] if c.cell_signed is False else ['uint'+str(width*8),'int'+str(width*8)])
