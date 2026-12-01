@@ -39,3 +39,18 @@ deliberate test fixtures, not independently measured reference errors or real
 ECU disassembly. A separate integration test invokes actual adaptive retrieval.
 Keep all real data and learned weights local; independently reviewed ECU-family
 holdouts are still required.
+
+## Local reference evaluation
+
+`evaluate_fused_inventory(out, reviewed_inventory)` compares the four views
+(surface, context, blind fusion, final fusion) using exact typed mapped keys.
+It reports matched and missing reviewed keys, accepted correct/wrong names,
+abstentions, name agreement among accepted reviewed keys and reviewed-name
+recall over the reviewed inventory. Conflicting and unreviewed references are
+excluded. Names outside a partial reference are reported as unreviewed, not
+false positives. Use `complete_reference=True` only with an independently
+established exhaustive inventory for the candidate scope; unreviewed or
+conflicting records are rejected in this mode. This evaluator does not prove
+training/test independence: retain whole ECU lineages in local holdouts.
+The adaptive-rescue integration test uses synthetic model-training variations
+of the target shape to exercise the API, not an independent accuracy sample.

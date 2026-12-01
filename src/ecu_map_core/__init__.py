@@ -266,3 +266,10 @@ def recognize_function_names(*args, **kwargs):
     return run(*args, **kwargs)
 
 __all__ += ["recognize_function_names"]
+
+
+def evaluate_fused_inventory(*args, **kwargs):
+    from .function_fusion import evaluate_fused_inventory as run
+    return run(*args, **kwargs)
+
+__all__ += ["evaluate_fused_inventory"]

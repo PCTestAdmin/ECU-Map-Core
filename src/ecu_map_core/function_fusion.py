@@ -130,3 +130,62 @@ def recognize_function_names(segments,result,surface_model,context_model,*,code=
                 blind_named_count=sum(r["blind_name_hypothesis"] is not None for r in rows),
                 named_count=sum(r["name_hypothesis"] is not None for r in rows),
                 reference_only_keys=len(set(index)-seen),verified_function=False,verified_axes=False)
+
+
+def evaluate_fused_inventory(result,definitions,*,complete_reference=False,max_rows=100000):
+    """Compare all naming views to reviewed exact typed reference keys.
+
+    This evaluates agreement, not function verification. A partial reference
+    must never be treated as an exhaustive list of nonmatches. Caller attests
+    completeness only for the measured typed-key population.
+    """
+    if result.get("backend")!="fused_function_names" or result.get("address_kind")!="mapped_addresses" or definitions.get("address_kind")!="mapped_addresses" or not result.get("image_sha256") or result["image_sha256"]!=definitions.get("image_sha256"):
+        raise ValueError("evaluation image mismatch")
+    if type(complete_reference) is not bool or type(max_rows) is not int or not 1<=max_rows<=100000:
+        raise ValueError("invalid evaluation limits")
+    refs=definitions.get("candidates");annotations=result.get("annotations")
+    if not isinstance(refs,list) or not isinstance(annotations,list) or len(refs)>max_rows or len(annotations)>max_rows:
+        raise ValueError("evaluation row budget")
+    def key(r):
+        at,shape,kind,bo=_key(r)
+        if type(at) is not int or at<0 or len(shape)!=2 or any(type(n) is not int or not 1<=n<=1024 for n in shape) or kind not in _WIDTH or bo not in ("little","big","not_applicable") or (_WIDTH[kind]==1)!=(bo=="not_applicable"):
+            raise ValueError("invalid evaluation key")
+        return at,shape,kind,bo
+    names=defaultdict(set);unreviewed=set()
+    for r in refs:
+        k=key(r);name=r.get("name")
+        if r.get("reviewed") is not True or r.get("packed") is not True or not isinstance(name,str) or not name.strip() or len(name)>256:
+            unreviewed.add(k);continue
+        names[k].add(name)
+    conflicts={k for k,v in names.items() if len(v)!=1}
+    excluded=conflicts|unreviewed
+    if complete_reference and excluded:
+        raise ValueError("complete reference contains unreviewed or conflicting records")
+    truth={k:next(iter(v)) for k,v in names.items() if k not in excluded}
+    predictions={}
+    for r in annotations:
+        k=key(r)
+        if k in predictions:raise ValueError("duplicate evaluated key")
+        preds={"surface":r["surface"].get("name_hypothesis"),
+               "context":r["context_prediction"].get("name_hypothesis"),
+               "blind_fusion":r.get("blind_name_hypothesis"),
+               "final_fusion":r.get("name_hypothesis")}
+        if any(n is not None and (not isinstance(n,str) or not n.strip() or len(n)>256) for n in preds.values()):
+            raise ValueError("invalid predicted name")
+        predictions[k]=preds
+    matched=set(truth)&predictions.keys()
+    metrics={}
+    for method in ("surface","context","blind_fusion","final_fusion"):
+        correct=sum(predictions[k][method]==truth[k] for k in matched)
+        accepted=sum(predictions[k][method] is not None for k in matched)
+        other=sum(p[method] is not None for k,p in predictions.items() if k not in truth)
+        metrics[method]=dict(correct=correct,wrong=accepted-correct,abstained=len(matched)-accepted,
+                             named_reviewed=accepted,named_unreviewed=other,
+                             named_outside_complete_reference=other if complete_reference else None,
+                             name_agreement=correct/accepted if accepted else None,
+                             reviewed_name_recall=correct/len(truth) if truth else None)
+    return dict(schema_version=1,backend="function_naming_evaluation",
+                image_sha256=result["image_sha256"],complete_reference=complete_reference,
+                reviewed_keys=len(truth),matched_keys=len(matched),missing_reviewed_keys=len(truth)-len(matched),
+                candidate_keys=len(predictions),conflicting_reference_keys=len(conflicts),
+                unreviewed_reference_keys=len(unreviewed),metrics=metrics,verified_function=False)

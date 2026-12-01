@@ -2,7 +2,7 @@
 import copy
 import unittest
 from ecu_map_core import (fit_function_namer,fit_context_namer,recognize_function_names,
-                          build_naming_context,discover_adaptive_records)
+                          build_naming_context,discover_adaptive_records,evaluate_fused_inventory)
 from ecu_map_core.function_fusion import _decide
 from ecu_map_core.context_transfer import mapped_digest
 from test_context_namer import fixture
@@ -86,6 +86,32 @@ class FusionTests(unittest.TestCase):
         self.assertEqual(only["reference_only_keys"],1)
         self.assertEqual(len(only["annotations"]),1)
 
+    def test_inventory_evaluation_partial_and_complete(self):
+        target,segments,result,code=fixture(4,0,1)
+        fused=recognize_function_names(segments,result,self.surface,self.context,code=code)
+        row=dict(result["candidates"][0],reviewed=True,name=target["name"])
+        # One reviewed candidate not found, and other existing candidates
+        # are not covered by this partial reference.
+        missing=dict(row,address=segments[0][0]+900,name="missing_synthetic")
+        definitions=dict(address_kind="mapped_addresses",image_sha256=mapped_digest(segments),candidates=[row,missing])
+        scores=evaluate_fused_inventory(fused,definitions)
+        self.assertEqual((scores["reviewed_keys"],scores["matched_keys"],scores["missing_reviewed_keys"]),(2,1,1))
+        m=scores["metrics"]["blind_fusion"]
+        self.assertEqual((m["correct"],m["wrong"],m["abstained"]),(1,0,0))
+        self.assertEqual(m["reviewed_name_recall"],.5)
+        self.assertIsNone(m["named_outside_complete_reference"])
+        complete=evaluate_fused_inventory(fused,definitions,complete_reference=True)
+        self.assertEqual(complete["metrics"]["blind_fusion"]["named_outside_complete_reference"],m["named_unreviewed"])
+        conflict=dict(definitions,candidates=[row,dict(row,name="conflict")])
+        self.assertEqual(evaluate_fused_inventory(fused,conflict)["conflicting_reference_keys"],1)
+        with self.assertRaises(ValueError):evaluate_fused_inventory(fused,conflict,complete_reference=True)
+        with self.assertRaises(ValueError):evaluate_fused_inventory(fused,dict(definitions,image_sha256="wrong"))
+        wrong=reference(segments,row,"synthetic_isolated")
+        rejected=recognize_function_names(segments,result,self.surface,self.context,code=code,references=[wrong])
+        metrics=evaluate_fused_inventory(rejected,definitions)["metrics"]
+        self.assertEqual(metrics["blind_fusion"]["correct"],1)
+        self.assertEqual(metrics["final_fusion"]["abstained"],1)
+
     def test_actual_adaptive_reference_integration(self):
         src,dst,doc,address=adaptive_fixture(0,"changed")
         ref=discover_adaptive_records(src,dst,doc,same_lineage=True)
@@ -108,6 +134,20 @@ class FusionTests(unittest.TestCase):
         self.assertEqual(out["annotations"][0]["name_hypothesis"],r["name"])
         self.assertEqual(out["annotations"][0]["status"],"reference_corroborated")
         self.assertFalse(out["annotations"][0]["verified_function"])
+        # A context model trained with code evidence can reject a target
+        # whose code metadata is absent. A real adaptive reference can
+        # corroborate the still-supported surface hypothesis without
+        # reclassifying the result as blind recognition.
+        code_train=[dict(t,context=list(t["context"])) for t in train]
+        for t in code_train:t["context"][6]=1.
+        cm_code=fit_context_namer(code_train)
+        without=recognize_function_names(dst,result,sm,cm_code)
+        with_ref=recognize_function_names(dst,result,sm,cm_code,references=[ref])
+        self.assertIsNone(without["annotations"][0]["name_hypothesis"])
+        self.assertEqual(with_ref["annotations"][0]["name_hypothesis"],r["name"])
+        self.assertIsNone(with_ref["annotations"][0]["blind_name_hypothesis"])
+        self.assertEqual(with_ref["annotations"][0]["status"],"surface_reference_agreement")
+        print("FUSION_ADAPTIVE_RESCUE blind=0/1 reference_assisted=1/1",flush=True)
 
 
 if __name__=="__main__":unittest.main()
