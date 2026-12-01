@@ -136,14 +136,17 @@ The group, profile and map storage order must be independently established; the 
 
 ## Benchmarks
 
-**Verified v0.39 baseline** — [SDK matrix](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46734815319) · [Studio integration](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46734815460) · [offline wheel audit](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46734815356).
+**Verified v0.40 development commit** — [SDK matrix](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46736277557) · [Studio integration](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46736278021) · [offline wheel audit](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46736279157).
 
 | Validation | Earlier method | Improved method |
 | :--- | ---: | ---: |
 | Synthetic topology + context naming (v0.36) | 0 / 24 | 24 / 24 |
 | Synthetic changed/resized surfaces (v0.39) | 0 / 18 exact | 18 / 18 adaptive |
 | Synthetic incompatible surfaces (v0.39) | — | 6 / 6 abstained |
-| SDK regression suite (v0.39) | — | **237 passed** |
+| SDK regression suite (v0.40) | 237 | **239 passed** |
+| Knowledge search · 4,096 entries, 8 queries | 1.911 s scalar | **0.221 s batched** |
+
+**8.65× search speedup · matching decisions and ranked alternatives in the benchmark.** Median of three runs on Linux Python 3.10; index construction 1.46 s, excluded from query timing. [Benchmark log](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46736260953/job/142960843359).
 
 These are deliberately constructed tests, not independent OEM ECU recognition rates, production guarantees or head-to-head competitor measurements. For the latest v0.40 results, see the [current CI](https://github.com/PCTestAdmin/ECU-Map-Core/actions?query=branch%3Adevelop).
 
