@@ -25,6 +25,7 @@ jobs:
         run: |
           python -m pip download --only-binary=:all: --require-hashes --no-deps -r requirements/offline-linux-py312.lock --dest "$RUNNER_TEMP/wheels"
           python -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/wheels" .
+          python tools/audit_sdk_wheel.py "$RUNNER_TEMP"/wheels/ecu_map_core-*.whl
           python -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/wheels" ./studio-reference
           sha256sum "$RUNNER_TEMP"/wheels/*.whl
       - name: Install using local wheels only

@@ -70,3 +70,15 @@ Owner authorization does not replace third-party license compliance. Prefer
 an SDK-only source distribution with separately installed dependencies until
 an artifact-specific combined distribution review is complete. No private
 firmware, reference data or models are authorized for redistribution here.
+
+## SDK-only artifact gate
+
+The offline workflow now inspects the actual built SDK wheel with
+`tools/audit_sdk_wheel.py`. The archive must contain exactly the tracked
+package's Python source inventory and expected wheel metadata, with byte-for-byte
+source and license/notice checks, GPL-3.0-only SPDX expression, optional-only
+runtime requirements and a pure-Python wheel marker. Unexpected files (including
+firmware, reference files, private databases, data, models and native binaries)
+fail the gate. This is a technical inventory check, not an audit of every
+source line for embedded data or a legal clearance for external packages.
+The Studio and dependency wheels are not included in this SDK-only audit.
