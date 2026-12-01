@@ -1,8 +1,9 @@
 # Distribution and dependency gate
 
-ECU Map Core has no approved distribution license. Do not publish a release or
+The owner has selected GPL-3.0-only for ECU Map Core. See the root LICENSE
+and NOTICE and the SPDX package metadata. Do not publish a release or
 redistribute a combined SDK until copyright ownership, third-party rights,
-license choice and attribution have been reviewed and approved by the owner.
+and distribution obligations have been reviewed.
 The reviewed ECU Studio AI dependency is GPL-3.0-only; separate installation
 does not by itself resolve compatibility. This document is not legal advice.
 
@@ -21,5 +22,4 @@ records hashes, then installs into a fresh environment with --no-index and
 --only-binary=:all:. It tests the pinned package tree and synthetic recognition.
 No wheels are published or uploaded. This tests an offline installation from
 the exact artifacts resolved during one job; it is not yet a cross-run
-dependency lock or signed reproducible distribution. Those and owner license
-approval remain release gates. Never include private data or trained models.
+dependency lock or signed reproducible distribution. Those and confirmation of third-party distribution rights remain release gates. Never include private data or trained models.

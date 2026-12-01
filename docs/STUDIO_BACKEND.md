@@ -62,6 +62,8 @@ on synthetic firmware, with and without bundled definitions. This verifies
 the integration path, not the correctness of every map or real-ECU recall.
 Real private evaluation must be performed locally and kept outside Git.
 
+ECU Map Core and the separately installed upstream ECU Studio AI baseline
+are licensed GPL-3.0-only. See the root LICENSE and NOTICE.
 Use of the upstream engine is a runtime dependency of recognize(), not an
 independent reimplementation. GPL-3.0-only licensing obligations apply;
 before distributing a combined product or embedding it in proprietary

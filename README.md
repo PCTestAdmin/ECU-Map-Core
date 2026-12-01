@@ -290,10 +290,11 @@ or benchmark data. No private pretrained models or OEM files are included.
 
 ECU Studio AI is a separately installed GPL-3.0-only runtime dependency
 for the original and hybrid recognition paths. The original engine is not
-modified by this project. ECU Map Core does not yet specify its own
-distribution license. Review license compatibility and obtain any necessary
-permissions before distributing a combined SDK or integrating it into
-proprietary applications. See [licensing notes](docs/STUDIO_BACKEND.md).
+modified by this project. ECU Map Core is licensed under the GNU General Public License, version 3 only
+([GPL-3.0-only](LICENSE)). See [NOTICE](NOTICE) for upstream attribution.
+Review applicable license obligations and third-party rights before distributing
+a combined SDK or integrating it into proprietary applications. See the
+[release gate](docs/RELEASE_GATE.md) and [licensing notes](docs/STUDIO_BACKEND.md).
 
 ---
 
