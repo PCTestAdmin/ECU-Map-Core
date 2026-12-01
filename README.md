@@ -154,8 +154,9 @@ benchmark results stay outside Git. CI uses synthetic inputs; passing tests
 does not establish real-world detection accuracy.
 
 The development recognition backend uses ECU Studio AI 1.21.0-rc2 as a
-separately installed GPL-3.0-only dependency. ECU Map Core does not yet specify
-its own distribution license. Review license compatibility before distributing
+separately installed GPL-3.0-only dependency. ECU Map Core is licensed under the GNU General Public License, version 3 only
+([GPL-3.0-only](LICENSE)). See [NOTICE](NOTICE) for upstream attribution.
+Review applicable license obligations and third-party rights before distributing
 a combined SDK or integrating it into proprietary software.
 
 ECU Studio AI itself is not modified by this project.

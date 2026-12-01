@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,6 +7,8 @@ name = "ecu-map-core"
 version = "0.1.0"
 description = "Embeddable, read-only ECU calibration map discovery SDK"
 requires-python = ">=3.10"
+license = "GPL-3.0-only"
+license-files = ["LICENSE", "NOTICE"]
 dependencies = []
 
 [tool.setuptools.packages.find]

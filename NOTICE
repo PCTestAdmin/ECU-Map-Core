@@ -1,0 +1,19 @@
+ECU Map Core
+SPDX-License-Identifier: GPL-3.0-only
+
+The original ECU Map Core project code is licensed under the GNU General
+Public License, version 3 only. See LICENSE for the complete license text.
+Copyright remains with the respective rights holders and contributors.
+
+Upstream attribution:
+ECU Studio AI (PCTestAdmin/ECU-Studio-AI)
+https://github.com/PCTestAdmin/ECU-Studio-AI
+Reviewed baseline: 1.21.0-rc2, commit
+0df29ee6360f2efdfd195a058966ae7586e4c29c
+License: GPL-3.0-only
+The original Studio recognition engine is separately installed, not vendored.
+Its own copyright notices and third-party attributions remain applicable.
+
+Third-party dependencies and separately supplied firmware, definitions, data,
+and model weights remain subject to their own licenses and rights. This notice
+does not grant rights to any such material.
