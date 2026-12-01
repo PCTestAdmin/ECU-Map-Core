@@ -229,8 +229,8 @@ class KnowledgeBase:
         exclude=set(exclude_groups);only=None if only_groups is None else set(only_groups)
         for g in exclude|(only or set()):_text(g,"lineage")
         rows=[];cells=0
-        for id,digest,group,name,key,e,c,n in self._db.execute("""SELECT o.id,o.digest,i.lineage,o.name,
-            o.fingerprint,o.example_json,o.context_json,o.cells FROM observations o JOIN images i ON i.digest=o.digest
+        for id,digest,group,name,key,e,c,n,typed,axes in self._db.execute("""SELECT o.id,o.digest,i.lineage,o.name,
+            o.fingerprint,o.example_json,o.context_json,o.cells,o.typed_key,o.axes_json FROM observations o JOIN images i ON i.digest=o.digest
             WHERE o.profile=? AND o.revoked_reason IS NULL ORDER BY o.id""",(profile,)):
             if group in exclude or only is not None and group not in only:continue
             cells+=n
@@ -238,7 +238,7 @@ class KnowledgeBase:
             example=json.loads(e);context=json.loads(c)
             if fingerprint(_canonical(example))!=key:raise ValueError("stored fingerprint mismatch")
             row=dict(id=id,image_sha256=digest,group=group,name=name,example=example,context=context,
-                     reviewed=True,fingerprint=key)
+                     reviewed=True,fingerprint=key,typed_key=json.loads(typed),axes=json.loads(axes))
             _vector(row);rows.append(row)
         return rows
 

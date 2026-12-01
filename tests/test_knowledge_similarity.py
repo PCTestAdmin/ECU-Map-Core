@@ -1,5 +1,9 @@
 """All knowledge retrieval fixtures are synthetic."""
 import tempfile
+import copy
+import numpy as np
+from ecu_map_core.knowledge_similarity import SimilarityIndex
+from ecu_map_core.semantic import fingerprint
 import struct
 import unittest
 from pathlib import Path
@@ -90,6 +94,51 @@ class SimilarityTests(unittest.TestCase):
         self.assertEqual(prioritize_review(same,fake)["items"][0]["reason"],"knowledge_model_disagreement")
         with self.assertRaises(ValueError):prioritize_review(same,dict(fake,image_sha256="wrong"))
         self.assertEqual(prioritize_review(same)["pending"],0)
+
+
+    def test_vectorized_parity_and_native_guard(self):
+        rows=[]
+        for i in range(40):
+            e=example(6+i%7,i%13,i%2)
+            if i%3==0:
+                e=dict(e,axes=[e["axes"][0]],values=e["values"][:len(e["axes"][0])])
+            if i%4==0:e=dict(e,axes=[list(reversed(x)) for x in e["axes"]])
+            if i%5==0:e=dict(e,values=[100]*len(e["values"]))
+            rows.append(dict(id=i,image_sha256=str(i),group="family",name=str(i%4),fingerprint=fingerprint(e),example=e))
+        idx=SimilarityIndex(rows,profile="test")
+        for r in rows:
+            for resize in (True,False):
+                a=idx.search(r["example"],group="family",engine="scalar",allow_resize=resize)
+                b=idx.search(r["example"],group="family",engine="vectorized",allow_resize=resize)
+                self.assertEqual((a["status"],a["name_hypothesis"],a["compared"]),(b["status"],b["name_hypothesis"],b["compared"]))
+                self.assertEqual([x["observation_id"] for x in a["alternatives"]],[x["observation_id"] for x in b["alternatives"]])
+                for x,y in zip(a["alternatives"],b["alternatives"]):
+                    self.assertAlmostEqual(x["distance"],y["distance"],places=12)
+        e=dict(axes=[list(range(64))],values=[100+i for i in range(64)],datatype="UWORD",storage_order="ROW_DIR")
+        r=dict(id=100,image_sha256="a",group="family",name="ramp",fingerprint=fingerprint(e),example=e)
+        idx=SimilarityIndex([r],profile="test")
+        q=copy.deepcopy(e);q["values"][2]+=500
+        self.assertEqual(idx.search(q,group="family",native_guard=False)["name_hypothesis"],"ramp")
+        self.assertEqual(idx.search(q,group="family")["status"],"native_detail_conflict")
+
+    def test_headerless_axis_anchor_recovery(self):
+        idx=self.db.similarity_index(profile="test")
+        s,r,d=mapped(example(8,5),90000)
+        raw=b"\xA5"*31+s[0][1]+b"\xAA"*17;target=[(90000,raw)]
+        out=idx.discover_axis_anchors(target,group="family",storage_order="ROW_DIR")
+        self.assertEqual(len(out["candidates"]),1)
+        self.assertEqual(out["candidates"][0]["address"],90000+31+24)
+        self.assertEqual(out["candidates"][0]["name"],"synthetic_a")
+        self.assertFalse(out["candidates"][0]["verified_function"])
+        self.assertIsNone(idx.discover_axis_anchors(target,storage_order="ROW_DIR")["candidates"][0]["name"])
+        self.assertEqual(idx.discover_axis_anchors(target,group="family")["candidates"],[])
+        duplicate=idx.discover_axis_anchors(target+[(120000,raw)],group="family",storage_order="ROW_DIR")
+        self.assertEqual(len(duplicate["ambiguous"]),2)
+        self.assertTrue(all(x["name"] is None for x in duplicate["ambiguous"]))
+        cut=31+24
+        gap=idx.discover_axis_anchors([(90000,raw[:cut]),(100000,raw[cut:])],group="family",storage_order="ROW_DIR")
+        self.assertEqual(gap["candidates"],[])
+        with self.assertRaises(ValueError):idx.discover_axis_anchors(target,storage_order="ROW_DIR",max_search_bytes=1)
 
 
 if __name__=="__main__":unittest.main()

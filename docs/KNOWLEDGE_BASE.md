@@ -96,3 +96,24 @@ prioritizes disagreement, ambiguity, unknowns and layout issues; it never
 creates reviewed records. Review and ingest explicitly using the existing API.
 The synthetic resize/drift matrix compares exact lookup and adaptive search;
 no real ECU recognition rate or manufacturer identity is established.
+
+## v0.40: vectorized retrieval and native-knot validation
+
+The default search evaluates the same coarse metric in bounded NumPy blocks,
+partitioned by datatype and axis direction. No approximate nearest-neighbor
+filter can hide a competing label. The scalar implementation remains available
+with `engine="scalar"` for parity testing. The final accepted winner and its
+same-lineage corroborating match must also pass bidirectional interpolation at
+original knots. This catches local changes hidden by the 16-point grid;
+`native_guard=False` is a comparison-only option. A failed guard abstains,
+never promotes the runner-up. Related-image ranking also checks native detail.
+
+`index.discover_axis_anchors(segments, group="local-lineage-A", storage_order="ROW_DIR")`
+searches exact complete typed contiguous axes from reviewed stored layouts,
+then checks a changed payload at the following address. It requires no count
+header, original source firmware or prior blind candidate. Only unchanged
+axis vectors and geometry are eligible; 2D storage order must be independently
+established. Weak anchors, external axes, duplicate locations, name conflicts,
+large payload changes and mapped gaps cannot provide a named result. Outputs
+are reference-assisted hypotheses, separate from blind discovery. All work is
+bounded; no real ECU benchmark is claimed.
