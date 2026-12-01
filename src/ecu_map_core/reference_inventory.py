@@ -37,7 +37,7 @@ def packed_reference(image, ref, axes, layouts, order):
     if any(type(n) is not int or not 1<=n<=1024 for n in dims.values()) or math.prod(dims.values())>65536:
         raise ValueError('invalid dimensions')
     mode={a[0] for a in ref.axes}
-    axis_rows={};counts={};ptr=ref.address;payload=None;counted=0
+    axis_rows={};counts={};ptr=ref.address;payload=None;counted=0;count_fields=[]
     if mode=={'COM_AXIS'}:
         fields=list(_fields(layouts[ref.layout]))
         if len(fields)!=1 or fields[0][0]!='FNC_VALUES':
@@ -69,7 +69,9 @@ def packed_reference(image, ref, axes, layouts, order):
             axis=key[-1]
             if axis not in dims or axis in counts or typ=='FLOAT32_IEEE' or _decode(image,ptr,1,typ,order)[0]!=dims[axis]:
                 raise ValueError('inline count mismatch')
-            counts[axis]=dims[axis];counted+=1;ptr+=w
+            counts[axis]=dims[axis];counted+=1
+            count_fields.append([ptr-ref.address,TYPE_NAMES[typ],_bo(typ,order),dims[axis]])
+            ptr+=w
         elif key.startswith('AXIS_PTS_'):
             axis=key[-1]
             if axis not in counts or axis in axis_rows or f[3:]!=['INDEX_INCR','DIRECT']:
@@ -94,7 +96,7 @@ def packed_reference(image, ref, axes, layouts, order):
                    axes=[axis_rows[a] for a in dims],external=mode=={'COM_AXIS'},
                    packed=True,reviewed=False,
                    evidence_grade='size_corroborated' if ref.blob_size is not None else 'count_corroborated_no_blob',
-                   raw_counts=counted)
+                   raw_counts=counted,count_fields=count_fields)
     return payload
 
 
