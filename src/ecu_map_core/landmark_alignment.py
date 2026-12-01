@@ -116,15 +116,18 @@ def _merge(rows, *, mode='union'):
         if mode=='agreement' and len(methods)<2:continue
         names=sorted({n for r in rr for n in r['name_alternatives']})
         counts={len(r['axes']) for r in rr}
-        axes=[];conflict=len(counts)>1
-        if not conflict:
+        axes=[];conflict=len(counts)>1 or any(r.get('axis_conflict',False) for r in rr)
+        if len(counts)==1:
             for i in range(next(iter(counts))):
                 opts={(a['address'],a['count'],a['datatype'],a['byte_order'])
                       for r in rr if (a:=r['axes'][i])['address'] is not None}
                 if len(opts)==1:
                     a,n,t,b=next(iter(opts));axes.append({'address':a,'count':n,'datatype':t,'byte_order':b})
                 else:
-                    axes.append({'address':None,'count':None,'datatype':None,'byte_order':None})
+                    meta={(r['axes'][i]['count'],r['axes'][i]['datatype'],r['axes'][i]['byte_order']) for r in rr if r['axes'][i]['count'] is not None}
+                    n,t,b=next(iter(meta)) if len(meta)==1 else (None,None,None)
+                    axes.append({'address':None,'count':n,'datatype':t,'byte_order':b})
+                    if len(meta)>1:conflict=True
                     if len(opts)>1:conflict=True
         name=names[0] if len(names)==1 and not conflict and any(r.get('name')==names[0] for r in rr) else None
         out.append({'address':at,'shape':list(shape),'datatype':kind,'byte_order':bo,
