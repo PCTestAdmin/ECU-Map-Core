@@ -36,7 +36,11 @@ combined reference library against a relocated record with altered payload
 and surroundings plus a same-prefix dissimilar decoy. Separate tests check
 duplicate positions, conflicting names, cross-lineage abstention, mapped
 gaps, source identity, budget limits and unchanged hybrid population.
-This is a constructed capability check, not a measured real-firmware gain.
+A second deterministic matrix exercises uint16 little-endian, int16 big-endian,
+uint32 big-endian and float32 little-endian records under exact, altered,
+dissimilar and duplicate target conditions (16 cases). It prints exact-key
+and correct-name counts, plus unexpected proposals for each of the four
+methods. This is a constructed capability check, not a measured real-firmware gain.
 
 Public inspiration:
 - https://www.evc.de/en/service/q1607.asp

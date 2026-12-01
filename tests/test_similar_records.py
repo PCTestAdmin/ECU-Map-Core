@@ -89,5 +89,64 @@ class SimilarReferenceTests(unittest.TestCase):
         self.assertEqual(hybrid,before)
 
 
+
+    def test_comparison_matrix(self):
+        # Four data encodings x four conditions. Deterministic generated
+        # records, not real ECU firmware or a calibrated validation set.
+        totals = {m: [0,0,0] for m in ("exact","linked","library","similar")}
+        for index,(kind,order,fmt) in enumerate((
+            ("uint16","little","H"),("int16","big","h"),
+            ("uint32","big","I"),("float32","little","f"),
+        )):
+            rng=random.Random(550+index)
+            endian="<" if order=="little" else ">"
+            nx,ny=8+index,3+index%2
+            x=[101+79*i+3*i*i for i in range(nx)]
+            y=[35+127*i for i in range(ny)]
+            prefix=struct.pack(endian+"H"*(2+nx+ny),nx,ny,*x,*y)
+            n=nx*ny
+            old=[100+i*19+(i%5)*7 for i in range(n)]
+            if kind=="int16": old=[v-300 for v in old]
+            if kind=="float32": old=[v/8 for v in old]
+            changed=[v+(-1 if i%2 else 1)*(1+i%3) for i,v in enumerate(old)]
+            pack=lambda v:struct.pack(endian+str(n)+fmt,*v)
+            source=[(10000,rng.randbytes(67)+prefix+pack(old)+rng.randbytes(79))]
+            start=10067
+            address=start+len(prefix)
+            name="synthetic_"+kind
+            row=dict(record_start=start,address=address,shape=[ny,nx],datatype=kind,byte_order=order,
+                     name=name,packed=True,reviewed=True,axes=[
+                         dict(address=start+4,count=nx,datatype="uint16",byte_order=order),
+                         dict(address=start+4+nx*2,count=ny,datatype="uint16",byte_order=order)])
+            definitions=dict(address_kind="mapped_addresses",image_sha256=mapped_digest(source),candidates=[row])
+            for case in ("exact","changed","different","duplicate"):
+                with self.subTest(kind=kind,case=case):
+                    values=old if case=="exact" else list(reversed(old)) if case=="different" else changed
+                    target=[(50000,rng.randbytes(29)+prefix+pack(values)+rng.randbytes(89))]
+                    wanted=50029+len(prefix)
+                    if case=="duplicate":
+                        target.append((70000,prefix+pack(changed)))
+                    results={
+                        "exact": discover_named_templates(source,target,definitions,same_lineage=True),
+                        "linked": transfer_linked_records(source,target,definitions,same_lineage=True),
+                        "library": recognize_reference_library(target,[dict(segments=source,definitions=definitions,same_lineage=True)]),
+                        "similar": discover_similar_records(source,target,definitions,same_lineage=True),
+                    }
+                    positive=case in ("exact","changed")
+                    for method,result in results.items():
+                        records=result["candidates"]
+                        correct=[r for r in records if positive and
+                                 (r["address"],r["shape"],r["datatype"],r["byte_order"])==
+                                 (wanted,[ny,nx],kind,order)]
+                        totals[method][0]+=len(correct)
+                        totals[method][1]+=sum(r.get("name")==name for r in correct)
+                        totals[method][2]+=len(records)-len(correct)
+                        if method=="similar" and case=="duplicate":
+                            self.assertEqual(len(result["ambiguous"]),2)
+        print("SIMILAR_RECORD_MATRIX exact/changed positives=8, negative/ambiguous=8:",totals,flush=True)
+        self.assertEqual(totals,{"exact":[4,4,0],"linked":[4,4,0],
+                                 "library":[4,4,0],"similar":[8,8,0]})
+
+
 if __name__ == "__main__":
     unittest.main()
