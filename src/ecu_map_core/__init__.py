@@ -5,7 +5,7 @@ __all__ = ["Candidate", "ScanConfig", "ScanResult", "scan", "FeatureModel"]
 from .layouts import LayoutSpec, LayoutCandidate, LayoutScanResult, PROFILES, scan_layouts
 
 __all__ += ["LayoutSpec", "LayoutCandidate", "LayoutScanResult", "PROFILES", "scan_layouts"]
-__version__ = "0.27.0"
+__version__ = "0.28.0"
 
 from .sdk import analyze
 __all__ += ["analyze"]
@@ -102,3 +102,10 @@ def search_reference_bank(*args, **kwargs):
     return run(*args, **kwargs)
 
 __all__ += ["discover_named_templates", "search_reference_bank"]
+
+
+def transfer_linked_records(*args, **kwargs):
+    from .linked_transfer import transfer_linked_records as run
+    return run(*args, **kwargs)
+
+__all__ += ["transfer_linked_records"]
