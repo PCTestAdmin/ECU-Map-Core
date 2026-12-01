@@ -2,7 +2,7 @@
 
 **Headless ECU calibration recognition SDK for third-party applications.**
 
-![Development version](https://img.shields.io/badge/development-v0.29.0-blue)
+![Development version](https://img.shields.io/badge/development-v0.30.0-blue)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
 ![Execution](https://img.shields.io/badge/execution-local%20%26%20offline-green)
 ![Access](https://img.shields.io/badge/firmware-read--only-green)
@@ -14,11 +14,11 @@ independent binary analysis and locally trained machine learning.
 The project is a reusable SDK, not a calibration editor, GUI, chatbot or
 flashing tool. It is developed separately from ECU Studio AI.
 
-> **Development status:** `develop` is the permanent active development branch. v0.29.0 is an experimental development build
+> **Development status:** `develop` is the permanent active development branch. v0.30.0 is an experimental development build
 > available directly on `develop`.
-> Previous v0.26 [SDK tests](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46454284051)
-> and [upstream integration tests](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46454284025)
-> passed for the v0.26 implementation; v0.29 full CI validation is pending. This is not a production release or
+> Previous v0.29 [SDK tests](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46608142428)
+> and [upstream integration tests](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46608142290)
+> passed; v0.30 full CI validation is pending. This is not a production release or
 > a certified real-ECU accuracy result. The default branch remains v0.1.0.
 
 ## What it does
@@ -27,6 +27,7 @@ flashing tool. It is developed separately from ECU Studio AI.
 | --- | --- |
 | Map and curve discovery | Original ECU Studio scanner plus independent packed-layout search |
 | Data types and geometry | Signed/unsigned 8-, 16- and 32-bit values, Float32, mixed axis types; layout-dependent |
+| Family-aware detection | Content-defined reference routing, relative count/axis-edge profiles and repeated template evidence |
 | Candidate ranking | Optional local gradient-boosted models, including a 60-feature axis-aware hybrid model |
 | Special-record recovery | Bounded flat axes, Float32 curves and single records between neighboring record hypotheses |
 | Constant storage | Headerless repeated-cell intervals with alternative geometries |
@@ -52,7 +53,7 @@ flowchart TD
     B --> H["Optional special-record and constant-storage evidence"]
     G --> I["Structured results for host"]
     H --> I
-    J["Reviewed source references"] --> K["Separate reference library and multi-landmark axis relocation"]
+    J["Reviewed source references"] --> K["Reference routing, family profiles and local reference library"]
     K --> I
 ```
 
@@ -151,6 +152,8 @@ addresses supplied by the caller.
 | `recognize_hybrid()` | Combined blind search; optional schema-3 or schema-5 local ranking |
 | `special_record_evidence()` | Additional unranked rare-layout hypotheses |
 | `constant_block_evidence()` | Separate repeated-cell storage evidence; optional schema-4 model |
+| `recognize_family_evidence()` | Automatically routed family profiles and direct pre-fusion code evidence |
+| `recognize_code_descriptors()` | Original TriCore call-descriptor hypotheses with sign alternatives |
 | `ingest_reference_inventory()` | Expanded mapped source metadata with separate size/count evidence grades |
 | `recognize_reference_library()` | Combined template and landmark name/axis hypotheses, selectable review mode |
 | `transfer_linked_records()` | Reference-assisted payload, name and ordered axis-storage hypotheses |
@@ -165,6 +168,7 @@ addresses supplied by the caller.
 | Setup and original engine | [Studio backend](docs/STUDIO_BACKEND.md) |
 | Hybrid recognition and local training | [Hybrid recognition](docs/HYBRID_RECOGNITION.md) · [Axis-aware ranking](docs/AXIS_AWARE_RANKING.md) |
 | Special layouts and headerless storage | [Special records](docs/SPECIAL_RECORD_RECOVERY.md) · [Constant storage](docs/CONSTANT_STORAGE.md) · [Vectorized discovery](docs/VECTORIZED_DISCOVERY.md) |
+| Family-aware discovery | [Family intelligence](docs/FAMILY_INTELLIGENCE.md) |
 | Reference-assisted recognition | [Reference intelligence library](docs/REFERENCE_LIBRARY.md) · [Linked map and axis transfer](docs/LINKED_TRANSFER.md) · [Template bank](docs/TEMPLATE_BANK.md) · [Anchored transfer](docs/ANCHOR_TRANSFER.md) · [Context ranking and transfer](docs/CONTEXT_RANKING.md) |
 | Code intelligence and axes | [Static code evidence](docs/CODE_INTELLIGENCE.md) · [TriCore](docs/TRICORE.md) · [Lookup flow](docs/LOOKUP_FLOW.md) · [External axes](docs/AXIS_INTELLIGENCE.md) |
 | Definition files and physical values | [Reference ingestion](docs/REFERENCE_INGESTION.md) · [Definition interoperability](docs/DEFINITIONS.md) · [SDK](docs/SDK.md) |
@@ -190,6 +194,14 @@ and local matching between ordered unique landmarks. Combine exact templates
 and local alignment via `recognize_reference_library()`, retaining source
 name conflicts and unresolved axes. These are assisted hypotheses, not a
 new autonomous accuracy claim.
+
+## Family-aware recognition
+
+Use `recognize_family_evidence(target_segments, sources, hybrid=hybrid)` to
+route to a similar local source image, apply learned count/axis-edge layouts
+and retain the actual Studio pre-fusion call descriptors. The extra evidence
+is not silently scored by the old hybrid model. Reference similarity is not
+lineage proof. See [family intelligence](docs/FAMILY_INTELLIGENCE.md).
 
 ## Validation and development
 
