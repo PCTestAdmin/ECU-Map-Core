@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="300" viewBox="0 0 1120 300" role="img" aria-labelledby="title desc">
+  <title id="title">ECU Map Core — calibration intelligence</title>
+  <desc id="desc">Dark graphite project banner with an abstract calibration heatmap and data flow.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#101c29"/><stop offset="1" stop-color="#08111c"/></linearGradient>
+    <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#8ba9bd" stroke-opacity=".08"/></pattern>
+    <linearGradient id="line"><stop stop-color="#28b7e7"/><stop offset="1" stop-color="#8ef0c0"/></linearGradient>
+  </defs>
+  <rect x="1" y="1" width="1118" height="298" rx="22" fill="url(#bg)" stroke="#31465a"/>
+  <rect x="2" y="2" width="1116" height="296" rx="21" fill="url(#grid)"/>
+  <rect x="36" y="39" width="5" height="222" rx="2.5" fill="url(#line)"/>
+  <g font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+    <text x="64" y="66" fill="#8ef0c0" font-size="15" font-weight="650" letter-spacing="3.3">OPEN SOURCE / LOCAL SDK</text>
+    <text x="60" y="135" fill="#f3f8ff" font-size="66" font-weight="750" letter-spacing="-2">ECU Map Core</text>
+    <text x="64" y="180" fill="#b9cddd" font-size="25" font-weight="500">Calibration discovery &amp; intelligence</text>
+    <text x="64" y="226" fill="#7898ae" font-size="16" letter-spacing=".6">BINARY ANALYSIS  ·  LOCAL LEARNING  ·  READ-ONLY</text>
+  </g>
+  <g transform="translate(744 39)">
+    <rect x="0" y="0" width="337" height="222" rx="14" fill="#0b1622" stroke="#354d60"/>
+    <text x="19" y="28" fill="#9ab5c7" font-size="11" font-family="monospace" letter-spacing="2">CALIBRATION / SURFACE</text>
+    <rect x="19" y="45" width="25" height="20" rx="3" fill="hsl(200.0,68%,32.0%)"/>
+    <rect x="47" y="45" width="25" height="20" rx="3" fill="hsl(187.8,68%,33.9%)"/>
+    <rect x="75" y="45" width="25" height="20" rx="3" fill="hsl(175.5,68%,35.8%)"/>
+    <rect x="103" y="45" width="25" height="20" rx="3" fill="hsl(163.3,68%,37.8%)"/>
+    <rect x="131" y="45" width="25" height="20" rx="3" fill="hsl(151.0,68%,39.7%)"/>
+    <rect x="159" y="45" width="25" height="20" rx="3" fill="hsl(138.8,68%,41.6%)"/>
+    <rect x="187" y="45" width="25" height="20" rx="3" fill="hsl(126.5,68%,43.5%)"/>
+    <rect x="215" y="45" width="25" height="20" rx="3" fill="hsl(114.3,68%,45.4%)"/>
+    <rect x="243" y="45" width="25" height="20" rx="3" fill="hsl(102.0,68%,47.3%)"/>
+    <rect x="271" y="45" width="25" height="20" rx="3" fill="hsl(89.8,68%,49.3%)"/>
+    <rect x="19" y="68" width="25" height="20" rx="3" fill="hsl(192.7,68%,33.1%)"/>
+    <rect x="47" y="68" width="25" height="20" rx="3" fill="hsl(180.4,68%,35.1%)"/>
+    <rect x="75" y="68" width="25" height="20" rx="3" fill="hsl(168.2,68%,37.0%)"/>
+    <rect x="103" y="68" width="25" height="20" rx="3" fill="hsl(155.9,68%,38.9%)"/>
+    <rect x="131" y="68" width="25" height="20" rx="3" fill="hsl(143.7,68%,40.8%)"/>
+    <rect x="159" y="68" width="25" height="20" rx="3" fill="hsl(131.4,68%,42.7%)"/>
+    <rect x="187" y="68" width="25" height="20" rx="3" fill="hsl(119.2,68%,44.6%)"/>
+    <rect x="215" y="68" width="25" height="20" rx="3" fill="hsl(106.9,68%,46.6%)"/>
+    <rect x="243" y="68" width="25" height="20" rx="3" fill="hsl(94.7,68%,48.5%)"/>
+    <rect x="271" y="68" width="25" height="20" rx="3" fill="hsl(82.4,68%,50.4%)"/>
+    <rect x="19" y="91" width="25" height="20" rx="3" fill="hsl(185.3,68%,34.3%)"/>
+    <rect x="47" y="91" width="25" height="20" rx="3" fill="hsl(173.1,68%,36.2%)"/>
+    <rect x="75" y="91" width="25" height="20" rx="3" fill="hsl(160.8,68%,38.1%)"/>
+    <rect x="103" y="91" width="25" height="20" rx="3" fill="hsl(148.6,68%,40.0%)"/>
+    <rect x="131" y="91" width="25" height="20" rx="3" fill="hsl(136.3,68%,42.0%)"/>
+    <rect x="159" y="91" width="25" height="20" rx="3" fill="hsl(124.0,68%,43.9%)"/>
+    <rect x="187" y="91" width="25" height="20" rx="3" fill="hsl(111.8,68%,45.8%)"/>
+    <rect x="215" y="91" width="25" height="20" rx="3" fill="hsl(99.6,68%,47.7%)"/>
+    <rect x="243" y="91" width="25" height="20" rx="3" fill="hsl(87.3,68%,49.6%)"/>
+    <rect x="271" y="91" width="25" height="20" rx="3" fill="hsl(75.0,68%,51.5%)"/>
+    <rect x="19" y="114" width="25" height="20" rx="3" fill="hsl(177.9,68%,35.5%)"/>
+    <rect x="47" y="114" width="25" height="20" rx="3" fill="hsl(165.7,68%,37.4%)"/>
+    <rect x="75" y="114" width="25" height="20" rx="3" fill="hsl(153.4,68%,39.3%)"/>
+    <rect x="103" y="114" width="25" height="20" rx="3" fill="hsl(141.2,68%,41.2%)"/>
+    <rect x="131" y="114" width="25" height="20" rx="3" fill="hsl(128.9,68%,43.1%)"/>
+    <rect x="159" y="114" width="25" height="20" rx="3" fill="hsl(116.7,68%,45.0%)"/>
+    <rect x="187" y="114" width="25" height="20" rx="3" fill="hsl(104.5,68%,47.0%)"/>
+    <rect x="215" y="114" width="25" height="20" rx="3" fill="hsl(92.2,68%,48.9%)"/>
+    <rect x="243" y="114" width="25" height="20" rx="3" fill="hsl(79.9,68%,50.8%)"/>
+    <rect x="271" y="114" width="25" height="20" rx="3" fill="hsl(67.7,68%,52.7%)"/>
+    <rect x="19" y="137" width="25" height="20" rx="3" fill="hsl(170.6,68%,36.6%)"/>
+    <rect x="47" y="137" width="25" height="20" rx="3" fill="hsl(158.3,68%,38.5%)"/>
+    <rect x="75" y="137" width="25" height="20" rx="3" fill="hsl(146.1,68%,40.4%)"/>
+    <rect x="103" y="137" width="25" height="20" rx="3" fill="hsl(133.8,68%,42.4%)"/>
+    <rect x="131" y="137" width="25" height="20" rx="3" fill="hsl(121.6,68%,44.3%)"/>
+    <rect x="159" y="137" width="25" height="20" rx="3" fill="hsl(109.3,68%,46.2%)"/>
+    <rect x="187" y="137" width="25" height="20" rx="3" fill="hsl(97.1,68%,48.1%)"/>
+    <rect x="215" y="137" width="25" height="20" rx="3" fill="hsl(84.8,68%,50.0%)"/>
+    <rect x="243" y="137" width="25" height="20" rx="3" fill="hsl(72.6,68%,51.9%)"/>
+    <rect x="271" y="137" width="25" height="20" rx="3" fill="hsl(60.3,68%,53.9%)"/>
+    <rect x="19" y="160" width="25" height="20" rx="3" fill="hsl(163.3,68%,37.8%)"/>
+    <rect x="47" y="160" width="25" height="20" rx="3" fill="hsl(151.0,68%,39.7%)"/>
+    <rect x="75" y="160" width="25" height="20" rx="3" fill="hsl(138.8,68%,41.6%)"/>
+    <rect x="103" y="160" width="25" height="20" rx="3" fill="hsl(126.5,68%,43.5%)"/>
+    <rect x="131" y="160" width="25" height="20" rx="3" fill="hsl(114.3,68%,45.4%)"/>
+    <rect x="159" y="160" width="25" height="20" rx="3" fill="hsl(102.0,68%,47.3%)"/>
+    <rect x="187" y="160" width="25" height="20" rx="3" fill="hsl(89.8,68%,49.3%)"/>
+    <rect x="215" y="160" width="25" height="20" rx="3" fill="hsl(77.5,68%,51.2%)"/>
+    <rect x="243" y="160" width="25" height="20" rx="3" fill="hsl(65.3,68%,53.1%)"/>
+    <rect x="271" y="160" width="25" height="20" rx="3" fill="hsl(53.0,68%,55.0%)"/>
+    <path d="M19 202H318" stroke="#33495a"/>
+    <circle cx="25" cy="210" r="3" fill="#8ef0c0"/>
+    <text x="36" y="214" font-family="monospace" font-size="10" fill="#92aebf">READ ONLY  /  TRACEABLE EVIDENCE</text>
+  </g>
+</svg>

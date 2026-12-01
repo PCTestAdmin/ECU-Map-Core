@@ -1,162 +1,197 @@
-# ECU Map Core
+<div align="center">
 
-**Headless ECU calibration recognition SDK for third-party applications.**
+<img src="docs/assets/ecu-map-core.svg" alt="ECU Map Core — calibration discovery and intelligence" width="100%">
 
-![Development version](https://img.shields.io/badge/development-v0.32.0-blue)
-![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
-![Execution](https://img.shields.io/badge/execution-local%20%26%20offline-green)
-![Access](https://img.shields.io/badge/firmware-read--only-green)
+**Discover. Understand. Reuse.**
 
-ECU Map Core is a local, embeddable SDK for discovering and analyzing ECU
-calibration maps, curves and axes. It combines the original ECU Studio AI
-recognition engine with independent binary analysis and locally trained
-machine learning.
+A local, read-only Python SDK for ECU calibration recognition and intelligent function naming.
 
-Designed for integration into other applications, not as another calibration
-editor. No GUI, cloud AI service, firmware modification or flashing.
+[![Develop](https://img.shields.io/badge/develop-v0.40.0-38bdf8?style=flat-square)](https://github.com/PCTestAdmin/ECU-Map-Core/tree/develop)
+[![SDK tests](https://github.com/PCTestAdmin/ECU-Map-Core/actions/workflows/tests.yml/badge.svg?branch=develop)](https://github.com/PCTestAdmin/ECU-Map-Core/actions/workflows/tests.yml)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
+[![License](https://img.shields.io/badge/license-GPL--3.0--only-16a34a?style=flat-square)](LICENSE)
+[![Local](https://img.shields.io/badge/runtime-offline-0d9488?style=flat-square)](#privacy--license)
 
-## Project status
+[**Get started**](#quick-start) &nbsp;·&nbsp; [Architecture](#architecture) &nbsp;·&nbsp; [Features](#capabilities) &nbsp;·&nbsp; [Benchmarks](#benchmarks) &nbsp;·&nbsp; [Documentation](#documentation)
 
-| | Version | Source |
-| --- | --- | --- |
-| Active development | **v0.32.0** | [Development branch](https://github.com/PCTestAdmin/ECU-Map-Core/tree/develop) |
-| Default branch | v0.1.0 | Early independent prototype on `main` |
+</div>
 
-The v0.26 development implementation passed both
-[SDK tests](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46454284051)
-and [ECU Studio integration tests](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46454284025).
-The v0.29 development version passed both SDK and upstream integration CI. v0.30 passed both CI suites. v0.32 adds a separately ranked pre-fusion code-descriptor path for autonomous code-only discoveries. Both the SDK and upstream integration CI suites passed for the current development commit. It is not merged into `main` or released for production use.
-The current SDK features below refer to `develop`, the permanent active development branch. Previous feature branches and pull requests are retained as development history.
+> [!IMPORTANT]
+> **Active development is on [`develop`](https://github.com/PCTestAdmin/ECU-Map-Core/tree/develop).** The default branch `main` still contains the original v0.1 prototype. The capabilities below describe the v0.40 development SDK, not a production release. Follow the branch-specific installation steps.
 
-**[Read the current SDK documentation and installation guide](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/README.md)**
+## Capabilities
 
-## Recognition capabilities
+| Discover | Understand | Reuse |
+| :--- | :--- | :--- |
+| Hybrid recognition: ECU Studio AI + independent binary scanning | Locally trained topology and graph-context naming | Persistent SQLite knowledge base |
+| Mixed-width inline layouts, curves and axis hypotheses | Shared axes, table neighborhoods and code-routine evidence | Exact and adaptive reference retrieval |
+| Special layouts, constant storage and pre-fusion code descriptors | Auditable fusion, alternatives and abstention | Changed/resized surfaces and related-image ranking |
+| Raw BIN, Intel HEX, Motorola S-record | Supported A2L, XDF, CSV and RomRaider subsets | Review queue and lineage-separated evaluation |
 
-| Feature | Description |
-| --- | --- |
-| Original recognition engine | Direct use of the reviewed ECU Studio AI core |
-| Family-aware detection | Content-based reference selection and locally learned inline layout profiles |
-| Hybrid discovery | Combines original results with independent packed-layout detection |
-| Local AI ranking | Optional local tree ensemble combining 60, 76 and 88-feature views of the same blind candidate population |
-| Special-record recovery | Flat-axis records, Float32 curves and bracketed layout hypotheses |
-| Constant storage | Headerless repeated-cell intervals with alternative dimensions |
-| Code and axis evidence | Experimental code references, lookup arguments, axis associations and separately ranked pre-fusion descriptors |
-| Reference-assisted matching | Graded source inventory, unique full-record templates and local landmark alignment with axis evidence |
-| File formats | BIN, Intel HEX, Motorola S-record; documented definition-format subsets |
+**New in v0.40:** bounded vectorized knowledge retrieval, native-knot validation for local anomalies, and independent reference-assisted recovery of contiguous axis records even without count headers.
 
-Recognition returns hypotheses, not certified calibration definitions.
-External-axis recovery, autonomous function naming and physical scaling
-remain incomplete.
+## Quick start
 
-## How it works
-
-```mermaid
-flowchart TD
-    A["ECU firmware"] --> B["Original ECU Studio recognition"]
-    A --> C["Independent layout recognition"]
-    B --> D["Typed candidate fusion"]
-    C --> D
-    D --> E["Optional locally trained AI ranking"]
-    A --> F["Optional special-record and constant-storage evidence"]
-    E --> G["SDK results"]
-    F --> G
-```
-
-The SDK preserves candidate provenance, rejected candidates and alternatives.
-Reference-assisted transfer is a separate mode, not a claim of autonomous
-recognition accuracy.
-
-## Get started
-
-Use the **`develop` branch**, not the default v0.1 prototype:
+**1 · Install the development SDK** (Python 3.10+ and Git).
 
 ```bash
 git clone --branch develop https://github.com/PCTestAdmin/ECU-Map-Core.git
 cd ECU-Map-Core
+python -m venv .venv
 ```
 
-Follow the [headless installation guide](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/STUDIO_BACKEND.md)
-to install the reviewed ECU Studio dependency in a local Python environment.
+Activate the environment: `source .venv/bin/activate` (Linux/macOS) or `.venv\Scripts\activate` (Windows Command Prompt).
 
-After installation, run the original recognition engine:
+```bash
+python -m pip install ".[learning,code,definitions,headless]"
+python -m pip install --no-deps "ecu-studio-ai @ git+https://github.com/PCTestAdmin/ECU-Studio-AI.git@0df29ee6360f2efdfd195a058966ae7586e4c29c"
+```
+
+The pinned Studio engine is separately installed for original/hybrid recognition; no GUI is launched. The standalone SDK has no mandatory third-party runtime dependency. See the [backend guide](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/STUDIO_BACKEND.md).
+
+**2 · Discover candidate maps**
 
 ```python
 from pathlib import Path
-from ecu_map_core import recognize
+from ecu_map_core import recognize_hybrid
 
 firmware = Path("original.bin").read_bytes()
-result = recognize(firmware, use_definitions=False)
+segments = [(0, firmware)]
+result = recognize_hybrid(segments)
 
-for item in result["candidates"]:
-    print(item["data_offset"], item["shape"], item["name"])
+for candidate in result["candidates"]:
+    print(candidate["address"], candidate["shape"], candidate["datatype"])
 ```
 
-Or combine both recognition engines using `recognize_hybrid([(0, firmware)])`.
-Local compatible trained models are optional and are not shipped.
-A local JSON command, `ecu-map-recognize original.bin --blind`, is available
-for the original engine. Native DLL and verified vendor integration are planned.
+For sparse inputs, supply actual mapped segments and never concatenate address gaps. Without a local ranking model, the hybrid result is a raw candidate union, not a curated map list.
 
-## Technical documentation
+**3 · Integrate with a host application**
 
-Latest addition: [ranked code descriptors](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/CODE_RANKING.md) — autonomous pre-fusion code candidates with separate local ranking.
+```bash
+ecu-map-recognize original.bin --blind
+```
 
-[Reference template bank](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/TEMPLATE_BANK.md) — full-record matching with source naming evidence and explicit abstention.
-
-| Guide | Purpose |
-| --- | --- |
-| [Current SDK README](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/README.md) | Installation, APIs and architecture |
-| [Original engine](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/STUDIO_BACKEND.md) | Setup, dependency and licensing |
-| [Hybrid recognition](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/HYBRID_RECOGNITION.md) | Combined search and candidate provenance |
-| [Axis-aware ranking](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/AXIS_AWARE_RANKING.md) | Local model training and selection |
-| [Special-record recovery](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/SPECIAL_RECORD_RECOVERY.md) | Latest experimental coverage extension |
-| [Reference transfer](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/ANCHOR_TRANSFER.md) | Separate reference-assisted mode |
-| [All technical guides](https://github.com/PCTestAdmin/ECU-Map-Core/tree/develop/docs) | Code analysis, file formats, evaluation and more |
+The command returns versioned JSON from the original Studio backend. A C#, C++, Delphi or other host can invoke it locally. Native C ABI/DLL and verified vendor integration are not implemented yet.
 
 <details>
-<summary>Development history and alternative research branches</summary>
+<summary><b>Use the original recognition engine directly</b></summary>
 
-| Milestone | Pull request |
-| --- | --- |
-| v0.21 – original ECU Studio backend | [#21](https://github.com/PCTestAdmin/ECU-Map-Core/pull/21) |
-| v0.22 – combined hybrid recognition | [#23](https://github.com/PCTestAdmin/ECU-Map-Core/pull/23) |
-| v0.23 – anchored reference transfer | [#24](https://github.com/PCTestAdmin/ECU-Map-Core/pull/24) |
-| v0.24 – constant storage | [#25](https://github.com/PCTestAdmin/ECU-Map-Core/pull/25) |
-| v0.25 – axis-aware ranking (ancestor of v0.26) | [#28](https://github.com/PCTestAdmin/ECU-Map-Core/pull/28) |
-| v0.26 – special-record recovery | [#29](https://github.com/PCTestAdmin/ECU-Map-Core/pull/29) |
-| v0.27 – reference template bank | [develop](https://github.com/PCTestAdmin/ECU-Map-Core/tree/develop) |
-| v0.28 – linked map and axis recognition | [develop](https://github.com/PCTestAdmin/ECU-Map-Core/tree/develop) |
-| v0.29 – graded reference intelligence library | [develop](https://github.com/PCTestAdmin/ECU-Map-Core/tree/develop) |
-| v0.30 – family and code intelligence | [develop](https://github.com/PCTestAdmin/ECU-Map-Core/tree/develop) |
-| v0.31 – multi-view hybrid ranking | [develop](https://github.com/PCTestAdmin/ECU-Map-Core/tree/develop) |
-| v0.32 – ranked code descriptors | [develop](https://github.com/PCTestAdmin/ECU-Map-Core/tree/develop) |
+```python
+from ecu_map_core import recognize
 
-The v0.25 [competition-selection](https://github.com/PCTestAdmin/ECU-Map-Core/pull/26)
-and [record-context](https://github.com/PCTestAdmin/ECU-Map-Core/pull/27)
-branches are alternative research proposals, not included in the v0.26 lineage.
-Earlier milestones remain available in the
-[complete pull request history](https://github.com/PCTestAdmin/ECU-Map-Core/pulls?q=is%3Apr).
-The `main` source is still the v0.1 generic inline scanner and centroid model;
-its original documentation is retained in Git history.
+result = recognize(firmware, use_definitions=False)
+for candidate in result["candidates"]:
+    print(candidate["data_offset"], candidate["shape"], candidate["name"])
+```
+
+Original raw-BIN offsets differ from hybrid mapped addresses. Enable upstream definitions explicitly when reference-assisted results are desired.
 
 </details>
 
+## Architecture
+
+```mermaid
+flowchart LR
+    F["Firmware / mapped bytes"] --> S["Studio engine"]
+    F --> B["Independent discovery"]
+    S --> T["Typed candidate fusion"]
+    B --> T
+    T --> R["Optional ranking"]
+    R --> N["Function naming"]
+    F --> C["Code + axis context"]
+    C --> N
+    K[("Local reviewed knowledge")] --> N
+    K --> A["Adaptive retrieval"]
+    A --> N
+    N --> O["Traceable hypotheses"]
+    O --> H["Human review"]
+    H -. "Explicitly reviewed only" .-> K
+    classDef input fill:#17334a,color:#e7f5ff,stroke:#4aa7d0
+    classDef store fill:#123e36,color:#d6ffed,stroke:#41bb91
+    classDef output fill:#163f50,color:#e7faff,stroke:#4aa7d0
+    class F,S,B input
+    class K store
+    class O,H output
+```
+
+Blind discovery and reference-assisted recovery stay separate. Names, geometry, axes and scaling are hypotheses unless independently reviewed. A score is not a calibrated probability.
+
+## Local knowledge & learning
+
+```python
+from ecu_map_core import KnowledgeBase
+
+# Use a private directory that already exists.
+with KnowledgeBase("private/knowledge.sqlite3", create=True) as kb:
+    # First ingest independently reviewed layouts using kb.ingest_reviewed(...).
+    index = kb.similarity_index(profile="hybrid-v1")
+    similar = index.scan(segments, result, group="reviewed-lineage")
+    related = index.rank_images(segments, result)
+    recovered = index.discover_axis_anchors(
+        segments, group="reviewed-lineage", storage_order="ROW_DIR"
+    )
+```
+
+The group, profile and map storage order must be independently established; the example is an API pattern, not a supplied trained dataset. Empty knowledge returns no reference matches. No model or private database is shipped. Rebuild snapshots after review changes.
+
+## Benchmarks
+
+**Verified v0.39 baseline** — [SDK matrix](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46734815319) · [Studio integration](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46734815460) · [offline wheel audit](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46734815356).
+
+| Validation | Earlier method | Improved method |
+| :--- | ---: | ---: |
+| Synthetic topology + context naming (v0.36) | 0 / 24 | 24 / 24 |
+| Synthetic changed/resized surfaces (v0.39) | 0 / 18 exact | 18 / 18 adaptive |
+| Synthetic incompatible surfaces (v0.39) | — | 6 / 6 abstained |
+| SDK regression suite (v0.39) | — | **237 passed** |
+
+These are deliberately constructed tests, not independent OEM ECU recognition rates, production guarantees or head-to-head competitor measurements. For the latest v0.40 results, see the [current CI](https://github.com/PCTestAdmin/ECU-Map-Core/actions?query=branch%3Adevelop).
+
+<details>
+<summary><b>Run local regression tests</b></summary>
+
+```bash
+python -m pip install -e ".[learning,code,definitions]"
+python -m unittest discover -s tests -v
+python tools/profile_knowledge_search.py
+```
+
+Run `python tests/integration_studio_reference.py` after installing the pinned Studio backend. Use reviewed, disjoint ECU lineage groups for real-data validation; partial inventories cannot establish all false positives.
+
+</details>
+
+## Documentation
+
+| Guide | What it covers |
+| :--- | :--- |
+| [SDK & installation](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/SDK.md) | API contract and host integration |
+| [Hybrid recognition](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/HYBRID_RECOGNITION.md) | Discovery, typed provenance and local ranking |
+| [Code descriptors](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/CODE_RANKING.md) | Pre-fusion TriCore evidence and ranking |
+| [Reference intelligence](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/REFERENCE_LIBRARY.md) | Local templates, landmarks and assisted transfer |
+| [Function naming](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/FUNCTION_FUSION.md) | Learned views, conflicts and evaluation |
+| [Knowledge base](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/KNOWLEDGE_BASE.md) | Review, storage, retrieval and local training |
+| [Definition formats](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/DEFINITIONS.md) | Supported XML/CSV subsets and scaling |
+| [Release gate](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/RELEASE_GATE.md) | Dependency locks, wheel inventory and licensing |
+
+[**Browse all technical guides →**](https://github.com/PCTestAdmin/ECU-Map-Core/tree/develop/docs)
+
 ## Roadmap
 
-- Improve code-driven map and external-axis recovery.
-- Increase autonomous detection quality and functional naming.
-- Validate on independent ECU families, with reproducible local benchmarks.
-- Stabilize the SDK interface and add native ABI / DLL and host integrations.
+| Focus | Next work |
+| :--- | :--- |
+| Recognition | Deeper code/data-flow recovery and headerless layouts |
+| Naming | Distinguish similar surfaces using independent technical context |
+| Evaluation | Reviewed real ECU families and reproducible local holdouts |
+| Integration | Stable SDK contracts, native ABI and host tests |
 
-## Privacy and licensing
+## Privacy & license
 
-Firmware, reference definitions, private extracted data, trained weights and
-benchmark results stay outside Git. CI uses synthetic inputs; passing tests
-does not establish real-world detection accuracy.
+Local execution, read-only firmware access. Keep proprietary firmware, definitions, databases, fingerprints, model weights and evaluation outputs outside Git. SQLite knowledge files are not encrypted.
 
-The development recognition backend uses ECU Studio AI 1.21.0-rc2 as a
-separately installed GPL-3.0-only dependency. ECU Map Core is licensed under the GNU General Public License, version 3 only
-([GPL-3.0-only](LICENSE)). See [NOTICE](NOTICE) for upstream attribution.
-Review applicable license obligations and third-party rights before distributing
-a combined SDK or integrating it into proprietary software.
+ECU Map Core is licensed under [GPL-3.0-only](LICENSE); see [NOTICE](NOTICE). The Studio backend has its own GPL-3.0-only license and upstream attributions. Combined redistribution remains subject to [issue #37](https://github.com/PCTestAdmin/ECU-Map-Core/issues/37). No production release is authorized by this page.
 
-ECU Studio AI itself is not modified by this project.
+<div align="center">
+
+[ECU Studio AI](https://github.com/PCTestAdmin/ECU-Studio-AI) · [Issues](https://github.com/PCTestAdmin/ECU-Map-Core/issues) · [Development PR #30](https://github.com/PCTestAdmin/ECU-Map-Core/pull/30)
+
+</div>
