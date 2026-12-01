@@ -32,7 +32,7 @@ def _axis_features(axis):
             zero,up,regular]
 
 
-def code_candidate_features(segments,descriptor_result):
+def _code_population(segments,descriptor_result):
     """Return descriptor rows and 74 numeric features without names/references.
 
     The first 38 columns are ordinary payload/local-context features. The
@@ -52,6 +52,7 @@ def code_candidate_features(segments,descriptor_result):
     rows=sorted(rows,key=lambda r:(r.get('address',-1),tuple(r.get('shape',())),
                                    r.get('datatype',''),r.get('byte_order','')))
     bases=[a for a,_ in original];seen=set();by_segment=[[] for _ in original]
+    supported=[];unscored=[]
     for i,r in enumerate(rows):
         try:
             at=r['address'];ny,nx=r['shape'];kind=r['datatype'];bo=r['byte_order']
@@ -59,7 +60,7 @@ def code_candidate_features(segments,descriptor_result):
             raise ValueError('invalid descriptor row')
         key=(at,ny,nx,kind,bo)
         if (key in seen or any(type(v) is not int for v in (at,ny,nx)) or
-                not 1<=ny<=64 or not 2<=nx<=64 or kind not in _INTEGER_TYPES or
+                not 1<=ny<=1024 or not 1<=nx<=1024 or ny*nx>65536 or kind not in _INTEGER_TYPES or
                 bo not in ('little','big','not_applicable')):
             raise ValueError('invalid or duplicate descriptor key')
         width=1 if kind.endswith('8') else 2 if kind.endswith('16') else 4
@@ -67,7 +68,12 @@ def code_candidate_features(segments,descriptor_result):
         j=bisect_right(bases,at)-1
         if j<0 or at+ny*nx*width>original[j][0]+len(original[j][1]):
             raise ValueError('descriptor outside mapped bytes')
-        seen.add(key);by_segment[j].append((i,(at-original[j][0],ny,nx,kind,bo)))
+        seen.add(key)
+        if not (1<=ny<=64 and 2<=nx<=64):
+            unscored.append(dict(r,reason='outside_code_ranker_geometry',code_rank_score=None));continue
+        by_segment[j].append((len(supported),(at-original[j][0],ny,nx,kind,bo)))
+        supported.append(r)
+    rows=supported
     payload=np.empty((len(rows),38),np.float32)
     for j,items in enumerate(by_segment):
         if not items:continue
@@ -75,7 +81,13 @@ def code_candidate_features(segments,descriptor_result):
         ordered,x=candidate_features(original[j][1],local)
         lookup={k:v for k,v in zip(ordered,x)}
         for i,k in items:payload[i]=lookup[k]
-    routine=Counter(r.get('routine_group_id') for r in rows)
+    def group_key(r):
+        group=r.get('routine_group_id')
+        if type(group) is not int or group<0 or r.get('pointer_descriptor') is True:return None
+        base=r.get('scan_base_address',bases[bisect_right(bases,r['address'])-1])
+        if type(base) is not int or base<0:raise ValueError('invalid scan base')
+        return base,group
+    routine=Counter(k for r in rows if (k:=group_key(r)) is not None)
     address=Counter(r['address'] for r in rows)
     extra=[]
     for r in rows:
@@ -83,7 +95,7 @@ def code_candidate_features(segments,descriptor_result):
         if not isinstance(axes,list) or len(axes) not in (1,2):
             raise ValueError('invalid descriptor axes')
         calls=r.get('call_sites')
-        group=r.get('routine_group_id')
+        group=group_key(r)
         curve=r.get('curve_mode','')
         state=r.get('axis_state','')
         scope=r.get('pre_scope','')
@@ -101,18 +113,23 @@ def code_candidate_features(segments,descriptor_result):
                 float(r['routine_cell_width_known']),float(r['routine_cell_signed_known']),
                 float(bool(state)),float('plateau' in state),float('blank' in state),
                 float(scope=='function'),float(curve=='exact'),float(curve=='routine'),
-                math.log1p(routine[group]),math.log1p(address[r['address']])]
+                math.log1p(routine[group]) if group is not None else 0.,math.log1p(address[r['address']])]
         values+=_axis_features(axes[0])
         values+=_axis_features(axes[1] if len(axes)==2 else None)
         extra.append(values)
-    x=np.column_stack((payload,np.asarray(extra,dtype=np.float32))).astype(np.float32)
+    x=np.column_stack((payload,np.asarray(extra,dtype=np.float32).reshape(-1,36))).astype(np.float32)
     if x.shape!=(len(rows),FEATURE_COUNT) or not np.isfinite(x).all():
         raise ValueError('invalid code feature matrix')
+    return rows,x,unscored
+
+
+def code_candidate_features(segments,descriptor_result):
+    rows,x,_=_code_population(segments,descriptor_result)
     return rows,x
 
 
 def _validate(model):
-    if (not isinstance(model,dict) or model.get('schema_version')!=1 or
+    if (not isinstance(model,dict) or model.get('schema_version')!=2 or
             model.get('backend')!='code_extra_trees' or model.get('feature_count')!=FEATURE_COUNT):
         raise ValueError('unsupported code model schema')
     trees=model.get('trees')
@@ -182,7 +199,7 @@ def fit_code_ranker(x,y,*,n_estimators=240):
                           int(t.children_right[i]) if not leaf else 0,
                           probability,bool(leaf)])
         trees.append(nodes)
-    model={'schema_version':1,'backend':'code_extra_trees','feature_count':FEATURE_COUNT,
+    model={'schema_version':2,'backend':'code_extra_trees','feature_count':FEATURE_COUNT,
            'tree_count':len(trees),'min_samples_leaf':3,'max_features':.8,'trees':trees}
     check=x[::max(1,len(x)//3000)]
     if not np.allclose(score_code_features(check,model),m.predict_proba(check)[:,1],
@@ -196,7 +213,7 @@ def rank_code_descriptors(segments,descriptor_result,model,*,threshold=.5,hybrid
     if type(threshold) not in (int,float) or not math.isfinite(threshold) or not 0<=threshold<=1:
         raise ValueError('invalid code rank threshold')
     original=_segments(segments);digest=mapped_digest(original)
-    rows,x=code_candidate_features(original,descriptor_result);scores=score_code_features(x,model)
+    rows,x,unscored=_code_population(original,descriptor_result);scores=score_code_features(x,model)
     known={}
     if hybrid is not None:
         if (hybrid.get('backend')!='studio_and_independent_hybrid' or
@@ -215,9 +232,14 @@ def rank_code_descriptors(segments,descriptor_result,model,*,threshold=.5,hybrid
                   blind_status=known.get(key,'not_detected') if hybrid is not None else 'not_compared',
                   verified_function=False,verified_axes=False)
         (accepted if score>=threshold else rejected).append(item)
-    return {'schema_version':1,'backend':'ranked_code_descriptors','address_kind':'mapped_addresses',
+    for item in unscored:
+        key=(item['address'],tuple(item['shape']),item['datatype'],item['byte_order'])
+        item.update(blind_status=known.get(key,'not_detected') if hybrid is not None else 'not_compared',verified_function=False,verified_axes=False)
+    return {'schema_version':2,'backend':'ranked_code_descriptors','address_kind':'mapped_addresses',
             'image_sha256':digest,'threshold':float(threshold),'candidates':accepted,
-            'rejected':rejected,'new_candidates':[r for r in accepted if r['blind_status']=='not_detected'],
+            'rejected':rejected,'unscored':unscored,'unresolved':descriptor_result.get('unresolved',[]),
+            'segment_reports':descriptor_result.get('segment_reports',[]),'truncated':descriptor_result.get('truncated'),
+            'raw_candidate_count':len(rows)+len(unscored),'new_candidates':[r for r in accepted if r['blind_status']=='not_detected'],
             'verified_function':False,'verified_axes':False}
 
 

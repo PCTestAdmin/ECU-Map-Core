@@ -6,7 +6,8 @@ The upstream detector's result is authoritative for this backend.
 """
 from dataclasses import asdict,is_dataclass
 from hashlib import sha256
-from importlib.metadata import version,PackageNotFoundError
+from importlib.metadata import version,distribution,PackageNotFoundError
+import json
 import math
 
 BASELINE_VERSION="1.21.0rc2"
@@ -26,6 +27,27 @@ def _installed_version():
     return found
 
 
+def installed_source_provenance():
+    """PEP 610 installation origin, not a cryptographic build attestation."""
+    result=dict(expected_commit=BASELINE_COMMIT,recorded_commit=None,
+                status="unknown",verified_installed_commit=None)
+    try:
+        info=json.loads(distribution("ecu-studio-ai").read_text("direct_url.json") or "{}")
+        vcs=info.get("vcs_info",{})
+        commit=vcs.get("commit_id")
+        if vcs.get("vcs")!="git" or not isinstance(commit,str):return result
+        result.update(recorded_commit=commit,
+                      status="recorded_pin_matches" if commit==BASELINE_COMMIT and info.get("url","").rstrip("/").removesuffix(".git").lower()=="https://github.com/pctestadmin/ecu-studio-ai" else "recorded_source_differs")
+    except (PackageNotFoundError,ValueError,TypeError,AttributeError,OSError):
+        pass
+    return result
+
+
+def _check_read_only(image,data):
+    if image.dirty_bytes!=0 or image.materialize()!=data:
+        raise RuntimeError("upstream image changed during read-only recognition")
+
+
 def _jsonable(obj):
     import numpy as np
     if is_dataclass(obj):return _jsonable(asdict(obj))
@@ -40,7 +62,7 @@ def _jsonable(obj):
 
 
 def recognize(data, *, use_definitions=True, include_u32=False, include_flow=False,
-              progress=None, step=None):
+              progress=None, step=None, require_recorded_pin=False):
     """Use the actual upstream recognition algorithm with its default limits.
 
     No independent scanning, model gating, or candidate suppression is
@@ -51,9 +73,12 @@ def recognize(data, *, use_definitions=True, include_u32=False, include_flow=Fal
     """
     if not isinstance(data,bytes) or not 0<len(data)<=_MAX_BYTES:
         raise ValueError("nonempty immutable bytes within the image limit required")
-    if any(type(v) is not bool for v in (use_definitions,include_u32,include_flow)):
+    if any(type(v) is not bool for v in (use_definitions,include_u32,include_flow,require_recorded_pin)):
         raise TypeError("recognition flags must be bool")
     installed=_installed_version()
+    provenance=installed_source_provenance()
+    if require_recorded_pin and provenance['status']!='recorded_pin_matches':
+        raise RuntimeError('pinned VCS installation origin not established')
     from ecu_studio.core.model import BinaryImage
     from ecu_studio.core.scoped_scan import scan_calibration_candidates
     from ecu_studio.core.architecture import detect_architecture
@@ -84,7 +109,7 @@ def recognize(data, *, use_definitions=True, include_u32=False, include_flow=Fal
     relations=function_id.relations(maps)
     result={"schema_version":1,"backend":"ecu_studio_recognition",
             "independent_core":False,"installed_version":installed,
-            "comparison_target_commit":BASELINE_COMMIT,
+            "comparison_target_commit":BASELINE_COMMIT,"installed_source_provenance":provenance,
             "firmware_sha256":sha256(data).hexdigest(),"address_kind":"file_offset_bytes",
             "status":"upstream_recognition_hypotheses",
             "bundled_definitions_enabled":use_definitions,"include_u32":include_u32,
@@ -99,6 +124,5 @@ def recognize(data, *, use_definitions=True, include_u32=False, include_flow=Fal
         result.update(table_uses=uses,code_relations=links,flow_status="experimental")
     result.update(function_hypotheses=function_id.identify(maps,relations),
                   function_groups=function_id.function_groups(maps,relations))
-    if image.digest!=result["firmware_sha256"]:
-        raise RuntimeError("upstream image changed during read-only recognition")
+    _check_read_only(image,data)
     return _jsonable(result)

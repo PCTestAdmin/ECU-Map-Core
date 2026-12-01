@@ -38,4 +38,12 @@ class SRecordTests(unittest.TestCase):
         for lines in ([line],[line,record('7',0,4)],[line,record('9',0,2),line]):
             with self.assertRaises(ValueError): parse_srecord(lines)
 
+    def test_empty_payload_contract(self):
+        empty=record('1',0,2)
+        end=record('9',0,2)
+        with self.assertRaisesRegex(ValueError,'no mapped payload'):
+            parse_srecord([empty,record('5',1,2),end])
+        image=parse_srecord([empty,record('1',8,2,b'abc'),record('5',2,2),end])
+        self.assertEqual(image.segments,((8,b'abc'),))
+
 if __name__=='__main__': unittest.main()

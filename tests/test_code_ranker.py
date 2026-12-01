@@ -46,7 +46,7 @@ class CodeRankerTests(unittest.TestCase):
             code_candidate_features(segments,bad)
 
     def test_portable_tree(self):
-        model={'schema_version':1,'backend':'code_extra_trees','feature_count':74,
+        model={'schema_version':2,'backend':'code_extra_trees','feature_count':74,
                'trees':[[[0,.5,1,2,0.,False],[0,0.,0,0,.1,True],[0,0.,0,0,.9,True]]]}
         x=np.zeros((2,74),np.float32);x[1,0]=1.
         self.assertTrue(np.allclose(score_code_features(x,model),[.1,.9]))
@@ -69,7 +69,7 @@ class CodeRankerTests(unittest.TestCase):
     def test_rank_keeps_hybrid_separate(self):
         raw=random.Random(55).randbytes(256)
         segments,result=descriptor_result(raw)
-        model={'schema_version':1,'backend':'code_extra_trees','feature_count':74,
+        model={'schema_version':2,'backend':'code_extra_trees','feature_count':74,
                'trees':[[[0,0.,0,0,.8,True]]]}
         key={'address':1064,'shape':[2,4],'datatype':'uint16','byte_order':'little'}
         hybrid={'backend':'studio_and_independent_hybrid','address_kind':'mapped_addresses',
@@ -84,6 +84,42 @@ class CodeRankerTests(unittest.TestCase):
         self.assertEqual(ranked['candidates'][0]['blind_status'],'not_compared')
         with self.assertRaises(ValueError):
             rank_code_descriptors(segments,result,model,hybrid=dict(hybrid,image_sha256='bad'))
+
+
+    def test_empty_and_outside_geometry(self):
+        raw=random.Random(44).randbytes(1024)
+        segments,result=descriptor_result(raw)
+        model={'schema_version':2,'backend':'code_extra_trees','feature_count':74,
+               'trees':[[[0,0.,0,0,.8,True]]]}
+        empty=dict(result,candidates=[],segment_reports=[{'status':'not_supported'}])
+        self.assertEqual(code_candidate_features(segments,empty)[1].shape,(0,74))
+        ranked=rank_code_descriptors(segments,empty,model)
+        self.assertEqual(ranked['candidates'],[])
+        self.assertEqual(ranked['segment_reports'],empty['segment_reports'])
+        big=dict(result['candidates'][0],address=1200,shape=[1,65])
+        one=dict(result['candidates'][0],address=1400,shape=[2,1])
+        mixed=dict(result,candidates=result['candidates']+[big,one])
+        ranked=rank_code_descriptors(segments,mixed,model)
+        self.assertEqual(len(ranked['candidates']),1)
+        self.assertEqual(len(ranked['unscored']),2)
+        self.assertEqual(ranked['raw_candidate_count'],3)
+        self.assertEqual(len(rank_code_descriptors(segments,dict(result,candidates=[big]),model)['unscored']),1)
+        with self.assertRaises(ValueError):
+            rank_code_descriptors(segments,empty,dict(model,schema_version=1))
+
+    def test_segment_qualified_routines(self):
+        raw=random.Random(44).randbytes(256)
+        segments,result=descriptor_result(raw)
+        first=dict(result['candidates'][0],scan_base_address=1000)
+        second=dict(first,address=2064,scan_base_address=2000)
+        third=dict(first,address=1080)
+        unknown=dict(first,address=1096,routine_group_id=None)
+        segments.append((2000,raw))
+        result=dict(result,image_sha256=mapped_digest(segments),candidates=[first,second,third,unknown])
+        rows,x=code_candidate_features(segments,result)
+        values={r['address']:float(v[56]) for r,v in zip(rows,x)}
+        for address,n in [(1064,2),(1080,2),(1096,0),(2064,1)]:
+            self.assertAlmostEqual(values[address],math.log1p(n),places=6)
 
 
 if __name__=='__main__':unittest.main()

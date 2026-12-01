@@ -54,3 +54,12 @@ class HybridTests(unittest.TestCase):
             out=recognize_hybrid([(0,raw),(64,raw)],preserve_address_gaps=True,scan_options={"profiles":[P]})
         self.assertEqual(out["filled_gap_bytes"],32)
         self.assertEqual(out["excluded_studio_observations"][0]["reason"],"outside_original_segments")
+
+    def test_unranked_does_not_extract_features(self):
+        raw=bytes(range(32))
+        with patch("ecu_map_core.studio_backend.recognize",side_effect=fake_studio), patch("ecu_map_core.hybrid.candidate_features",side_effect=AssertionError("feature extraction called")), patch("ecu_map_core.hybrid.context_features",side_effect=AssertionError("context called")):
+            out=recognize_hybrid([(1000,raw)],scan_options={"profiles":[P]})
+        self.assertFalse(out["ranker_used"])
+        keys,x,unsupported=hybrid_population(raw,[KEY],[KEY],extract_features=False)
+        self.assertIsNone(x)
+        self.assertEqual(keys,[KEY])

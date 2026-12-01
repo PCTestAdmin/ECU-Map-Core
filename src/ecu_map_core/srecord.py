@@ -66,6 +66,8 @@ def parse_srecord(lines):
             raise ValueError('late header record')
     if not ended or not data_records or (declared is not None and declared != data_records):
         raise ValueError('missing termination/data or inconsistent record count')
+    if not chunks:
+        raise ValueError('S-record image has no mapped payload bytes')
     segments = []
     for address,payload in sorted(chunks):
         if segments and address < segments[-1][0]+len(segments[-1][1]):

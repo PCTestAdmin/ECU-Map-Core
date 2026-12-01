@@ -12,7 +12,7 @@ from .ranking import candidate_features,context_features,score_features,_DT
 from .context_transfer import mapped_digest,_segments
 
 
-def hybrid_population(data,inline_keys,studio_keys):
+def hybrid_population(data,inline_keys,studio_keys,*,extract_features=True):
     """48 features: 46 local population features + two source indicators.
 
     Inputs are complete sorted-or-unsorted sets of file-offset typed keys
@@ -33,6 +33,19 @@ def hybrid_population(data,inline_keys,studio_keys):
         if kind=="float32" and not np.isfinite(np.frombuffer(data,dtype=(">" if bo=="big" else "<")+"f4",count=ny*nx,offset=at)).all():
             unsupported.add(k);continue
         valid.add(k)
+    if not extract_features:
+        keys=sorted(inline|valid)
+        if len(keys)>1000000:raise ValueError('candidate limit exceeded')
+        # Inline scanner already validates storage; retain checks for direct API callers.
+        for at,ny,nx,kind,bo in inline:
+            if kind not in _DT or bo not in ('little','big','not_applicable') or any(type(v) is not int for v in (at,ny,nx)) or not 1<=ny<=64 or not 2<=nx<=64:
+                raise ValueError('invalid candidate key')
+            w=np.dtype(_DT[kind]).itemsize
+            if (w==1)!=(bo=='not_applicable') or not 0<=at<=len(data)-ny*nx*w:
+                raise ValueError('invalid candidate storage')
+            if kind=='float32' and not np.isfinite(np.frombuffer(data,dtype=('>' if bo=='big' else '<')+'f4',count=ny*nx,offset=at)).all():
+                raise ValueError('nonfinite candidate')
+        return keys,None,sorted(unsupported)
     keys,x=candidate_features(data,inline|valid)
     x=context_features(keys,x)
     flags=np.asarray([(k in inline,k in valid) for k in keys],dtype=np.float32).reshape(-1,2)
@@ -95,7 +108,7 @@ def recognize_hybrid(segments,model=None,*,threshold=.5,preserve_address_gaps=Fa
         inline,diag=scan_inline_keys(raw,**opts)
         if diag["truncated"] and model is not None:
             raise ValueError("hybrid ranker requires complete inline population")
-        keys,x,unsupported=hybrid_population(raw,inline,studio)
+        keys,x,unsupported=hybrid_population(raw,inline,studio,extract_features=model is not None)
         views=spread=None
         if model is not None and model.get('schema_version')==8:
             from .hybrid_ensemble import ensemble_features,score_hybrid_ensemble

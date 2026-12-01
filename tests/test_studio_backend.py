@@ -21,3 +21,20 @@ class BackendGuardTests(unittest.TestCase):
                 recognize(data)
         with self.assertRaises(TypeError):
             recognize(b"test",use_definitions="yes")
+
+    def test_provenance_and_actual_image(self):
+        from ecu_map_core.studio_backend import installed_source_provenance, _check_read_only, BASELINE_COMMIT
+        from unittest.mock import Mock
+        import json
+        dist=Mock()
+        for commit,status in [(BASELINE_COMMIT,"recorded_pin_matches"),("0"*40,"recorded_source_differs")]:
+            dist.read_text.return_value=json.dumps({"url":"https://github.com/PCTestAdmin/ECU-Studio-AI.git","vcs_info":{"vcs":"git","commit_id":commit}})
+            with patch("ecu_map_core.studio_backend.distribution",return_value=dist):
+                self.assertEqual(installed_source_provenance()["status"],status)
+                self.assertIsNone(installed_source_provenance()["verified_installed_commit"])
+        image=Mock(dirty_bytes=0);image.materialize.return_value=b"changed"
+        with self.assertRaisesRegex(RuntimeError,"image changed"):
+            _check_read_only(image,b"original")
+        image.dirty_bytes=1;image.materialize.return_value=b"original"
+        with self.assertRaises(RuntimeError): _check_read_only(image,b"original")
+        image.dirty_bytes=0;_check_read_only(image,b"original")
