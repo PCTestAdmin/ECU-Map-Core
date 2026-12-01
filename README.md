@@ -2,7 +2,7 @@
 
 **Headless ECU calibration recognition SDK for third-party applications.**
 
-![Development version](https://img.shields.io/badge/development-v0.31.0-blue)
+![Development version](https://img.shields.io/badge/development-v0.32.0-blue)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
 ![Execution](https://img.shields.io/badge/execution-local%20%26%20offline-green)
 ![Access](https://img.shields.io/badge/firmware-read--only-green)
@@ -19,13 +19,13 @@ editor. No GUI, cloud AI service, firmware modification or flashing.
 
 | | Version | Source |
 | --- | --- | --- |
-| Active development | **v0.31.0** | [Development branch](https://github.com/PCTestAdmin/ECU-Map-Core/tree/develop) |
+| Active development | **v0.32.0** | [Development branch](https://github.com/PCTestAdmin/ECU-Map-Core/tree/develop) |
 | Default branch | v0.1.0 | Early independent prototype on `main` |
 
 The v0.26 development implementation passed both
 [SDK tests](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46454284051)
 and [ECU Studio integration tests](https://github.com/PCTestAdmin/ECU-Map-Core/actions/runs/46454284025).
-The v0.29 development version passed both SDK and upstream integration CI. v0.30 passed both CI suites. v0.31 adds optional multi-view hybrid ranking and score disagreement; its full CI status is not yet confirmed. It is not merged into `main` or released for production use.
+The v0.29 development version passed both SDK and upstream integration CI. v0.30 passed both CI suites. v0.31 passed both CI suites. v0.32 adds a separately ranked pre-fusion code-descriptor path for autonomous code-only discoveries; its full CI status is not yet confirmed. It is not merged into `main` or released for production use.
 The current SDK features below refer to `develop`, the permanent active development branch. Previous feature branches and pull requests are retained as development history.
 
 **[Read the current SDK documentation and installation guide](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/README.md)**
@@ -40,7 +40,7 @@ The current SDK features below refer to `develop`, the permanent active developm
 | Local AI ranking | Optional local tree ensemble combining 60, 76 and 88-feature views of the same blind candidate population |
 | Special-record recovery | Flat-axis records, Float32 curves and bracketed layout hypotheses |
 | Constant storage | Headerless repeated-cell intervals with alternative dimensions |
-| Code and axis evidence | Experimental code references, lookup arguments and axis associations |
+| Code and axis evidence | Experimental code references, lookup arguments, axis associations and separately ranked pre-fusion descriptors |
 | Reference-assisted matching | Graded source inventory, unique full-record templates and local landmark alignment with axis evidence |
 | File formats | BIN, Intel HEX, Motorola S-record; documented definition-format subsets |
 
@@ -98,7 +98,7 @@ for the original engine. Native DLL and verified vendor integration are planned.
 
 ## Technical documentation
 
-Latest addition: [multi-view ranking](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/MULTIVIEW_RANKING.md) — recurrence features, original-engine neighborhoods and model disagreement.
+Latest addition: [ranked code descriptors](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/CODE_RANKING.md) — autonomous pre-fusion code candidates with separate local ranking.
 
 [Reference template bank](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/TEMPLATE_BANK.md) — full-record matching with source naming evidence and explicit abstention.
 
@@ -128,6 +128,7 @@ Latest addition: [multi-view ranking](https://github.com/PCTestAdmin/ECU-Map-Cor
 | v0.29 – graded reference intelligence library | [develop](https://github.com/PCTestAdmin/ECU-Map-Core/tree/develop) |
 | v0.30 – family and code intelligence | [develop](https://github.com/PCTestAdmin/ECU-Map-Core/tree/develop) |
 | v0.31 – multi-view hybrid ranking | [develop](https://github.com/PCTestAdmin/ECU-Map-Core/tree/develop) |
+| v0.32 – ranked code descriptors | [develop](https://github.com/PCTestAdmin/ECU-Map-Core/tree/develop) |
 
 The v0.25 [competition-selection](https://github.com/PCTestAdmin/ECU-Map-Core/pull/26)
 and [record-context](https://github.com/PCTestAdmin/ECU-Map-Core/pull/27)
