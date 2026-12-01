@@ -2,7 +2,7 @@
 
 **Headless ECU calibration recognition SDK for third-party applications.**
 
-![Development version](https://img.shields.io/badge/development-v0.32.0-blue)
+![Development version](https://img.shields.io/badge/development-v0.33.0-blue)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
 ![Execution](https://img.shields.io/badge/execution-local%20%26%20offline-green)
 ![Access](https://img.shields.io/badge/firmware-read--only-green)
@@ -14,7 +14,7 @@ independent binary analysis and locally trained machine learning.
 The project is a reusable SDK, not a calibration editor, GUI, chatbot or
 flashing tool. It is developed separately from ECU Studio AI.
 
-> **Development status:** `develop` is the permanent active development branch. v0.32.0 is experimental, not a production release or certified real-ECU accuracy result. The SDK and ECU Studio integration workflows passed for the [pre-integration development commit](https://github.com/PCTestAdmin/ECU-Map-Core/commit/a5037efd31734b0a9b18f18da9e7cb5371ca996b). Integration changes require fresh CI. Use `develop` for the latest development version.
+> **Development status:** `develop` is the permanent active development branch. v0.33.0 is experimental, not a production release or certified real-ECU accuracy result. The SDK and ECU Studio integration workflows passed for the [v0.32 development commit](https://github.com/PCTestAdmin/ECU-Map-Core/commit/a5037efd31734b0a9b18f18da9e7cb5371ca996b). The v0.33 tolerance-based reference experiment requires fresh CI. Use `develop` for the latest development version.
 
 ## What it does
 
@@ -216,6 +216,10 @@ and accepted keys absent from the complete prior hybrid population are exposed
 as `new_candidates`. This extends autonomous code-backed discovery without
 silently changing the established hybrid list. See
 [ranked code descriptors](docs/CODE_RANKING.md).
+
+## Tolerant reference retrieval
+
+The optional v0.33 `discover_similar_records()` path searches unchanged inline axis prefixes and compares altered typed payloads, with ambiguity and lineage gates. See [tolerant reference retrieval](docs/SIMILAR_RECORDS.md). It does not change blind recognition or certify names.
 
 ## Validation and development
 

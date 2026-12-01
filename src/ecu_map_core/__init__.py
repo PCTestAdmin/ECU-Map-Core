@@ -5,7 +5,7 @@ __all__ = ["Candidate", "ScanConfig", "ScanResult", "scan", "FeatureModel"]
 from .layouts import LayoutSpec, LayoutCandidate, LayoutScanResult, PROFILES, scan_layouts
 
 __all__ += ["LayoutSpec", "LayoutCandidate", "LayoutScanResult", "PROFILES", "scan_layouts"]
-__version__ = "0.32.0"
+__version__ = "0.33.0"
 
 from .sdk import analyze
 __all__ += ["analyze"]
@@ -174,3 +174,10 @@ def recognize_code_ranked(*args, **kwargs):
     return run(*args, **kwargs)
 
 __all__ += ["fit_code_ranker", "rank_code_descriptors", "recognize_code_ranked"]
+
+
+def discover_similar_records(*args, **kwargs):
+    from .similar_records import discover_similar_records as run
+    return run(*args, **kwargs)
+
+__all__ += ["discover_similar_records"]
