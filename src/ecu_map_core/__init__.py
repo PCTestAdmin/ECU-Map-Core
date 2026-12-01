@@ -5,7 +5,7 @@ __all__ = ["Candidate", "ScanConfig", "ScanResult", "scan", "FeatureModel"]
 from .layouts import LayoutSpec, LayoutCandidate, LayoutScanResult, PROFILES, scan_layouts
 
 __all__ += ["LayoutSpec", "LayoutCandidate", "LayoutScanResult", "PROFILES", "scan_layouts"]
-__version__ = "0.28.0"
+__version__ = "0.29.0"
 
 from .sdk import analyze
 __all__ += ["analyze"]
@@ -109,3 +109,17 @@ def transfer_linked_records(*args, **kwargs):
     return run(*args, **kwargs)
 
 __all__ += ["transfer_linked_records"]
+
+
+from .reference_inventory import ingest_reference_inventory
+
+def align_linked_records(*args, **kwargs):
+    from .landmark_alignment import align_linked_records as run
+    return run(*args, **kwargs)
+
+
+def recognize_reference_library(*args, **kwargs):
+    from .reference_library import recognize_reference_library as run
+    return run(*args, **kwargs)
+
+__all__ += ["ingest_reference_inventory", "align_linked_records", "recognize_reference_library"]
