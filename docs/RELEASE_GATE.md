@@ -1,7 +1,11 @@
 # Distribution and dependency gate
 
-The owner has selected GPL-3.0-only for ECU Map Core. See the root LICENSE
-and NOTICE and the SPDX package metadata. Do not publish a release or
+The owner has selected GPL-3.0-only for ECU Map Core and, on 2026-12-01,
+confirmed ownership of ECU Studio AI and authorized its use in this project.
+This records the owner's permission for their own project contributions;
+it is not an independent chain-of-title verification or permission to
+relicense third-party material. See the root LICENSE and NOTICE and the
+SPDX package metadata. Do not publish a release or
 redistribute a combined SDK until copyright ownership, third-party rights,
 and distribution obligations have been reviewed.
 The reviewed ECU Studio AI dependency is GPL-3.0-only; separate installation
@@ -31,3 +35,38 @@ Other supported platforms use the SDK test matrix. Review and deliberately
 update the dependency lock when upgrading. Confirmation of third-party
 distribution rights remains a release gate. Never include private data or
 trained models.
+
+## Third-party scope and release inventory
+
+The default SDK source package does not vendor the separately installed
+Studio package or its bundled calibration datasets. Its optional runtime
+libraries are listed in pyproject.toml and the Linux runtime lock. A combined
+wheelhouse, frozen executable or Studio distribution is a different artifact
+and requires an artifact-specific inventory of notices, bundled native
+libraries, source obligations and applicable licenses.
+
+The pinned Studio baseline includes the following attributed material:
+
+- MS4x Dev Team: 16 unmodified MS41/MS42/MS43 XDF definitions and reduced
+  metadata extracts, identified as GPL-3.0 in the upstream recognition data
+  notices. Preserve the upstream manifest, license and attribution.
+- rusEFI contributors: the pinned open-preset corpus, source files and
+  associated structural model. The bundled RUSEFI_LICENSE.txt contains GPLv3
+  plus statements about intended off-road land/water use, automotive
+  environmental compliance and manned-aircraft approval. Retain the complete
+  upstream text and attribution. Do not treat owner permission as resolving
+  the interpretation of those third-party terms or as approval of road use.
+- Other external definition registries: links and metadata only according
+  to upstream ATTRIBUTION.txt; not a grant to redistribute linked files.
+
+Review the pinned upstream notices at:
+
+- https://github.com/PCTestAdmin/ECU-Studio-AI/blob/0df29ee6360f2efdfd195a058966ae7586e4c29c/src/ecu_studio/recognition/data/ATTRIBUTION.txt
+- https://github.com/PCTestAdmin/ECU-Studio-AI/blob/0df29ee6360f2efdfd195a058966ae7586e4c29c/src/ecu_studio/recognition/data/definitions/NOTICE.txt
+- https://github.com/PCTestAdmin/ECU-Studio-AI/blob/0df29ee6360f2efdfd195a058966ae7586e4c29c/src/ecu_studio/recognition/data/training/NOTICE.txt
+- https://github.com/PCTestAdmin/ECU-Studio-AI/blob/0df29ee6360f2efdfd195a058966ae7586e4c29c/src/ecu_studio/recognition/data/training/RUSEFI_LICENSE.txt
+
+Owner authorization does not replace third-party license compliance. Prefer
+an SDK-only source distribution with separately installed dependencies until
+an artifact-specific combined distribution review is complete. No private
+firmware, reference data or models are authorized for redistribution here.
