@@ -9,7 +9,7 @@ from .function_namer import _model_arrays,function_features
 from .function_namer import _predict as predict_surface
 
 _REFERENCE_BACKENDS={"combined_reference_library","landmark_reference_alignment",
-                     "similar_reference_records","adaptive_reference_records"}
+                     "similar_reference_records","adaptive_reference_records","knowledge_axis_anchors"}
 
 
 def _reference_index(documents,digest,src,max_rows):

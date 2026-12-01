@@ -117,3 +117,5 @@ established. Weak anchors, external axes, duplicate locations, name conflicts,
 large payload changes and mapped gaps cannot provide a named result. Outputs
 are reference-assisted hypotheses, separate from blind discovery. All work is
 bounded; no real ECU benchmark is claimed.
+
+The anchor result is accepted as optional reference evidence by the v0.37+ fusion API; it never becomes a blind candidate automatically. Use `python tools/profile_knowledge_search.py` to compare scalar and batched retrieval with identical query decisions and ranked alternatives.

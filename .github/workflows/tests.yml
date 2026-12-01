@@ -23,3 +23,7 @@ jobs:
       - name: Profile ranked-feature vs unranked union path
         if: runner.os == 'Linux' && matrix.python-version == '3.10'
         run: python tools/profile_hybrid_union.py
+
+      - name: Profile exact knowledge retrieval
+        if: runner.os == 'Linux' && matrix.python-version == '3.10'
+        run: python tools/profile_knowledge_search.py
