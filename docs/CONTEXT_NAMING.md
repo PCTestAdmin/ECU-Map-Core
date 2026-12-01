@@ -53,3 +53,5 @@ joins reviewed labels only after graph construction by exact typed key,
 axis identity and storage order. It never uses reference names to construct
 candidate populations or graph degrees. Missing/conflicting references
 and mismatched layouts are skipped. The returned rows contain private data.
+
+For combined surface/context and optional reference decisions, see [v0.37 fusion](FUNCTION_FUSION.md).
