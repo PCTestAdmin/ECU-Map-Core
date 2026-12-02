@@ -54,6 +54,7 @@ jobs:
       - name: Prepare temporary wheelhouse
         run: |
           python -m pip download --only-binary=:all: --require-hashes --no-deps -r "${{ matrix.lock }}" --dest "$T/wheels"
+          python tools/audit_runtime_wheelhouse.py "$T/wheels" "${{ matrix.lock }}"
           python -m pip wheel --no-deps --wheel-dir "$T/wheels" .
           python tools/audit_sdk_wheel.py "$T"/wheels/ecu_map_core-*.whl
           python -m pip wheel --no-deps --wheel-dir "$T/wheels" ./studio-reference

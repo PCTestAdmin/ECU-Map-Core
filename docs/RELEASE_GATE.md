@@ -96,3 +96,15 @@ The wheel gate additionally checks every RECORD entry against the exact archive
 inventory, SHA-256 digest and byte size, rejects duplicate rows and nonregular
 archive members, and has generated negative regression tests. This is not a
 legal clearance or a combined dependency-artifact review.
+
+## Locked runtime wheel evidence
+
+Before building SDK and Studio wheels, offline CI now inventories the nine
+locked third-party runtime wheels on each supported platform. The audit
+checks exact package names, versions and SHA-256 lock digests; reports license
+metadata, license/notice file paths and hashes, missing declared license files,
+native binary member names and declared dependencies. Missing notice claims
+are exposed for human review rather than silently interpreted as clearance.
+This inventory is not a full native-library dependency analysis, build-tool
+lock or legal determination. No wheelhouse is published. The owner must
+review the actual intended distribution artifact before release.
