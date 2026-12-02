@@ -40,7 +40,7 @@ class PrecisionTests(unittest.TestCase):
         self.assertEqual(r["novel_accepted_count"],0)
 
     def test_raw_remains_available(self):
-        raw=bytes([4,10,20,30,40,1,3,5,7,9,11,13,15])
+        raw=bytes([4,10,20,30,40,1,3,5,7,9,11,13,15,255,4,10,20,30,40,2,7,9,12])
         with patch("ecu_map_core.studio_backend.recognize",side_effect=fake_studio):
             r=recognize_hybrid([(1000,raw)],selection="raw",scan_options={"profiles":[P]})
         self.assertTrue(r["inline_scan_performed"])
@@ -51,8 +51,9 @@ class PrecisionTests(unittest.TestCase):
         p=calibrate_hybrid_precision(folds,MODEL,training_groups=["train"],min_additions=1)
         self.assertTrue(p["enabled"])
         from ecu_map_core.hybrid_precision import select_precision
-        accepted,rejected,base,novel=select_precision(folds[0]["segments"],folds[0]["ranked"],p)
+        accepted,rejected,base,novel,shift=select_precision(folds[0]["segments"],folds[0]["ranked"],p)
         self.assertEqual((base,novel),(4,1))
+        self.assertEqual(shift,[])
         self.assertIn(1100,[r["address"] for r in accepted])
         self.assertNotIn(1001,[r["address"] for r in accepted])
         r=dict(folds[0]["ranked"],candidates=accepted,rejected=rejected)
@@ -60,9 +61,26 @@ class PrecisionTests(unittest.TestCase):
         self.assertEqual(m["selected"]["reference_agreement"],1)
         self.assertIsNone(m["selected"]["precision"])
         self.assertEqual(m["observed_union"]["candidates"],7)
+        changed=dict(folds[0]["ranked"],candidates=folds[0]["ranked"]["candidates"]+[row(1150,.99),row(1160,.99),row(1170,.99)])
+        kept,_,base,novel,shift=select_precision(folds[0]["segments"],changed,p)
+        self.assertEqual((base,novel),(4,0))
+        self.assertIn("novel_per_mib",shift)
         disabled=calibrate_hybrid_precision([folds[0],fold(2000,"b",False)],MODEL,training_groups=["train"],min_additions=1)
         self.assertFalse(disabled["enabled"])
         with self.assertRaises(ValueError):calibrate_hybrid_precision(folds,MODEL,training_groups=["a"],min_additions=1)
+
+    def test_schema9_training_and_inference(self):
+        from ecu_map_core import fit_precision_ranker
+        from ecu_map_core.ranking import score_features
+        x=np.zeros((100,70),np.float32);x[:,60]=np.linspace(0,1,100)
+        model=fit_precision_ranker(x,x[:,60]>.5,initial_nonmatches=30,stratum_limit=30)
+        self.assertEqual(model["schema_version"],9)
+        self.assertGreater(score_features(x,model)[-1],score_features(x,model)[0])
+        raw=bytes([4,10,20,30,40,1,3,5,7,9,11,13,15])
+        with patch("ecu_map_core.studio_backend.recognize",side_effect=fake_studio):
+            r=recognize_hybrid([(1000,raw)],model,selection="ranked",threshold=0,scan_options={"profiles":[P]})
+        self.assertEqual(r["ranking_schema"],9)
+        self.assertTrue(all(x["rank_score"] is not None for x in r["candidates"]))
 
     def test_affine_wrap_and_constant_are_evidence(self):
         raw=bytes([1,2,3,4,5,6,250,251,252,253,254,255,0,1,2,3,7,7,7,7])

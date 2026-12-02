@@ -114,3 +114,16 @@ With selection='raw' the raw union is returned; it is not a curated map list.
 The actual upstream engine remains a separately installed GPL-3.0-only
 dependency; see STUDIO_BACKEND.md. No changes to ECU Studio AI. No private
 firmware, labels, metrics, derived records, or learned weights are bundled.
+
+### Population-shift guard
+
+The calibrated policy records ranges of candidate density and novel score
+quantiles from its calibration folds, with a bounded caller-selected tolerance.
+At inference any out-of-range indicator disables all novel promotions for that
+image. The guard is deliberately conservative, not a proof of out-of-distribution
+status or an accuracy guarantee. Use `precision_population(data, inline_keys,
+studio_keys)` to extract the exact schema-9 training matrix. For a strict
+upstream package check, use `verify_studio_source=True` consistently during
+calibration and inference. CI compares the actual pinned Studio baseline,
+raw union and precision default on generated data with counters, repeated
+blocks and legitimate affine/constant maps; those results are synthetic only.

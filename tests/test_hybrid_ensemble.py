@@ -64,7 +64,7 @@ class MultiViewTests(unittest.TestCase):
         def studio(data,**kwargs):
             return {'firmware_sha256':sha256(data).hexdigest(),'diagnostics':{},'candidates':[]}
         with patch('ecu_map_core.studio_backend.recognize',side_effect=studio):
-            base=recognize_hybrid([(0,raw)],scan_options={'profiles':profiles})
+            base=recognize_hybrid([(0,raw)],selection='raw',scan_options={'profiles':profiles})
             ranked=recognize_hybrid([(0,raw)],constant_model(),threshold=.5,
                                      scan_options={'profiles':profiles},include_view_scores=True)
         self.assertEqual(base['raw_union_count'],ranked['raw_union_count'])

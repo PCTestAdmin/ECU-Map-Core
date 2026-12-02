@@ -127,6 +127,36 @@ class ReferenceBackendTests(unittest.TestCase):
         self.assertEqual({keys(r) for r in rows},expected|independent)
         self.assertEqual({keys(r) for r in rows if "studio" in r["sources"]},expected)
 
+    def test_precision_default_matches_supported_studio_baseline(self):
+        from ecu_map_core import recognize_hybrid,evaluate_hybrid_precision
+        from ecu_map_core.context_transfer import mapped_digest
+        import statistics
+        parallel.enable(False)
+        rng=random.Random(826)
+        raw=bytearray(rng.randbytes(32768));truth=[]
+        for i in range(24):
+            p=256+i*512
+            # Deliberately include genuine constant and affine maps.
+            record=bytes([5,7,10,20,35,60,90,2,5,9,14,20,27,35]+
+                         [55 if i%3==0 else 40+4*r+2*c if i%3==1 else 40+r*r+2*c for r in range(7) for c in range(5)])
+            raw[p:p+len(record)]=record
+            truth.append(dict(address=p+14,shape=[7,5],datatype="uint8",byte_order="not_applicable",reviewed=True,packed=True))
+            # Generated unrelated counters and periodic blocks.
+            raw[p+128:p+256]=bytes(range(128))
+            raw[p+320:p+384]=bytes([4,10,20,30,40,5,8,11])*8
+        seg=[(0,bytes(raw))]
+        defs=dict(address_kind="mapped_addresses",image_sha256=mapped_digest(seg),candidates=truth)
+        allruns={}
+        for mode in ("raw","precision"):
+            results=[recognize_hybrid(seg,selection=mode,verify_studio_source=True) for _ in range(3)]
+            result=results[-1]
+            m=evaluate_hybrid_precision(seg,result,defs)
+            m["median_total_seconds"]=statistics.median(r["timings_seconds"]["total"] for r in results)
+            allruns[mode]=m
+        self.assertEqual(allruns["raw"]["studio_packed_supported"],allruns["precision"]["selected"])
+        self.assertGreater(allruns["raw"]["selected"]["candidates"],allruns["precision"]["selected"]["candidates"])
+        print("HYBRID_PRECISION_SYNTHETIC",json.dumps(allruns,sort_keys=True),flush=True)
+
     def test_pre_fusion_descriptor_evidence(self):
         from ecu_map_core.code_descriptors import descriptor_rows, recognize_code_descriptors
         from ecu_studio.core.axis_arrays import CountAxis

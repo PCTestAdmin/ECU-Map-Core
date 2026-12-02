@@ -350,3 +350,10 @@ def evaluate_hybrid_precision(*args, **kwargs):
     return run(*args, **kwargs)
 
 __all__ += ["fit_precision_ranker", "calibrate_hybrid_precision", "evaluate_hybrid_precision"]
+
+
+def precision_population(*args, **kwargs):
+    from .hybrid_precision import precision_population as run
+    return run(*args, **kwargs)
+
+__all__ += ["precision_population"]

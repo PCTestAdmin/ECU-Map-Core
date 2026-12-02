@@ -54,7 +54,7 @@ def hybrid_population(data,inline_keys,studio_keys,*,extract_features=True):
 
 
 def recognize_hybrid(segments,model=None,*,threshold=.5,preserve_address_gaps=False,
-                     scan_options=None,include_view_scores=False,selection=None,precision_policy=None):
+                     scan_options=None,include_view_scores=False,selection=None,precision_policy=None,verify_studio_source=False):
     """Precision-first default without a model; raw union is explicit.
 
     Use selection="raw" for candidate exploration, selection="ranked" for
@@ -79,13 +79,17 @@ def recognize_hybrid(segments,model=None,*,threshold=.5,preserve_address_gaps=Fa
         raise ValueError('invalid hybrid selection mode or missing precision policy')
     if not math.isfinite(threshold) or not 0<=threshold<=1:
         raise ValueError("invalid rank threshold")
+    if type(verify_studio_source) is not bool or type(preserve_address_gaps) is not bool:
+        raise ValueError('invalid Studio verification or gap flag')
     if type(include_view_scores) is not bool:raise ValueError('invalid view-score flag')
     if model is not None and model.get("schema_version") not in (3,5,8,9):
         raise ValueError("schema-3, schema-5, schema-8 or schema-9 hybrid model required")
     if include_view_scores and (model is None or model.get('schema_version')!=8):raise ValueError('view scores require ensemble model')
     opts={"profiles":broad_profiles(),"allow_constant":True,"allow_repeated":True,"allow_descending":True}
     opts.update(scan_options or {})
-    signature=_digest(dict(scan_options=opts,preserve_address_gaps=preserve_address_gaps))
+    from .studio_backend import BASELINE_COMMIT
+    signature=_digest(dict(scan_options=opts,preserve_address_gaps=preserve_address_gaps,
+                           studio_commit=BASELINE_COMMIT,verify_studio_source=verify_studio_source))
     cut=validate_policy(precision_policy,model,signature) if precision_policy is not None else None
     scan_inline=selection!="precision" or cut is not None
     score_model=model if scan_inline else None
@@ -103,10 +107,11 @@ def recognize_hybrid(segments,model=None,*,threshold=.5,preserve_address_gaps=Fa
     audit=[];studio_reports=[]
     studio_started=perf_counter()
     for base,data in studio_segments:
-        out=recognize(data,use_definitions=False)
+        out=recognize(data,use_definitions=False,require_verified_source=verify_studio_source)
         if out.get("firmware_sha256")!=sha256(data).hexdigest():
             raise ValueError("Studio image mismatch")
-        studio_reports.append({"base_address":base,"diagnostics":out["diagnostics"],"candidate_count":len(out["candidates"])})
+        studio_reports.append({"base_address":base,"diagnostics":out["diagnostics"],"candidate_count":len(out["candidates"]),
+                               "installed_version":out.get("installed_version"),"comparison_target_commit":out.get("comparison_target_commit")})
         for r in out["candidates"]:
             native={"scan_base_address":base,"scan_image_bytes":len(data),"record":r["upstream"]}
             kind=r["datatype"];w=np.dtype(_DT[kind]).itemsize
@@ -173,10 +178,10 @@ def recognize_hybrid(segments,model=None,*,threshold=.5,preserve_address_gaps=Fa
     selecting=perf_counter()
     if selection=="precision":
         if cut is not None:
-            accepted,rejected,nbase,nnovel=select_precision(original,result,precision_policy)
-            result.update(candidates=accepted,rejected=rejected,studio_baseline_count=nbase,novel_accepted_count=nnovel)
+            accepted,rejected,nbase,nnovel,shift=select_precision(original,result,precision_policy)
+            result.update(candidates=accepted,rejected=rejected,studio_baseline_count=nbase,novel_accepted_count=nnovel,population_shift=shift)
         else:
-            result.update(studio_baseline_count=len(accepted),novel_accepted_count=0)
+            result.update(studio_baseline_count=len(accepted),novel_accepted_count=0,population_shift=[])
         result["precision_policy_enabled"]=cut is not None
     result["timings_seconds"]=dict(studio=studio_time,inline=inline_time,ranking=ranking_time,
                                     selection=perf_counter()-selecting,total=perf_counter()-started)

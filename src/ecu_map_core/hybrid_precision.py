@@ -3,7 +3,6 @@
 Reference agreement is not a calibrated probability or verified non-map label.
 No firmware, definition, trained model or fitted policy is bundled.
 """
-from collections import Counter
 import hashlib
 import json
 import math
@@ -63,6 +62,15 @@ def precision_features(data,keys,base):
     return np.column_stack((base,out)).astype(np.float32)
 
 
+def precision_population(data,inline_keys,studio_keys):
+    """Build the exact schema-9 feature matrix used by hybrid inference."""
+    from .hybrid import hybrid_population
+    from .axis_context import axis_context_features
+    keys,x,unsupported=hybrid_population(data,inline_keys,studio_keys)
+    base=np.column_stack((x,axis_context_features(data,keys)))
+    return keys,precision_features(data,keys,base),unsupported
+
+
 def fit_precision_ranker(x,y,**options):
     """Local schema-9 model with training-only hard-nonmatch stratification."""
     from .axis_ranker import _fit_view
@@ -91,11 +99,11 @@ def _limits(ratio,overlap):
         raise ValueError("invalid precision limits")
 
 
-def _choose(segments,result,cut,ratio,overlap):
+def _choose(segments,result,cut,ratio,overlap,*,prepared=None):
     """Retain supported Studio baseline; select only noncompeting additions."""
     from collections import defaultdict
     _limits(ratio,overlap)
-    src,rows,pop=_validated(segments,result)
+    src,rows,pop=_validated(segments,result) if prepared is None else prepared
     covered=defaultdict(_Coverage);baseline=[];novel=[]
     for i,(r,(_,seg,_,end,_)) in enumerate(zip(rows,pop)):
         if "studio" in r["sources"]:
@@ -111,6 +119,32 @@ def _choose(segments,result,cut,ratio,overlap):
         if covered[seg].fraction(at,end)>overlap:continue
         chosen.append(i);covered[seg].add(at,end)
     return rows,baseline,chosen
+
+
+def _population_signature(src,rows):
+    """Label-free diagnostics; not a test of statistical independence."""
+    mib=sum(len(raw) for _,raw in src)/1048576
+    novel=[r["rank_score"] for r in rows if "studio" not in r["sources"] and r.get("rank_score") is not None]
+    baseline=sum("studio" in r["sources"] for r in rows)
+    return dict(novel_per_mib=len(novel)/mib,studio_per_mib=baseline/mib,
+                novel_score_q50=float(np.quantile(novel,.5)) if novel else 0.,
+                novel_score_q90=float(np.quantile(novel,.9)) if novel else 0.,
+                novel_score_q99=float(np.quantile(novel,.99)) if novel else 0.)
+
+
+def _shift_ranges(signatures,tolerance):
+    out={}
+    for k in signatures[0]:
+        lo=min(s[k] for s in signatures);hi=max(s[k] for s in signatures)
+        if k.endswith("_per_mib"):
+            out[k]=[max(0.,lo*(1-tolerance)),hi*(1+tolerance)]
+        else:
+            out[k]=[max(0.,lo-tolerance),min(1.,hi+tolerance)]
+    return out
+
+
+def _shift(signature,ranges):
+    return [k for k,(lo,hi) in ranges.items() if not lo<=signature[k]<=hi]
 
 
 def _truth(segments,definitions):
@@ -130,7 +164,7 @@ def _truth(segments,definitions):
 
 
 def calibrate_hybrid_precision(folds,model,*,training_groups,target_agreement=.80,
-                               min_additions=10,max_novel_ratio=.25,max_overlap=.25):
+                               min_additions=10,max_novel_ratio=.25,max_overlap=.25,shift_tolerance=.25):
     """Fit a conservative addition rule on distinct caller-attested groups.
 
     Folds contain segments, ranked (selection='ranked', threshold=0),
@@ -142,10 +176,12 @@ def calibrate_hybrid_precision(folds,model,*,training_groups,target_agreement=.8
     _limits(max_novel_ratio,max_overlap)
     if type(target_agreement) not in (int,float) or not math.isfinite(target_agreement) or not 0<target_agreement<=1 or type(min_additions) is not int or not 1<=min_additions<=100000:
         raise ValueError("invalid calibration targets")
+    if type(shift_tolerance) not in (int,float) or not math.isfinite(shift_tolerance) or not 0<=shift_tolerance<=.5:
+        raise ValueError('invalid population shift tolerance')
     if isinstance(training_groups,str):raise ValueError("training groups must be a collection")
     train=set(training_groups)
     if not train or any(not isinstance(g,str) or not g.strip() for g in train):raise ValueError("training groups required")
-    model_sha=_digest(model);groups=set();images=set();signature=None;prepared=[]
+    model_sha=_digest(model);groups=set();images=set();signature=None;prepared=[];signatures=[]
     for f in folds:
         if len(prepared)>=16:raise ValueError("calibration fold limit")
         g=f["group"];segments=f["segments"];r=f["ranked"];truth=_truth(segments,f["definitions"])
@@ -156,7 +192,9 @@ def calibrate_hybrid_precision(folds,model,*,training_groups,target_agreement=.8
         if signature is None:signature=r["scan_signature"]
         if signature!=r["scan_signature"]:raise ValueError("inconsistent scan configuration")
         groups.add(g);images.add(r["image_sha256"])
-        rows,_,novel=_choose(segments,r,0,max_novel_ratio,max_overlap)
+        population=_validated(segments,r)
+        rows,_,novel=_choose(segments,r,0,max_novel_ratio,max_overlap,prepared=population)
+        signatures.append(_population_signature(population[0],rows))
         prepared.append([(rows[i]["rank_score"],_key(rows[i]) in truth) for i in novel])
     if len(prepared)<2:raise ValueError("at least two calibration groups required")
     best=None
@@ -173,6 +211,7 @@ def calibrate_hybrid_precision(folds,model,*,training_groups,target_agreement=.8
                 max_novel_ratio=max_novel_ratio,max_overlap=max_overlap,
                 target_agreement=target_agreement,min_additions=min_additions,
                 calibration_groups=len(prepared),calibration_counts=best[1] if best else [],
+                population_ranges=_shift_ranges(signatures,shift_tolerance),shift_tolerance=shift_tolerance,
                 enabled=best is not None,verified_function=False)
 
 
@@ -183,15 +222,24 @@ def validate_policy(policy,model,signature):
     cut=policy.get("threshold")
     if policy["enabled"]!=(cut is not None) or (cut is not None and (type(cut) not in (int,float) or not math.isfinite(cut) or not 0<=cut<=1)):
         raise ValueError("invalid precision policy threshold")
+    ranges=policy.get("population_ranges")
+    expected={"novel_per_mib","studio_per_mib","novel_score_q50","novel_score_q90","novel_score_q99"}
+    if not isinstance(ranges,dict) or set(ranges)!=expected or any(
+        not isinstance(v,list) or len(v)!=2 or any(type(x) not in (int,float) or not math.isfinite(x) or x<0 for x in v) or v[0]>v[1] for v in ranges.values()):
+        raise ValueError("invalid calibration population ranges")
     return cut
 
 
 def select_precision(segments,result,policy):
-    rows,base,novel=_choose(segments,result,policy["threshold"],policy["max_novel_ratio"],policy["max_overlap"])
-    chosen=set(base)|set(novel)
-    accepted=[dict(rows[i],selection_reason="studio_baseline" if i in set(base) else "calibrated_novel") for i in sorted(chosen)]
-    rejected=[dict(r,selection_reason="not_promoted") for i,r in enumerate(rows) if i not in chosen]
-    return accepted,rejected,len(base),len(novel)
+    population=_validated(segments,result)
+    signature=_population_signature(population[0],population[1])
+    shift=_shift(signature,policy["population_ranges"])
+    cut=None if shift else policy["threshold"]
+    rows,base,novel=_choose(segments,result,cut,policy["max_novel_ratio"],policy["max_overlap"],prepared=population)
+    baseline=set(base);chosen=baseline|set(novel)
+    accepted=[dict(rows[i],selection_reason="studio_baseline" if i in baseline else "calibrated_novel") for i in sorted(chosen)]
+    rejected=[dict(r,selection_reason="population_shift" if shift else "not_promoted") for i,r in enumerate(rows) if i not in chosen]
+    return accepted,rejected,len(base),len(novel),shift
 
 
 def evaluate_hybrid_precision(segments,result,definitions,*,complete_reference=False):
@@ -211,7 +259,7 @@ def evaluate_hybrid_precision(segments,result,definitions,*,complete_reference=F
                     precision=p/n if complete_reference and n else None)
     return dict(reference_keys=len(truth),complete_reference=complete_reference,
                 studio_packed_supported=metrics({_key(r) for r in rows if "studio" in r["sources"]}),
-                observed_union=metrics({_key(r) for r in rows}) if result.get("inline_scan_performed") is True else None,
+                observed_union=metrics({_key(r) for r in rows}) if result.get("inline_scan_performed") is True and result.get("inline_truncated") is False else None,
                 selected=metrics({_key(r) for r in result["candidates"]}),
                 unsupported_studio_count=len(result.get("unscored",[])),
                 timings=result.get("timings_seconds"),verified_function=False)
