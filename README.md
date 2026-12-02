@@ -2,7 +2,7 @@
 
 **Open-source calibration recognition SDK for electronic control units.**
 
-[![Build](https://github.com/PCTestAdmin/ECU-Map-Core/actions/workflows/tests.yml/badge.svg?branch=develop)](https://github.com/PCTestAdmin/ECU-Map-Core/actions/workflows/tests.yml)
+[![Build](https://github.com/PCTestAdmin/ECU-Map-Core/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/PCTestAdmin/ECU-Map-Core/actions/workflows/tests.yml)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB)](https://www.python.org/)
 [![License](https://img.shields.io/badge/License-GPL--3.0--only-blue)](LICENSE)
 
@@ -10,11 +10,11 @@ ECU Map Core is a local, read-only library for discovering calibration maps and 
 
 It is designed as an embeddable recognition engine for engineering applications, with a Python API and a JSON command-line interface. Recognition and model training run locally.
 
-[Documentation](https://github.com/PCTestAdmin/ECU-Map-Core/tree/develop/docs) · [API reference](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/SDK.md) · [Development](https://github.com/PCTestAdmin/ECU-Map-Core/tree/develop) · [Issues](https://github.com/PCTestAdmin/ECU-Map-Core/issues)
+[Documentation](https://github.com/PCTestAdmin/ECU-Map-Core/tree/main/docs) · [API reference](https://github.com/PCTestAdmin/ECU-Map-Core/blob/main/docs/SDK.md) · [Development](https://github.com/PCTestAdmin/ECU-Map-Core/tree/main) · [Issues](https://github.com/PCTestAdmin/ECU-Map-Core/issues)
 
 ## Project status
 
-Active development takes place on **`develop`** (v0.43.0). The default branch retains the original v0.1 prototype. The installation instructions and capabilities below refer to the development SDK. Interfaces and recognition methods remain experimental; no production release has been published.
+The **`main`** branch contains the current experimental SDK (v0.43.0). Interfaces and recognition methods remain experimental; no production release has been published.
 
 ## Features
 
@@ -32,7 +32,7 @@ Raw BIN, Intel HEX and Motorola S-record inputs are supported by the correspondi
 Python 3.10 or later and Git are required. Create and activate a virtual environment before installing the development version.
 
 ```sh
-git clone --branch develop https://github.com/PCTestAdmin/ECU-Map-Core.git
+git clone https://github.com/PCTestAdmin/ECU-Map-Core.git
 cd ECU-Map-Core
 python -m venv .venv
 ```
@@ -49,7 +49,7 @@ The independent SDK has no mandatory third-party runtime dependencies. The comma
 python -m pip install --no-deps "ecu-studio-ai @ git+https://github.com/PCTestAdmin/ECU-Studio-AI.git@0df29ee6360f2efdfd195a058966ae7586e4c29c"
 ```
 
-See the [backend installation guide](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/STUDIO_BACKEND.md) for runtime requirements and the offline setup.
+See the [backend installation guide](https://github.com/PCTestAdmin/ECU-Map-Core/blob/main/docs/STUDIO_BACKEND.md) for runtime requirements and the offline setup.
 
 ## Usage
 
@@ -98,16 +98,16 @@ The SDK separates blind discovery from reference-assisted proposals. Typed candi
 
 | Area | Guide |
 | --- | --- |
-| Integration | [SDK API](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/SDK.md), [Studio backend](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/STUDIO_BACKEND.md) |
-| Recognition | [Hybrid discovery](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/HYBRID_RECOGNITION.md), [multi-view ranking](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/MULTIVIEW_RANKING.md) |
-| Code evidence | [Code descriptors](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/CODE_RANKING.md), [external axes](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/AXIS_INTELLIGENCE.md) |
-| References | [Reference ingestion](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/REFERENCE_INGESTION.md), [reference library](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/REFERENCE_LIBRARY.md), [definition formats](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/DEFINITIONS.md) |
-| Machine learning | [Function naming](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/FUNCTION_FUSION.md), [knowledge base](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/KNOWLEDGE_BASE.md) |
-| Distribution | [Release gate](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/RELEASE_GATE.md) |
+| Integration | [SDK API](https://github.com/PCTestAdmin/ECU-Map-Core/blob/main/docs/SDK.md), [Studio backend](https://github.com/PCTestAdmin/ECU-Map-Core/blob/main/docs/STUDIO_BACKEND.md) |
+| Recognition | [Hybrid discovery](https://github.com/PCTestAdmin/ECU-Map-Core/blob/main/docs/HYBRID_RECOGNITION.md), [multi-view ranking](https://github.com/PCTestAdmin/ECU-Map-Core/blob/main/docs/MULTIVIEW_RANKING.md) |
+| Code evidence | [Code descriptors](https://github.com/PCTestAdmin/ECU-Map-Core/blob/main/docs/CODE_RANKING.md), [external axes](https://github.com/PCTestAdmin/ECU-Map-Core/blob/main/docs/AXIS_INTELLIGENCE.md) |
+| References | [Reference ingestion](https://github.com/PCTestAdmin/ECU-Map-Core/blob/main/docs/REFERENCE_INGESTION.md), [reference library](https://github.com/PCTestAdmin/ECU-Map-Core/blob/main/docs/REFERENCE_LIBRARY.md), [definition formats](https://github.com/PCTestAdmin/ECU-Map-Core/blob/main/docs/DEFINITIONS.md) |
+| Machine learning | [Function naming](https://github.com/PCTestAdmin/ECU-Map-Core/blob/main/docs/FUNCTION_FUSION.md), [knowledge base](https://github.com/PCTestAdmin/ECU-Map-Core/blob/main/docs/KNOWLEDGE_BASE.md) |
+| Distribution | [Release gate](https://github.com/PCTestAdmin/ECU-Map-Core/blob/main/docs/RELEASE_GATE.md) |
 
 ## Testing
 
-The regression suite runs on Linux and Windows with Python 3.10 and 3.13. Separate workflows test the pinned Studio integration and an offline installation with a hash-locked Linux runtime and SDK wheel inventory check.
+The regression suite runs on Linux and Windows with Python 3.10 and 3.13. Separate workflows test the pinned Studio integration and an offline installation with hash-locked Linux and Windows runtimes and SDK wheel inventory check.
 
 ```sh
 python -m pip install -e ".[learning,code,definitions]"
@@ -119,10 +119,10 @@ The public test suite uses synthetic fixtures. The [v0.40 retrieval benchmark](h
 
 ## Contributing
 
-Use `develop` as the base branch. Include a reproducible synthetic regression test for recognition and parsing changes. Keep blind and assisted metrics separate, document input limits and preserve evidence when the result is ambiguous.
+Use `main` as the base branch. Include a reproducible synthetic regression test for recognition and parsing changes. Keep blind and assisted metrics separate, document input limits and preserve evidence when the result is ambiguous.
 
 Never include proprietary firmware, private definitions, extracted calibration data, knowledge databases, model weights or private evaluation outputs in issues, pull requests or commits. SQLite knowledge files are not encrypted.
 
 ## License
 
-ECU Map Core is distributed under the [GNU General Public License, version 3 only](LICENSE). See [NOTICE](NOTICE) for attribution and the [distribution requirements](https://github.com/PCTestAdmin/ECU-Map-Core/blob/develop/docs/RELEASE_GATE.md) for separately installed components. Combined distribution remains subject to review.
+ECU Map Core is distributed under the [GNU General Public License, version 3 only](LICENSE). See [NOTICE](NOTICE) for attribution and the [distribution requirements](https://github.com/PCTestAdmin/ECU-Map-Core/blob/main/docs/RELEASE_GATE.md) for separately installed components. Combined distribution remains subject to review.
