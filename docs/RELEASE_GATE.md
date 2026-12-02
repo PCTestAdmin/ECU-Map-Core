@@ -32,7 +32,11 @@ duplicate pins and version drift between the two locks. It downloads binary whee
 without resolving runtime dependencies, then installs into a fresh
 environment with --no-index and --require-hashes for the third-party
 runtime dependencies. It checks the pinned package tree and synthetic
-recognition. No wheels are published or uploaded. These are platform-specific
+recognition. The pinned Studio source must be built from a checkout with
+repository line endings (core.autocrlf=false on Windows): the package tree
+check compares installed bytes with Git blob hashes, so a wheel built from a
+CRLF working tree is a different artifact and is rejected by design.
+No wheels are published or uploaded. These are platform-specific
 runtime locks, not a universal lock or a bit-for-bit reproducible build:
 build tools and locally built source wheels are not hash-locked.
 macOS and other Python versions use the SDK test matrix. Review and
