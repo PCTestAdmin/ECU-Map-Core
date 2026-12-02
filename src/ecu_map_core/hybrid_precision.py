@@ -10,7 +10,7 @@ import numpy as np
 from .context_transfer import _segments,mapped_digest,_WIDTH as W
 from .staged_selection import _Coverage
 from .ranking import _DT,_matrix
-from .precision_competition import conflict_options,competing_layouts
+from .precision_competition import conflict_options,competing_layouts,strongest_rivals
 
 FEATURE_COUNT=70
 
@@ -407,3 +407,49 @@ def benchmark_hybrid_precision(segments,definitions,*,model=None,policy=None,rep
         metrics[name]=measurement
     return dict(schema_version=1,scope="supported_packed_typed_keys",repeats=repeats,
                 modes=metrics,verified_function=False)
+
+
+def rank_precision_review(segments,result,*,budget=2000,penalty=4.,minimum_score=.5,
+                          min_score_margin=.05,competing_overlap=.5,max_conflict_checks=2000000):
+    """Rank unresolved typed hypotheses without changing the selected result.
+
+    For a precision result, review only rejected novel keys; for a ranked
+    result, review all novel keys. The strongest rival is computed on the
+    full scored novel population, including accepted alternatives. The
+    review score is raw minus penalty * max(0, rival - raw + margin).
+    It is not a probability, a promotion rule, or verified function.
+    """
+    import heapq
+    if type(budget) is not int or not 1<=budget<=100000 or type(penalty) not in (int,float) or not math.isfinite(penalty) or not 0<=penalty<=8:
+        raise ValueError("invalid review budget or penalty")
+    options=conflict_options(minimum_score,min_score_margin,competing_overlap,max_conflict_checks)
+    mode=result.get("selection_mode")
+    if mode not in ("ranked","precision") or result.get("inline_scan_performed") is not True or result.get("inline_truncated") is not False:
+        raise ValueError("complete scored hybrid population required")
+    _,rows,pop=_validated(segments,result);novel=[]
+    for i,r in enumerate(rows):
+        sources=r.get("sources");s=r.get("rank_score")
+        if not isinstance(sources,list) or not sources or len(set(sources))!=len(sources) or set(sources)-{"studio","inline"}:
+            raise ValueError("invalid candidate sources")
+        if type(s) not in (float,int) or not math.isfinite(s) or not 0<=s<=1:raise ValueError("invalid review score")
+        if "studio" not in sources:novel.append(i)
+    rivals,checks,exhausted=strongest_rivals(rows,pop,novel,options)
+    if exhausted:raise ValueError("review competition work budget exceeded")
+    boundary=len(result["candidates"])
+    eligible=[i for i in novel if mode=="ranked" or i>=boundary]
+    def adjusted(i):
+        s=rows[i]["rank_score"];rival=rivals.get(i)
+        return s-penalty*max(0.,rival-s+min_score_margin) if rival is not None else s
+    ix=heapq.nsmallest(budget,eligible,key=lambda i:(-adjusted(i),_key(rows[i])))
+    out=[]
+    for i in ix:
+        at,shape,t,b=_key(rows[i]);s=rows[i]["rank_score"]
+        out.append(dict(address=at,shape=list(shape),datatype=t,byte_order=b,
+                        raw_score=s,strongest_rival_score=rivals.get(i),review_score=adjusted(i),
+                        source_bucket="candidates" if i<boundary else "rejected",
+                        source_index=i if i<boundary else i-boundary,
+                        verified_function=False,promoted=False))
+    return dict(schema_version=1,backend="precision_review_ranking",address_kind="mapped_addresses",
+                image_sha256=result["image_sha256"],candidates=out,
+                diagnostics=dict(eligible=len(eligible),returned=len(out),conflict_checks=checks,
+                                 penalty=penalty,competition=options),verified_function=False)

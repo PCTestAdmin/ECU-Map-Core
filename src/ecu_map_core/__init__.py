@@ -374,3 +374,10 @@ def benchmark_hybrid_precision(*args, **kwargs):
     return run(*args, **kwargs)
 
 __all__ += ["prepare_precision_training", "fit_hybrid_precision_from_references", "benchmark_hybrid_precision"]
+
+
+def rank_precision_review(*args, **kwargs):
+    from .hybrid_precision import rank_precision_review as run
+    return run(*args, **kwargs)
+
+__all__ += ["rank_precision_review"]

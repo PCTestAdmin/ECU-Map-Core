@@ -105,6 +105,28 @@ class PrecisionTests(unittest.TestCase):
         self.assertFalse(p["enabled"])
         self.assertEqual(p["calibration_targets"],[1.,1.])
 
+    def test_soft_review_keeps_competing_alternatives_without_promotion(self):
+        from ecu_map_core import rank_precision_review
+        f=fold(1000,"a");r=f["ranked"]
+        r["candidates"].append(row(1101,.94))
+        r["candidates"].append(row(1140,.90))
+        raw=rank_precision_review(f["segments"],r,budget=5,penalty=0)
+        soft=rank_precision_review(f["segments"],r,budget=5)
+        self.assertEqual(len(raw["candidates"]),5)
+        self.assertEqual({v["address"] for v in raw["candidates"]},{v["address"] for v in soft["candidates"]})
+        # The isolated .90 key outranks the nearly tied .95/.94 pair.
+        self.assertLess([v["address"] for v in soft["candidates"]].index(1140),
+                        [v["address"] for v in soft["candidates"]].index(1100))
+        self.assertTrue(all(not v["promoted"] for v in soft["candidates"]))
+        r=dict(r,selection_mode="precision",candidates=r["candidates"][:5],rejected=r["candidates"][5:])
+        queue=rank_precision_review(f["segments"],r)
+        self.assertNotIn(1100,[v["address"] for v in queue["candidates"]])
+        self.assertTrue(all(v["source_bucket"]=="rejected" for v in queue["candidates"]))
+        tied=next(v for v in queue["candidates"] if v["address"]==1101)
+        self.assertEqual(tied["strongest_rival_score"],.95)
+        with self.assertRaises(ValueError):rank_precision_review(f["segments"],dict(r,inline_truncated=True))
+        with self.assertRaises(ValueError):rank_precision_review(f["segments"],r,penalty=-1)
+
     def test_training_population_and_benchmark(self):
         from ecu_map_core import prepare_precision_training,benchmark_hybrid_precision
         raw=bytes([4,10,20,30,40,1,3,5,7,9,11,13,15,255,4,10,20,30,40,2,7,9,12])

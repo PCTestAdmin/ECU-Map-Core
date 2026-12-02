@@ -168,3 +168,15 @@ only on novel keys, retaining the complete candidate context when computing
 features. `prepare_precision_training(..., novel_only=True)` exposes this
 separately. Benchmarks report novel agreement, baseline removals and net
 reference gains and check exact baseline key equality across repetitions.
+
+### Separate review queue
+
+`rank_precision_review(segments, result, budget=2000, penalty=4.0)` orders
+unresolved novel typed keys using the strongest overlapping rival's score.
+It subtracts `penalty * max(0, rival_score - raw_score + margin)` where a
+rival exists. The work bound and segment qualification match strict
+competition; a budget failure raises rather than ranking partial evidence.
+The queue never changes the precision-mode selection. Accepted alternatives
+can inform the rival score but are not returned in a precision review queue.
+The penalty is a tunable heuristic, not a calibrated probability. Retain all
+original hypotheses for review. No private calibration parameters are shipped.
