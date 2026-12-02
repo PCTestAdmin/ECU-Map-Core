@@ -319,3 +319,10 @@ def rank_staged_candidates(*args, **kwargs):
     return run(*args, **kwargs)
 
 __all__ += ["layout_population_features", "rank_staged_candidates"]
+
+
+def transfer_neighborhood_records(*args, **kwargs):
+    from .neighborhood_transfer import transfer_neighborhood_records as run
+    return run(*args, **kwargs)
+
+__all__ += ["transfer_neighborhood_records"]

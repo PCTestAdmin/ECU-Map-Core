@@ -108,3 +108,17 @@ held-out performance before promotion.
 
 No private firmware, references, addresses, fingerprints, model weights
 or benchmark measurements are included. ECU Studio AI remains unchanged.
+
+## Neighborhood transfer
+
+`transfer_neighborhood_records(source_segments, target_segments, reviewed_inventory,
+ same_lineage=True)` is an additional reference-assisted path. It searches
+unique exact records and independent paired flanks, then tries a shared
+displacement between the nearest exact, nonoverlapping neighboring records.
+Changed payloads require a bounded typed numeric comparison; inline axis
+changes must retain direction and non-axis prefix bytes. External axes are
+located by a separate exact-neighborhood index. Gaps, ambiguous locations
+and unlocated axes remain explicit. Inferred matches never seed further
+inferences. Lineage is a caller attestation, not established by this search.
+Work is bounded and results are unverified hypotheses. This module does
+not change the blind candidate population or ship any reference data.
