@@ -82,3 +82,8 @@ firmware, reference files, private databases, data, models and native binaries)
 fail the gate. This is a technical inventory check, not an audit of every
 source line for embedded data or a legal clearance for external packages.
 The Studio and dependency wheels are not included in this SDK-only audit.
+
+The wheel gate additionally checks every RECORD entry against the exact archive
+inventory, SHA-256 digest and byte size, rejects duplicate rows and nonregular
+archive members, and has generated negative regression tests. This is not a
+legal clearance or a combined dependency-artifact review.

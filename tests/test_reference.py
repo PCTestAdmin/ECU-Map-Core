@@ -85,6 +85,38 @@ class ReferenceTests(unittest.TestCase):
         self.assertEqual([(r.name,r.kind) for r in refs],[("EXT1","CURVE"),("IN1","MAP")])
         self.assertEqual(list(tokens('"A ""quoted"" description" MAP')),['"A ""quoted"" description"','MAP'])
 
+    def test_two_value_dp_blob_is_not_size_evidence(self):
+        a2l,lines=fixture()
+        two=a2l.replace('DP_BLOB 0 0x10020 6','DP_BLOB 0x10020 6')
+        refs,*_=load_a2l(two)
+        self.assertIsNone(refs[0].blob_size)
+        self.assertEqual(refs[1].blob_size,14)
+        examples,skipped=ingest_references(two,lines)
+        self.assertEqual(len(examples),1)
+        self.assertEqual(sum(skipped.values()),1)
+        _,doc=ingest_reference_inventory(two,lines,include_count_only=True)
+        self.assertFalse(any(r["external"] for r in doc["candidates"]))
+        # An inline record with corroborating raw count can still qualify
+        # for the explicit count-only inventory, but not strict extraction.
+        both=two.replace('DP_BLOB 0 0x10030 14','DP_BLOB 0x10030 14')
+        _,doc=ingest_reference_inventory(both,lines,include_count_only=True)
+        self.assertEqual(len(doc["candidates"]),1)
+        self.assertEqual(doc["candidates"][0]["evidence_grade"],"count_corroborated_no_blob")
+        _,strict=ingest_reference_inventory(both,lines)
+        self.assertEqual(strict["candidates"],[])
+        for bad in ('DP_BLOB','DP_BLOB 0','DP_BLOB 0 not_a_number'):
+            with self.assertRaises(ValueError):
+                load_a2l(a2l.replace('DP_BLOB 0 0x10020 6',bad))
+
+    def test_quote_styles_in_both_characteristic_types(self):
+        text,_=fixture()
+        for description in ('"A ""quoted"" description"','"An \\"escaped\\" description"'):
+            changed=text.replace('EXT1 "" CURVE',f'EXT1 {description} CURVE')
+            changed=changed.replace('IN1 "" CURVE',f'IN1 {description} MAP')
+            refs,*_=load_a2l(changed)
+            self.assertEqual([(r.name,r.kind,r.address,r.blob_size) for r in refs],
+                             [("EXT1","CURVE",0x10020,6),("IN1","MAP",0x10030,14)])
+
     def test_identity_mismatch(self):
         a2l, lines = fixture()
         with self.assertRaisesRegex(ValueError, 'EPK mismatch'):

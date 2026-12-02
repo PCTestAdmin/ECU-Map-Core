@@ -175,9 +175,15 @@ def load_a2l(text):
             size = None
             if 'DP_BLOB' in t:
                 i = t.index('DP_BLOB')
-                _required(t[i+1:i+4],3,'CHARACTERISTIC DP_BLOB')
-                if int(t[i+2], 0) == int(t[3], 0):
-                    size = int(t[i+3], 0)
+                # Some IF_DATA dialects omit the address extension. Accept
+                # their two-value form, but do not infer independent size
+                # evidence from it. Never read across a block boundary.
+                _required(t[i+1:i+3],2,'CHARACTERISTIC DP_BLOB')
+                first,second=(int(v,0) for v in t[i+1:i+3])
+                if i+3<len(t) and t[i+3] not in ('/begin','/end'):
+                    third=int(t[i+3],0)
+                    if second == int(t[3],0):
+                        size=third
             refs.append(Reference(int(t[3], 0), t[2], t[4], a, t[6], t[0], size))
     if len(common) != 1 or len(par) != 1:
         raise ValueError('single A2L module required')

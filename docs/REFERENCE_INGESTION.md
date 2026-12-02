@@ -54,3 +54,7 @@ external axis vectors (with or without a raw count). No implicit padding is
 inferred; all consumed bytes must be mapped. Payload size/count evidence and
 EPK requirements are unchanged. The older strict example extractor retains
 its original subset.
+
+The A2L tokenizer preserves doubled and escaped quotes inside strings. A two-value
+DP_BLOB is accepted without independent size evidence; one-value or malformed
+forms are rejected. The three-value size and EPK checks remain unchanged.

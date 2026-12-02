@@ -2,6 +2,10 @@
 from email.parser import BytesParser
 from pathlib import Path
 import hashlib
+import base64
+import csv
+import io
+import stat
 import json
 import re
 import sys
@@ -17,6 +21,10 @@ def audit_wheel(wheel,root):
         members=z.namelist()
         if len(members)!=len(set(members)):
             raise ValueError("duplicate wheel member")
+        for member in z.infolist():
+            mode=(member.external_attr>>16)&0o170000
+            if member.is_dir() or mode not in (0,stat.S_IFREG):
+                raise ValueError("nonregular wheel member: "+member.filename)
         infos={n.split("/")[0] for n in members if "/" in n and n.split("/")[0].endswith(".dist-info")}
         if len(infos)!=1:raise ValueError("expected exactly one dist-info directory")
         info=next(iter(infos))
@@ -32,6 +40,18 @@ def audit_wheel(wheel,root):
         for n in ("LICENSE","NOTICE"):
             if z.read(info+"/licenses/"+n)!=(root/n).read_bytes():
                 raise ValueError("license notice mismatch: "+n)
+        record_name=info+"/RECORD"
+        records={}
+        for row in csv.reader(io.StringIO(z.read(record_name).decode("utf-8"),newline="")):
+            if len(row)!=3 or row[0] in records:raise ValueError("invalid or duplicate RECORD row")
+            records[row[0]]=row[1:]
+        if set(records)!=allowed:raise ValueError("RECORD inventory mismatch")
+        if records[record_name]!=["",""]:raise ValueError("RECORD self-entry must be unhashed")
+        for n in allowed-{record_name}:
+            raw=z.read(n)
+            digest=base64.urlsafe_b64encode(hashlib.sha256(raw).digest()).decode("ascii").rstrip("=")
+            if records[n]!=["sha256="+digest,str(len(raw))]:
+                raise ValueError("RECORD hash or size mismatch: "+n)
         metadata=BytesParser().parsebytes(z.read(info+"/METADATA"))
         if metadata["Name"]!="ecu-map-core" or metadata["License-Expression"]!="GPL-3.0-only" or set(metadata.get_all("License-File",[]))!={"LICENSE","NOTICE"}:
             raise ValueError("license metadata mismatch")
@@ -42,7 +62,7 @@ def audit_wheel(wheel,root):
     return dict(wheel=wheel.name,sha256=hashlib.sha256(wheel.read_bytes()).hexdigest(),
                 python_members=len(expected),total_members=len(members),
                 license_expression="GPL-3.0-only",scope="SDK wheel inventory only",
-                third_party_legal_review=False)
+                record_hashes_verified=True,third_party_legal_review=False)
 
 
 if __name__=="__main__":

@@ -14,7 +14,7 @@ It is designed as an embeddable recognition engine for engineering applications,
 
 ## Project status
 
-Active development takes place on **`develop`** (v0.42.0). The default branch retains the original v0.1 prototype. The installation instructions and capabilities below refer to the development SDK. Interfaces and recognition methods remain experimental; no production release has been published.
+Active development takes place on **`develop`** (v0.42.1). The default branch retains the original v0.1 prototype. The installation instructions and capabilities below refer to the development SDK. Interfaces and recognition methods remain experimental; no production release has been published.
 
 ## Features
 
