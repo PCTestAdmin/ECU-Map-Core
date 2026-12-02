@@ -49,6 +49,12 @@ EPK bypass is performed. Keep original and derived data outside Git.
 Malformed A2L fixed-parameter blocks and missing option values raise ValueError
 with block context. Malformed XDF and RomRaider XML raises ValueError with
 parser position; defusedxml security exceptions remain unchanged.
+Quotes inside A2L strings may be written `\"` or `""`; both stay inside the
+one string token, so a long identifier with doubled quotes no longer shifts the
+fixed parameters of its block.
+`DP_BLOB` accepts the form `extension address size` (compared with the
+CHARACTERISTIC address for size evidence) and the ETK form `address size`
+(valid, no size evidence). Fewer than two values is a truncated block.
 The expanded inventory API supports explicitly declared reserved fields before
 external axis vectors (with or without a raw count). No implicit padding is
 inferred; all consumed bytes must be mapped. Payload size/count evidence and

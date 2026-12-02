@@ -4,6 +4,7 @@ import unittest
 from ecu_map_core.reference import parse_hex, ingest_references,load_a2l,tokens
 from ecu_map_core.reference_inventory import ingest_reference_inventory
 import random
+from dataclasses import replace
 
 
 def line(offset, kind, payload=b''):
@@ -175,6 +176,34 @@ class ReferenceTests(unittest.TestCase):
         wrong=[line(0,4,b'\x00\x01')]+[line(i,0,raw[i:i+16]) for i in range(0,128,16)]+[line(0,1)]
         _,doc=ingest_reference_inventory(text,wrong)
         self.assertFalse(any(r["external"] for r in doc["candidates"]))
+
+    def test_doubled_quotes_stay_inside_the_long_identifier(self):
+        # Issue #43: "" inside a string split the token, shifted the fixed parameters and the CURVE was skipped.
+        self.assertEqual(list(tokens('A "x ""y"" z" B "\\"q\\"" ""')), ['A', '"x ""y"" z"', 'B', '"\\"q\\""', '""'])
+        a2l, lines = fixture()
+        quoted = a2l.replace('EXT1 "" CURVE', 'EXT1 "limit for ""boost"" control" CURVE').replace(
+            'IN1 "" CURVE', 'IN1 "inline ""x"" curve" CURVE')
+        expected = [(r.name, r.address, r.kind, r.layout, r.conversion) for r in load_a2l(a2l)[0]]
+        self.assertEqual([(r.name, r.address, r.kind, r.layout, r.conversion) for r in load_a2l(quoted)[0]], expected)
+        self.assertEqual(len(ingest_references(quoted, lines)[0]), 2)
+
+    def test_two_value_etk_dp_blob_is_valid_without_size_evidence(self):
+        # Issue #45: "DP_BLOB address size" (ETK, no extension) rejected the whole file since v0.40.1.
+        a2l, lines = fixture()
+        self.assertIn('DP_BLOB 0 0x10020 6', a2l)
+        etk = a2l.replace('DP_BLOB 0 0x10020 6', 'DP_BLOB 0x10020 6', 1)
+        before = {r.name: r for r in load_a2l(a2l)[0]}
+        after = {r.name: r for r in load_a2l(etk)[0]}
+        self.assertEqual(sorted(after), sorted(before))
+        # No size evidence from the two-value form; every other field is unchanged.
+        self.assertEqual(before['EXT1'].blob_size, 6)
+        self.assertIsNone(after['EXT1'].blob_size)
+        self.assertEqual(replace(after['EXT1'], blob_size=None), replace(before['EXT1'], blob_size=None))
+        self.assertEqual(after['IN1'], before['IN1'])
+        # One value is still a truncated block (#41).
+        for bad in (a2l.replace('DP_BLOB 0 0x10020 6', 'DP_BLOB 0x10020', 1), a2l.replace('DP_BLOB 0 0x10020 6', 'DP_BLOB', 1)):
+            with self.assertRaisesRegex(ValueError, 'DP_BLOB'):
+                load_a2l(bad)
 
 
 if __name__ == '__main__':

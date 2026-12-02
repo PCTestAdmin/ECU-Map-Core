@@ -66,7 +66,9 @@ def parse_hex(lines):
     return HexImage(tuple((a, bytes(b)) for a, b in segments))
 
 
-_TOKEN = re.compile(r'"(?:\\.|[^"\\])*"|/\*.*?\*/|//[^\r\n]*|[^\s"]+', re.S)
+# Strings: a quote inside a string is written \" or "" in A2L files; both stay inside the one token (a doubled quote
+# used to split the long identifier into several tokens and shift every fixed parameter after it, #43).
+_TOKEN = re.compile(r'"(?:\\.|""|[^"\\])*"|/\*.*?\*/|//[^\r\n]*|[^\s"]+', re.S)
 
 
 def tokens(text):
@@ -175,9 +177,18 @@ def load_a2l(text):
             size = None
             if 'DP_BLOB' in t:
                 i = t.index('DP_BLOB')
-                _required(t[i+1:i+4],3,'CHARACTERISTIC DP_BLOB')
-                if int(t[i+2], 0) == int(t[3], 0):
-                    size = int(t[i+3], 0)
+                blob = []
+                for v in t[i+1:i+4]:
+                    if v in ("/begin", "/end"):
+                        break
+                    blob.append(v)
+                # "extension address size" is compared with the CHARACTERISTIC address. The ETK variant
+                # "address size" (no extension) is valid but carries no size evidence here (#45); fewer values
+                # are a truncated block (#41).
+                if len(blob) < 2:
+                    raise ValueError("CHARACTERISTIC DP_BLOB: truncated fixed parameters")
+                if len(blob) == 3 and int(blob[1], 0) == int(t[3], 0):
+                    size = int(blob[2], 0)
             refs.append(Reference(int(t[3], 0), t[2], t[4], a, t[6], t[0], size))
     if len(common) != 1 or len(par) != 1:
         raise ValueError('single A2L module required')
