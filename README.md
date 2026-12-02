@@ -14,7 +14,7 @@ It is designed as an embeddable recognition engine for engineering applications,
 
 ## Project status
 
-Active development takes place on **`develop`** (v0.42.1). The default branch retains the original v0.1 prototype. The installation instructions and capabilities below refer to the development SDK. Interfaces and recognition methods remain experimental; no production release has been published.
+Active development takes place on **`develop`** (v0.43.0). The default branch retains the original v0.1 prototype. The installation instructions and capabilities below refer to the development SDK. Interfaces and recognition methods remain experimental; no production release has been published.
 
 ## Features
 
@@ -65,7 +65,7 @@ for candidate in result["candidates"]:
     print(candidate["address"], candidate["shape"], candidate["datatype"])
 ```
 
-Without a compatible ranking model, hybrid discovery returns the unranked candidate union. It does not certify every candidate as a map. Supply actual mapped segments for sparse inputs rather than concatenating gaps.
+Without a calibrated local policy, the default hybrid API retains supported packed Studio hypotheses and skips the broad inline search. Use `selection="raw"` explicitly for the unranked candidate union. A calibrated policy can promote bounded novel candidates; none of these modes certifies map functions. Supply actual mapped segments for sparse inputs rather than concatenating gaps.
 
 The command-line interface exposes the original Studio engine as versioned JSON:
 

@@ -114,7 +114,7 @@ class ReferenceBackendTests(unittest.TestCase):
         raw=bytes(raw)
         profiles=[(2,"uint8","uint8","uint8","uint8")]
         direct=recognize(raw,use_definitions=False)
-        merged=recognize_hybrid([(0,raw)],scan_options={"profiles":profiles})
+        merged=recognize_hybrid([(0,raw)],scan_options={"profiles":profiles},selection="raw")
         rows=merged["candidates"]+merged["unscored"]
         keys=lambda r:(r["address"],*r["shape"],r["datatype"],r["byte_order"])
         expected={(r["data_offset"],*r["shape"],r["datatype"],r["byte_order"])

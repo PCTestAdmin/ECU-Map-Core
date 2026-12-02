@@ -1,0 +1,80 @@
+"""Generated precision-mode regression tests. No private firmware or model."""
+import unittest
+from unittest.mock import patch
+import numpy as np
+from ecu_map_core import recognize_hybrid,calibrate_hybrid_precision,evaluate_hybrid_precision
+from ecu_map_core.hybrid_precision import precision_features,_digest
+from ecu_map_core.context_transfer import mapped_digest
+from test_hybrid import fake_studio,P
+
+MODEL={"schema_version":3,"feature_count":48,"base":0.,
+       "trees":[[[0,0.,0,0,2.,True]]]}
+
+
+def row(at,score,studio=False):
+    return dict(address=at,shape=[1,4],datatype="uint8",byte_order="not_applicable",
+                sources=["studio"] if studio else ["inline"],rank_score=score)
+
+
+def fold(base,group,good=True):
+    seg=[(base,bytes(256))]
+    rows=[row(base+10*i,.9,True) for i in range(4)]
+    rows += [row(base+100,.95),row(base+120,.55),row(base+1,.99)]
+    result=dict(backend="studio_and_independent_hybrid",address_kind="mapped_addresses",
+                image_sha256=mapped_digest(seg),selection_mode="ranked",threshold=0,
+                model_sha256=_digest(MODEL),scan_signature="synthetic",inline_scan_performed=True,
+                inline_truncated=False,candidates=rows,rejected=[],unscored=[])
+    defs=dict(result,candidates=[dict(r,reviewed=True,packed=True) for r in rows[:4]+([rows[4]] if good else [rows[5]])])
+    return dict(group=group,segments=seg,ranked=result,definitions=defs)
+
+
+class PrecisionTests(unittest.TestCase):
+    def test_default_does_not_scan_unranked_inline(self):
+        raw=bytes(range(32))
+        with patch("ecu_map_core.studio_backend.recognize",side_effect=fake_studio),patch("ecu_map_core.hybrid.scan_inline_keys",side_effect=AssertionError("unexpected broad scan")):
+            r=recognize_hybrid([(1000,raw)])
+        self.assertEqual(r["selection_mode"],"precision")
+        self.assertFalse(r["inline_scan_performed"])
+        self.assertIsNone(r["raw_union_count"])
+        self.assertTrue(all("studio" in x["sources"] for x in r["candidates"]))
+        self.assertEqual(r["novel_accepted_count"],0)
+
+    def test_raw_remains_available(self):
+        raw=bytes([4,10,20,30,40,1,3,5,7,9,11,13,15])
+        with patch("ecu_map_core.studio_backend.recognize",side_effect=fake_studio):
+            r=recognize_hybrid([(1000,raw)],selection="raw",scan_options={"profiles":[P]})
+        self.assertTrue(r["inline_scan_performed"])
+        self.assertTrue(any(x["sources"]==["inline"] for x in r["candidates"]))
+
+    def test_calibration_and_veto(self):
+        folds=[fold(1000,"a"),fold(2000,"b")]
+        p=calibrate_hybrid_precision(folds,MODEL,training_groups=["train"],min_additions=1)
+        self.assertTrue(p["enabled"])
+        from ecu_map_core.hybrid_precision import select_precision
+        accepted,rejected,base,novel=select_precision(folds[0]["segments"],folds[0]["ranked"],p)
+        self.assertEqual((base,novel),(4,1))
+        self.assertIn(1100,[r["address"] for r in accepted])
+        self.assertNotIn(1001,[r["address"] for r in accepted])
+        r=dict(folds[0]["ranked"],candidates=accepted,rejected=rejected)
+        m=evaluate_hybrid_precision(folds[0]["segments"],r,folds[0]["definitions"])
+        self.assertEqual(m["selected"]["reference_agreement"],1)
+        self.assertIsNone(m["selected"]["precision"])
+        self.assertEqual(m["observed_union"]["candidates"],7)
+        disabled=calibrate_hybrid_precision([folds[0],fold(2000,"b",False)],MODEL,training_groups=["train"],min_additions=1)
+        self.assertFalse(disabled["enabled"])
+        with self.assertRaises(ValueError):calibrate_hybrid_precision(folds,MODEL,training_groups=["a"],min_additions=1)
+
+    def test_affine_wrap_and_constant_are_evidence(self):
+        raw=bytes([1,2,3,4,5,6,250,251,252,253,254,255,0,1,2,3,7,7,7,7])
+        keys=[(1,1,4,"uint8","not_applicable"),(10,1,6,"uint8","not_applicable"),(16,1,4,"uint8","not_applicable")]
+        x=precision_features(raw,keys,np.zeros((3,60),np.float32))
+        self.assertEqual(x.shape,(3,70))
+        self.assertEqual(x[0,60],0)
+        self.assertEqual(x[0,65],1)
+        self.assertEqual(x[0,66],1)
+        self.assertEqual(x[1,62],1)
+        self.assertEqual(x[2,63],1)
+        self.assertTrue(np.isfinite(x).all())
+
+
+if __name__=="__main__":unittest.main()

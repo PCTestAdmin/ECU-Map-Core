@@ -5,7 +5,7 @@ __all__ = ["Candidate", "ScanConfig", "ScanResult", "scan", "FeatureModel"]
 from .layouts import LayoutSpec, LayoutCandidate, LayoutScanResult, PROFILES, scan_layouts
 
 __all__ += ["LayoutSpec", "LayoutCandidate", "LayoutScanResult", "PROFILES", "scan_layouts"]
-__version__ = "0.42.1"
+__version__ = "0.43.0"
 
 from .sdk import analyze
 __all__ += ["analyze"]
@@ -333,3 +333,20 @@ def fuse_neighborhood_transfers(*args, **kwargs):
     return run(*args, **kwargs)
 
 __all__ += ["fuse_neighborhood_transfers"]
+
+
+def fit_precision_ranker(*args, **kwargs):
+    from .hybrid_precision import fit_precision_ranker as run
+    return run(*args, **kwargs)
+
+
+def calibrate_hybrid_precision(*args, **kwargs):
+    from .hybrid_precision import calibrate_hybrid_precision as run
+    return run(*args, **kwargs)
+
+
+def evaluate_hybrid_precision(*args, **kwargs):
+    from .hybrid_precision import evaluate_hybrid_precision as run
+    return run(*args, **kwargs)
+
+__all__ += ["fit_precision_ranker", "calibrate_hybrid_precision", "evaluate_hybrid_precision"]

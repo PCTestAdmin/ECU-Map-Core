@@ -1,4 +1,69 @@
-# Hybrid recognition (v0.22)
+# Hybrid recognition
+
+## Precision-first output (v0.43)
+
+The default `recognize_hybrid(segments)` preserves the supported packed Studio
+population and skips the broad inline scan when no calibrated model is supplied.
+It does not claim improved accuracy over the Studio baseline. Unscored native
+records remain separate. Use the independent raw union explicitly for research:
+
+```python
+raw = recognize_hybrid(segments, selection="raw")
+ranked = recognize_hybrid(segments, model, selection="ranked", threshold=0)
+```
+
+The existing model-only call retains its historical ranked behavior for
+compatibility; it is not the precision-first mode. The unranked default
+changed intentionally. Code that needs the original union must specify raw.
+
+For precision-first additions, train on separate local reviewed groups,
+then generate complete threshold-zero ranked results for at least two
+distinct calibration groups. Use the identical scan configuration:
+
+```python
+from ecu_map_core import calibrate_hybrid_precision, recognize_hybrid
+
+policy = calibrate_hybrid_precision(
+    calibration_folds, model, training_groups=training_groups,
+    target_agreement=0.80, min_additions=10,
+    max_novel_ratio=0.25, max_overlap=0.25,
+)
+result = recognize_hybrid(segments, model, selection="precision",
+                          precision_policy=policy)
+```
+
+Each fold contains `segments`, `ranked`, `definitions` (reviewed packed keys)
+and a caller-attested `group`. No calibration fold can share a declared
+training group. The model and scan configuration are SHA-256 bound to the
+policy. The target is *incremental reference agreement*, not a calibrated
+probability. The policy disables additions if any fold cannot meet its
+support and agreement requirements. The same bounded greedy overlap and
+budget policy is applied at calibration and inference. Baseline keys are
+retained, additions are capped relative to the supported Studio population,
+and overlapping novel proposals are not promoted. This can miss legitimate
+overlapping records. Raw and rejected results remain experimental hypotheses.
+No threshold can guarantee new-family precision.
+
+Schema 9 extends the 60-column axis-aware hybrid representation with ten
+ramp, wraparound counter, periodicity, boundary continuation and repeated-row
+features. These are learned evidence rather than universal rejection rules.
+Construct 60 columns using hybrid_population and axis_context_features,
+then hybrid_precision.precision_features. Train locally using
+fit_precision_ranker(x,y), which reuses the bounded hard-nonmatch training
+pipeline and verifies numeric-only model export. No trained weights or
+calibration policies are included.
+
+evaluate_hybrid_precision compares supported packed Studio keys, the observed
+union and selected keys on the same mapped image. It reports exact typed
+reference agreement, recall, and per-stage wall time; unconfirmed candidates
+are not called false positives unless completeness is explicitly attested.
+The no-model mode does not run the inline scan, so raw_union_count is null.
+Compare complete results with identical segmentation, definition policy,
+upstream version, environment and candidate grain. Measure held-out families,
+not a random split of related revisions. Never commit private inputs, models,
+policies or results.
+
+## Raw hybrid and legacy ranking (v0.22)
 
 The optional hybrid API runs the actual pinned ECU Studio detector
 (use_definitions=False) and the independent broad inline scanner. It
@@ -12,7 +77,7 @@ Studio observations retain their scan base and native offset metadata.
     from ecu_map_core.hybrid import recognize_hybrid
 
     # For a raw BIN, supply its explicit base (zero for file offsets).
-    result = recognize_hybrid([(0, raw_bytes)])
+    result = recognize_hybrid([(0, raw_bytes)], selection='raw')
     ranked = recognize_hybrid([(0, raw_bytes)], private_model, threshold=.5)
 
 For sparse HEX/S-record images pass their actual mapped segments.
@@ -44,7 +109,7 @@ Nonmatches against incomplete references cannot all be called false
 positives. No automatic semantic labels, verified axes or physical
 conversion are claimed. This filter may reject real maps, including
 upstream discoveries: rejected and unscored hypotheses remain available.
-Without a model the raw union is returned; it is not a curated map list.
+With selection='raw' the raw union is returned; it is not a curated map list.
 
 The actual upstream engine remains a separately installed GPL-3.0-only
 dependency; see STUDIO_BACKEND.md. No changes to ECU Studio AI. No private

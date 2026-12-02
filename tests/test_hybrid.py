@@ -58,7 +58,7 @@ class HybridTests(unittest.TestCase):
     def test_unranked_does_not_extract_features(self):
         raw=bytes(range(32))
         with patch("ecu_map_core.studio_backend.recognize",side_effect=fake_studio), patch("ecu_map_core.hybrid.candidate_features",side_effect=AssertionError("feature extraction called")), patch("ecu_map_core.hybrid.context_features",side_effect=AssertionError("context called")):
-            out=recognize_hybrid([(1000,raw)],scan_options={"profiles":[P]})
+            out=recognize_hybrid([(1000,raw)],scan_options={"profiles":[P]},selection="raw")
         self.assertFalse(out["ranker_used"])
         keys,x,unsupported=hybrid_population(raw,[KEY],[KEY],extract_features=False)
         self.assertIsNone(x)
