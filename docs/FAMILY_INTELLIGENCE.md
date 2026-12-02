@@ -113,3 +113,20 @@ storage. Work and output limits are explicit. Tests are generated only.
 Catalog scanning batches header hits and typed axis checks with NumPy. Both
 `use_alignment=False` and `use_direction=False` expose more permissive modes.
 Constant payloads are allowed; no function is inferred from a constant value.
+
+## Flexible geometry and bounded monotone prefilter (v0.42)
+
+`expand_layout_catalog(model, axis_sizes=[2, 4, 8, 16], structural_variants=True)`
+forms a separate expanded catalog using observed layout templates and caller
+selected axis lengths. Observed sizes are retained. Inferred profiles have
+zero reviewed support and cannot serve as new training observations. Count
+width and padding variants are optional, not inferred physical truth. Keep
+the original catalog for a narrow-stage search. The catalog limit fails
+explicitly rather than silently truncating. No private catalog is shipped.
+
+The scanner caches finite ascending, descending and flat run lengths per
+byte residue, datatype and byte order. It retains the original direct
+check as a bounded-memory fallback (`max_prefilter_bytes=0` forces it).
+The limit covers retained arrays, not transient NumPy working allocations.
+Both paths have the same candidate semantics and cell budget. Tests compare
+outputs on generated data, including nonfinite floats and both endiannesses.

@@ -76,6 +76,15 @@ class ReferenceTests(unittest.TestCase):
             self.assertEqual(item['values'], (-1, 0, 1))
             self.assertEqual(item['datatype'], 'SWORD')
 
+    def test_doubled_and_escaped_quote_identifiers(self):
+        text,lines=fixture()
+        # A curve and a map with synthetically generated long identifiers.
+        text=text.replace('EXT1 "" CURVE','EXT1 "A ""quoted"" description" CURVE')
+        text=text.replace('IN1 "" CURVE','IN1 "An \\"escaped\\" description" MAP')
+        refs,*_=load_a2l(text)
+        self.assertEqual([(r.name,r.kind) for r in refs],[("EXT1","CURVE"),("IN1","MAP")])
+        self.assertEqual(list(tokens('"A ""quoted"" description" MAP')),['"A ""quoted"" description"','MAP'])
+
     def test_identity_mismatch(self):
         a2l, lines = fixture()
         with self.assertRaisesRegex(ValueError, 'EPK mismatch'):

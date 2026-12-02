@@ -66,7 +66,7 @@ def parse_hex(lines):
     return HexImage(tuple((a, bytes(b)) for a, b in segments))
 
 
-_TOKEN = re.compile(r'"(?:\\.|[^"\\])*"|/\*.*?\*/|//[^\r\n]*|[^\s"]+', re.S)
+_TOKEN = re.compile(r'"(?:\\.|""|[^"\\])*"|/\*.*?\*/|//[^\r\n]*|[^\s"]+', re.S)
 
 
 def tokens(text):
