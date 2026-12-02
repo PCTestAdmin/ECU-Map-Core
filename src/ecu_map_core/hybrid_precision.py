@@ -263,3 +263,109 @@ def evaluate_hybrid_precision(segments,result,definitions,*,complete_reference=F
                 selected=metrics({_key(r) for r in result["candidates"]}),
                 unsupported_studio_count=len(result.get("unscored",[])),
                 timings=result.get("timings_seconds"),verified_function=False)
+
+
+def prepare_precision_training(segments,raw,definitions,*,max_rows=200000):
+    """Build schema-9 labeled features from complete, digest-bound source data.
+
+    Labels indicate exact reviewed reference agreement, not verified negative
+    maps. Returns local data only; callers must retain their lineage split.
+    """
+    if type(max_rows) is not int or not 1<=max_rows<=1000000:
+        raise ValueError("invalid training row limit")
+    if raw.get("selection_mode")!="raw" or raw.get("inline_scan_performed") is not True or raw.get("inline_truncated") is not False or raw.get("ranker_used") is not False or raw.get("rejected"):
+        raise ValueError("complete unranked raw hybrid population required")
+    src,rows,pop=_validated(segments,raw);truth=_truth(src,definitions)
+    if len(rows)>max_rows:raise ValueError("training row budget exceeded")
+    by=[([],[]) for _ in src]
+    for r,(k,j,_,_,_) in zip(rows,pop):
+        local=(k[0]-src[j][0],*k[1],k[2],k[3])
+        if "inline" in r["sources"]:by[j][0].append(local)
+        if "studio" in r["sources"]:by[j][1].append(local)
+        if not set(r["sources"]) or set(r["sources"])-{"inline","studio"}:raise ValueError("invalid candidate sources")
+    matrices=[];labels=[];keys=[]
+    for (base,data),(inline,studio) in zip(src,by):
+        kk,x,unsupported=precision_population(data,inline,studio)
+        if unsupported:raise ValueError("unexpected unsupported training population")
+        mapped=[(base+at,(ny,nx),t,b) for at,ny,nx,t,b in kk]
+        matrices.append(x);labels.extend(k in truth for k in mapped);keys.extend(mapped)
+    if set(keys)!={_key(r) for r in rows}:raise ValueError("training population mismatch")
+    y=np.asarray(labels,dtype=bool)
+    return dict(feature_names_schema=9,features=np.concatenate(matrices,axis=0),labels=y,
+                keys=keys,reference_keys=len(truth),matches=int(y.sum()),
+                unconfirmed=int((~y).sum()),verified_function=False)
+
+
+def fit_hybrid_precision_from_references(training,calibration,*,scan_options=None,
+                                         verify_studio_source=True,preserve_address_gaps=False,
+                                         max_training_rows=500000,ranker_options=None,policy_options=None):
+    """Train and calibrate a private model with explicit disjoint group roles.
+
+    Each entry contains segments, definitions and caller-attested group.
+    At least two calibration groups are required. No file writes or network
+    requests are performed. The caller must independently verify lineage.
+    """
+    from .hybrid import recognize_hybrid
+    if type(max_training_rows) is not int or not 1<=max_training_rows<=1000000:
+        raise ValueError("invalid total training budget")
+    tr=list(training);ca=list(calibration)
+    if not 1<=len(tr)<=16 or not 2<=len(ca)<=16:raise ValueError("invalid fold count")
+    groups=set();seen=set()
+    # Check all roles and image identities before training or scoring.
+    for f in tr+ca:
+        g=f["group"];src=_segments(f["segments"]);digest=mapped_digest(src)
+        if not isinstance(g,str) or not g.strip() or digest in seen:raise ValueError("invalid or duplicate training/calibration image")
+        seen.add(digest);_truth(src,f["definitions"])
+    groups={f["group"] for f in tr}
+    cgroups=[f["group"] for f in ca]
+    if groups.intersection(cgroups) or len(set(cgroups))!=len(cgroups):raise ValueError("overlapping or duplicate calibration groups")
+    opts=dict(scan_options=scan_options,verify_studio_source=verify_studio_source,preserve_address_gaps=preserve_address_gaps)
+    x=[];y=[];used=0;reports=[]
+    for f in tr:
+        if used>=max_training_rows:raise ValueError("training row budget exceeded")
+        raw=recognize_hybrid(f["segments"],selection="raw",**opts)
+        m=prepare_precision_training(f["segments"],raw,f["definitions"],max_rows=max_training_rows-used)
+        used+=len(m["labels"]);x.append(m["features"]);y.append(m["labels"])
+        reports.append(dict(rows=len(m["labels"]),matches=m["matches"],unconfirmed=m["unconfirmed"]))
+    model=fit_precision_ranker(np.concatenate(x),np.concatenate(y),**(ranker_options or {}))
+    folds=[]
+    for f in ca:
+        r=recognize_hybrid(f["segments"],model,selection="ranked",threshold=0,**opts)
+        folds.append(dict(f,ranked=r))
+    policy=calibrate_hybrid_precision(folds,model,training_groups=groups,**(policy_options or {}))
+    return dict(schema_version=1,backend="local_hybrid_precision_training",model=model,policy=policy,
+                training_reports=reports,verified_function=False)
+
+
+def benchmark_hybrid_precision(segments,definitions,*,model=None,policy=None,repeats=3,
+                               complete_reference=False,scan_options=None,
+                               verify_studio_source=True,preserve_address_gaps=False):
+    """Matched same-image wall-time benchmark. No filenames or keys returned."""
+    import statistics
+    from .hybrid import recognize_hybrid
+    if type(repeats) is not int or not 1<=repeats<=10 or (model is None)!=(policy is None):
+        raise ValueError("invalid benchmark configuration")
+    src=_segments(segments);_truth(src,definitions)
+    modes=[("raw",None,None),("studio_baseline",None,None)]
+    if model is not None:modes.append(("calibrated_precision",model,policy))
+    metrics={};baseline=None
+    for name,m,p in modes:
+        times=[];signature=None;measurement=None
+        for _ in range(repeats):
+            r=recognize_hybrid(src,m,selection="raw" if name=="raw" else "precision",
+                               precision_policy=p,scan_options=scan_options,
+                               verify_studio_source=verify_studio_source,
+                               preserve_address_gaps=preserve_address_gaps)
+            keys={_key(v) for v in r["candidates"]}
+            if signature is None:signature=keys
+            if keys!=signature:raise ValueError("nondeterministic benchmark candidate population")
+            e=evaluate_hybrid_precision(src,r,definitions,complete_reference=complete_reference)
+            if baseline is None:baseline=e["studio_packed_supported"]
+            if e["studio_packed_supported"]!=baseline:raise ValueError("Studio baseline changed across benchmark modes")
+            times.append(r["timings_seconds"])
+            measurement=e
+        measurement.pop("timings",None)
+        measurement["median_seconds"]={k:statistics.median(t[k] for t in times) for k in times[0]}
+        metrics[name]=measurement
+    return dict(schema_version=1,scope="supported_packed_typed_keys",repeats=repeats,
+                modes=metrics,verified_function=False)

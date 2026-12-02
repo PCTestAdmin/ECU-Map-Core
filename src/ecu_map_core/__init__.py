@@ -357,3 +357,20 @@ def precision_population(*args, **kwargs):
     return run(*args, **kwargs)
 
 __all__ += ["precision_population"]
+
+
+def prepare_precision_training(*args, **kwargs):
+    from .hybrid_precision import prepare_precision_training as run
+    return run(*args, **kwargs)
+
+
+def fit_hybrid_precision_from_references(*args, **kwargs):
+    from .hybrid_precision import fit_hybrid_precision_from_references as run
+    return run(*args, **kwargs)
+
+
+def benchmark_hybrid_precision(*args, **kwargs):
+    from .hybrid_precision import benchmark_hybrid_precision as run
+    return run(*args, **kwargs)
+
+__all__ += ["prepare_precision_training", "fit_hybrid_precision_from_references", "benchmark_hybrid_precision"]

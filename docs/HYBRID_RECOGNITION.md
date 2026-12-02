@@ -127,3 +127,27 @@ upstream package check, use `verify_studio_source=True` consistently during
 calibration and inference. CI compares the actual pinned Studio baseline,
 raw union and precision default on generated data with counters, repeated
 blocks and legitimate affine/constant maps; those results are synthetic only.
+
+## Local training and repeatable comparison
+
+Use `fit_hybrid_precision_from_references(training, calibration)` for the
+end-to-end local schema-9 workflow. Each entry contains segments, reviewed
+mapped definitions and a caller-attested group; training/calibration digests
+cannot repeat and groups must be disjoint across roles. The function returns
+private numeric model and policy objects without writing files. Keep them
+outside Git. Use the same scan options and upstream verification flags when
+running the fitted policy. Reserve a third, untouched family for final testing.
+
+```sh
+python tools/benchmark_hybrid_precision.py local/firmware.hex local/reviewed-inventory.json --model local/model.json --policy local/policy.json --repeats 3
+```
+
+Omit model and policy to compare the raw union against the supported packed
+Studio baseline. The benchmark repeats each mode on identical mapped bytes,
+requires stable accepted typed keys and checks baseline equality, and reports
+median wall times and aggregate reference-match metrics only. It does not
+publish results. It cannot replace a head-to-head comparison against a newer
+or separately configured MapNet build; unscored and strided native hypotheses
+are outside the supported packed comparison grain. Use a reviewed inventory
+created locally from an independently checked reference. Completeness is an
+explicit caller assertion, not inferred from the presence of A2L.

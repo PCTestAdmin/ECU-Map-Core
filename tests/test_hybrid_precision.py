@@ -69,6 +69,27 @@ class PrecisionTests(unittest.TestCase):
         self.assertFalse(disabled["enabled"])
         with self.assertRaises(ValueError):calibrate_hybrid_precision(folds,MODEL,training_groups=["a"],min_additions=1)
 
+    def test_training_population_and_benchmark(self):
+        from ecu_map_core import prepare_precision_training,benchmark_hybrid_precision
+        raw=bytes([4,10,20,30,40,1,3,5,7,9,11,13,15,255,4,10,20,30,40,2,7,9,12])
+        seg=[(1000,raw)]
+        defs=dict(address_kind="mapped_addresses",image_sha256=mapped_digest(seg),
+                  candidates=[dict(row(1005,.9),reviewed=True,packed=True),
+                              dict(row(1019,.9),reviewed=True,packed=True)])
+        with patch("ecu_map_core.studio_backend.recognize",side_effect=fake_studio):
+            r=recognize_hybrid(seg,selection="raw",scan_options={"profiles":[P]})
+            train=prepare_precision_training(seg,r,defs)
+            self.assertEqual(train["features"].shape,(len(r["candidates"]),70))
+            self.assertEqual(train["matches"],2)
+            benchmark=benchmark_hybrid_precision(seg,defs,repeats=1,scan_options={"profiles":[P]},verify_studio_source=False)
+        self.assertEqual(benchmark["modes"]["raw"]["selected"]["matches"],2)
+        self.assertEqual(benchmark["modes"]["studio_baseline"]["selected"]["matches"],1)
+        self.assertGreater(benchmark["modes"]["raw"]["selected"]["candidates"],benchmark["modes"]["studio_baseline"]["selected"]["candidates"])
+        with self.assertRaises(ValueError):prepare_precision_training(seg,dict(r,inline_truncated=True),defs)
+        from ecu_map_core import fit_hybrid_precision_from_references
+        f=dict(segments=seg,definitions=defs,group="source")
+        with self.assertRaises(ValueError):fit_hybrid_precision_from_references([f],[f,f])
+
     def test_schema9_training_and_inference(self):
         from ecu_map_core import fit_precision_ranker
         from ecu_map_core.ranking import score_features
