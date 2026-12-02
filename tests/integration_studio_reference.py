@@ -157,6 +157,65 @@ class ReferenceBackendTests(unittest.TestCase):
         self.assertGreater(allruns["raw"]["selected"]["candidates"],allruns["precision"]["selected"]["candidates"])
         print("HYBRID_PRECISION_SYNTHETIC",json.dumps(allruns,sort_keys=True),flush=True)
 
+    def test_trained_precision_actual_backend(self):
+        """End-to-end actual pinned engine; generated families, no OEM claim."""
+        import struct
+        from ecu_map_core import fit_hybrid_precision_from_references,recognize_hybrid,evaluate_hybrid_precision
+        from ecu_map_core.context_transfer import mapped_digest
+        parallel.enable(False)
+        def example(seed):
+            rng=random.Random(seed)
+            raw=bytearray(b"\xff"*(160*128))
+            truth=[]
+            for i in range(160):
+                p=i*128+16
+                if i<32:
+                    # Known ordinary counted 5x7 maps establish baseline.
+                    record=bytes([5,7,10,20,35,60,90,2,5,9,14,20,27,35]+
+                                 [40+4*r+2*c+rng.randrange(3) for r in range(7) for c in range(5)])
+                    raw[p:p+len(record)]=record
+                    truth.append(dict(address=p+14,shape=[7,5],datatype="uint8",byte_order="not_applicable",reviewed=True,packed=True))
+                else:
+                    # 32-bit count, three explicit padding bytes, 16-bit
+                    # axis, signed 8-bit payload. Generated mixed layout.
+                    n=4+i%4
+                    axis=[100+80*j+rng.randrange(12) for j in range(n)]
+                    good=i<96
+                    if good:
+                        values=[(-65 if j%2==0 else 35)+rng.randrange(12) for j in range(n)]
+                    else:
+                        q=rng.randrange(-40,0);values=[q+5*j for j in range(n)]
+                        raw[p+7+3*n]=(q+5*n)%256
+                    record=struct.pack("<I",n)+b"\xfa\xfc\xfe"+struct.pack("<"+"H"*n,*axis)+struct.pack("<"+"b"*n,*values)
+                    raw[p:p+len(record)]=record
+                    if good:
+                        truth.append(dict(address=p+7+2*n,shape=[1,n],datatype="int8",byte_order="not_applicable",reviewed=True,packed=True))
+            seg=[(0,bytes(raw))]
+            return dict(group="generated-"+str(seed),segments=seg,
+                        definitions=dict(address_kind="mapped_addresses",image_sha256=mapped_digest(seg),candidates=truth))
+        opts=dict(scan_options={"profiles":[(2,"uint8","uint8","uint8","uint8"),
+              (1,"uint32","uint16",None,"int8",3)],"min_axis":4,"max_axis":7},
+              verify_studio_source=True)
+        training=[example(111),example(223)];calibration=[example(337),example(449)];target=example(557)
+        trained=fit_hybrid_precision_from_references(training,calibration,**opts,
+            ranker_options={"initial_nonmatches":1000,"stratum_limit":1000},
+            policy_options={"max_novel_ratio":.5,"min_additions":5})
+        raw=recognize_hybrid(target["segments"],selection="raw",**opts)
+        out=recognize_hybrid(target["segments"],trained["model"],selection="precision",
+                             precision_policy=trained["policy"],**opts)
+        a=evaluate_hybrid_precision(target["segments"],raw,target["definitions"])
+        b=evaluate_hybrid_precision(target["segments"],out,target["definitions"])
+        self.assertEqual(a["studio_packed_supported"],b["studio_packed_supported"])
+        self.assertEqual(b["baseline_removed"],0)
+        self.assertGreater(a["observed_union"]["candidates"],0)
+        # Report success or abstention, do not promote a claim based on
+        # construction of the fixture. The holdout is not used to fit.
+        print("ACTUAL_STUDIO_TRAINED_SYNTHETIC",json.dumps(dict(
+            policy_enabled=trained["policy"]["enabled"],raw=a["observed_union"],
+            baseline=b["studio_packed_supported"],selected=b["selected"],
+            novel=b["novel_selected"],population_shift=out["population_shift"],
+            timings=out["timings_seconds"]),sort_keys=True),flush=True)
+
     def test_pre_fusion_descriptor_evidence(self):
         from ecu_map_core.code_descriptors import descriptor_rows, recognize_code_descriptors
         from ecu_studio.core.axis_arrays import CountAxis
