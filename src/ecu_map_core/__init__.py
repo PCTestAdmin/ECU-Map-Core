@@ -307,3 +307,15 @@ def expand_layout_catalog(*args, **kwargs):
     return run(*args, **kwargs)
 
 __all__ += ["expand_layout_catalog"]
+
+
+def layout_population_features(*args, **kwargs):
+    from .staged_selection import layout_population_features as run
+    return run(*args, **kwargs)
+
+
+def rank_staged_candidates(*args, **kwargs):
+    from .staged_selection import rank_staged_candidates as run
+    return run(*args, **kwargs)
+
+__all__ += ["layout_population_features", "rank_staged_candidates"]

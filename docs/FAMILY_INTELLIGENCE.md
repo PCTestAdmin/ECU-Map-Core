@@ -130,3 +130,30 @@ check as a bounded-memory fallback (`max_prefilter_bytes=0` forces it).
 The limit covers retained arrays, not transient NumPy working allocations.
 Both paths have the same candidate semantics and cell budget. Tests compare
 outputs on generated data, including nonfinite floats and both endiannesses.
+
+## Staged candidate selection
+
+Use the narrow reviewed catalog and expanded catalog as separate search
+populations. `layout_population_features(segments, result)` computes a new
+14-column context-only feature schema (including an ambiguity indicator)
+within real segments, not across address gaps. Fit a compatible local model
+on reviewed, separate source data; existing ranker weights do not match this
+new schema. No model is included.
+
+```python
+from ecu_map_core import expand_layout_catalog, scan_layout_catalog, rank_staged_candidates
+
+narrow = scan_layout_catalog(segments, catalog)
+broad = scan_layout_catalog(segments, expand_layout_catalog(catalog, axis_sizes=[4, 8, 16]))
+# Supply locally computed scores aligned with each result's candidates.
+selected = rank_staged_candidates(segments, narrow, broad, narrow_scores, broad_scores,
+                                  budget=2000, novel_fraction=0.1, overlap_penalty=0.5)
+```
+
+Scores are finite in [0,1] but are not calibrated probabilities. Selection
+compares raw scores within each stage only, deduplicates exact typed keys,
+reserves a novel quota and fills unused slots. A soft overlap penalty reduces
+competition for already covered payload bytes; it does not prove a candidate
+invalid. Competing layouts remain in the original result, accessible through
+stage and source_index. No function or storage order is assigned. Adaptive
+quota calibration remains experimental and is not enabled automatically.
