@@ -326,3 +326,10 @@ def transfer_neighborhood_records(*args, **kwargs):
     return run(*args, **kwargs)
 
 __all__ += ["transfer_neighborhood_records"]
+
+
+def fuse_neighborhood_transfers(*args, **kwargs):
+    from .reference_consensus import fuse_neighborhood_transfers as run
+    return run(*args, **kwargs)
+
+__all__ += ["fuse_neighborhood_transfers"]

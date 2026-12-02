@@ -122,3 +122,14 @@ and unlocated axes remain explicit. Inferred matches never seed further
 inferences. Lineage is a caller attestation, not established by this search.
 Work is bounded and results are unverified hypotheses. This module does
 not change the blind candidate population or ship any reference data.
+
+### Multiple reference sources
+
+Pass the complete outputs of separate neighborhood transfers to
+`fuse_neighborhood_transfers(target_segments, documents, min_sources=2)`.
+The default requires at least one named source; increase the minimum when
+multiple reviewed same-lineage sources are available. Distinct image digests
+prevent duplicate votes but do not establish independent lineage. A conflicting
+name, location, axis or storage order vetoes naming; there is no majority
+override. Partial axes from different sources are never stitched into a new
+complete layout. The result can be supplied as optional naming-fusion evidence.

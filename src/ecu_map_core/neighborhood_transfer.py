@@ -126,7 +126,7 @@ def transfer_neighborhood_records(source_segments,target_segments,definitions,*,
     for i,r in enumerate(_records(definitions)):
         if i>=max_records:raise ValueError("record budget exceeded")
         at=r["address"];start=r["record_start"];n=math.prod(r["shape"]);t=r["datatype"];b=r["byte_order"]
-        if r.get("storage_order") not in ("ROW_DIR","COLUMN_DIR") or m.src.read(start,at-start+n*W[t]) is None:
+        if len(r["name"])>256 or r.get("storage_order") not in ("ROW_DIR","COLUMN_DIR") or m.src.read(start,at-start+n*W[t]) is None:
             rejected["unsupported_layout"]+=1;continue
         aa=[(a["address"],a["count"],a["datatype"],a["byte_order"]) for a in r["axes"]]
         if any(m.src.read(p,c*W[k]) is None for p,c,k,o in aa):
