@@ -5,7 +5,7 @@ __all__ = ["Candidate", "ScanConfig", "ScanResult", "scan", "FeatureModel"]
 from .layouts import LayoutSpec, LayoutCandidate, LayoutScanResult, PROFILES, scan_layouts
 
 __all__ += ["LayoutSpec", "LayoutCandidate", "LayoutScanResult", "PROFILES", "scan_layouts"]
-__version__ = "0.41.0"
+__version__ = "0.42.0"
 
 from .sdk import analyze
 __all__ += ["analyze"]
@@ -300,3 +300,22 @@ def scan_layout_catalog(*args, **kwargs):
     return run(*args, **kwargs)
 
 __all__ += ["fit_layout_catalog", "scan_layout_catalog"]
+
+
+def expand_layout_catalog(*args, **kwargs):
+    from .layout_catalog import expand_layout_catalog as run
+    return run(*args, **kwargs)
+
+__all__ += ["expand_layout_catalog"]
+
+
+def layout_population_features(*args, **kwargs):
+    from .staged_selection import layout_population_features as run
+    return run(*args, **kwargs)
+
+
+def rank_staged_candidates(*args, **kwargs):
+    from .staged_selection import rank_staged_candidates as run
+    return run(*args, **kwargs)
+
+__all__ += ["layout_population_features", "rank_staged_candidates"]

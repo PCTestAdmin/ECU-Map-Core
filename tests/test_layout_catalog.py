@@ -1,7 +1,9 @@
 """Generated counted layouts: no firmware samples or manufacturer names."""
 import struct
 import unittest
-from ecu_map_core import fit_layout_catalog,scan_layout_catalog
+from ecu_map_core import fit_layout_catalog,scan_layout_catalog,expand_layout_catalog
+from ecu_map_core.layout_catalog import _monotone_runs
+import numpy as np
 from ecu_map_core.context_transfer import mapped_digest
 
 
@@ -51,6 +53,42 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(len(rows),1)
         self.assertEqual(rows[0]["address"],truth["candidates"][0]["address"])
         with self.assertRaises(ValueError):scan_layout_catalog(target,model,use_direction="false")
+
+    def test_expanded_geometry_no_invented_support(self):
+        src,doc=fixture();model=fit_layout_catalog(src,doc)
+        broad=expand_layout_catalog(model,axis_sizes=[5])
+        self.assertEqual(len(model["profiles"]),1)
+        self.assertEqual(broad["expansion"]["inferred_profiles"],8)
+        raw=b"\xff"*8+struct.pack("<BB5H3B15h",5,3,100,200,300,400,500,2,5,9,*range(15))+b"\xff"*8
+        target=[(2000,raw)];key=(2023,(3,5),"int16","little")
+        def keys(out):
+            return {(r["address"],tuple(r["shape"]),r["datatype"],r["byte_order"]):r for r in out["candidates"]}
+        self.assertNotIn(key,keys(scan_layout_catalog(target,model)))
+        hit=keys(scan_layout_catalog(target,broad))[key]
+        self.assertTrue(all(x["support"]==0 for x in hit["layout_alternatives"]))
+        self.assertIsNone(hit["name"])
+        with self.assertRaises(ValueError):expand_layout_catalog(model,axis_sizes=[5],max_profiles=1)
+        with self.assertRaises(ValueError):expand_layout_catalog(broad)
+        variants=expand_layout_catalog(model,structural_variants=True)
+        self.assertTrue(any(r["count_datatype"]=="uint16" and r["support"]==0 for r in variants["profiles"]))
+
+    def test_prefilter_exact_candidate_parity(self):
+        src,doc=fixture();model=expand_layout_catalog(fit_layout_catalog(src,doc),axis_sizes=[2,5])
+        rng=np.random.default_rng(42)
+        for raw in (fixture(base=2000)[0][0][1],rng.integers(0,8,4096,dtype=np.uint8).tobytes()):
+            for direction in (False,True):
+                a=scan_layout_catalog([(2000,raw)],model,use_direction=direction,max_prefilter_bytes=0)
+                b=scan_layout_catalog([(2000,raw)],model,use_direction=direction)
+                self.assertEqual(a["candidates"],b["candidates"])
+                self.assertEqual(a["diagnostics"]["cells_budgeted"],b["diagnostics"]["cells_budgeted"])
+                self.assertGreater(b["diagnostics"]["prefilter_types"],0)
+        for order,prefix in (("big",">"),("little","<")):
+            raw=struct.pack(prefix+"6f",1,2,2,float("nan"),4,3)
+            runs=_monotone_runs(raw,"float32",order)
+            self.assertEqual(runs[:,0].tolist(),[3,1,1])
+            self.assertEqual(runs[:,4].tolist(),[2,2,2])
+            self.assertEqual(runs[:,12].tolist(),[0,0,0])
+            self.assertEqual(runs[:,16].tolist(),[1,2,1])
 
     def test_invalid_source_and_target(self):
         src,doc=fixture();model=fit_layout_catalog(src,doc)

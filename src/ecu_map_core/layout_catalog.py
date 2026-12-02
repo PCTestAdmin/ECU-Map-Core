@@ -1,6 +1,7 @@
 """Reviewed count-layout catalog without stored calibration values or names."""
 from collections import defaultdict,Counter
 import math
+from itertools import product
 import struct
 import numpy as np
 from .fast_scan import _DT
@@ -96,7 +97,83 @@ def fit_layout_catalog(segments,definitions,*,alignment=2,max_records=10000,max_
                 skipped=dict(skipped),verified_function=False)
 
 
-def scan_layout_catalog(segments,model,*,use_alignment=True,use_direction=True,max_search_bytes=2**34,max_hits=1000000,max_cells=100000000,max_candidates=200000):
+def expand_layout_catalog(model,*,axis_sizes=None,structural_variants=False,max_profiles=10000):
+    """Generalize reviewed relative layouts, without target labels or values.
+
+    New geometry/structure hypotheses carry zero reviewed support. Keep the
+    original catalog for an independent narrow stage. The optional fallback
+    varies one structural choice at a time: count width or header padding.
+    """
+    if model.get("schema_version")!=1 or model.get("backend")!="reviewed_layout_catalog" or not isinstance(model.get("profiles"),list):
+        raise ValueError("invalid catalog")
+    alignment=model.get("alignment")
+    if type(alignment) is not int or alignment not in (1,2,4,8) or type(structural_variants) is not bool or type(max_profiles) is not int or not 1<=max_profiles<=10000:
+        raise ValueError("invalid catalog expansion options")
+    rows=model["profiles"]
+    if len(rows)>max_profiles:raise ValueError("expanded profile budget exceeded")
+    sizes=set();patterns={};out={}
+    def key(r):
+        return (tuple(r["shape"]),r["datatype"],r["byte_order"],r["count_datatype"],
+                r["count_byte_order"],r["padding"],tuple(tuple(a) for a in r["axes"]))
+    for r in rows:
+        dims,_=_geometry(r["shape"],r["datatype"],r["byte_order"],r["count_datatype"],r["count_byte_order"],r["padding"],r["axes"])
+        if type(r.get("support")) is not int or r["support"]<1 or r.get("inferred",False) is not False:
+            raise ValueError("expansion requires original reviewed catalog")
+        res=r["residues"]
+        if not isinstance(res,list) or not res or any(type(n) is not int or not 0<=n<alignment for n in res):raise ValueError("invalid residues")
+        k=key(r)
+        if k in out:raise ValueError("duplicate reviewed geometry")
+        out[k]=dict(r,shape=list(r["shape"]),axes=[list(a) for a in r["axes"]],residues=list(res))
+        sizes.update(dims);patterns.setdefault(k[1:],set()).update(res)
+    if axis_sizes is not None:
+        if not isinstance(axis_sizes,(list,tuple,range)) or not 1<=len(axis_sizes)<=63 or any(type(n) is not int or not 2<=n<=64 for n in axis_sizes):
+            raise ValueError("invalid axis sizes")
+        sizes.update(axis_sizes)
+    def add(shape,pattern,res):
+        kind,bo,ct,cb,pad,axes=pattern
+        k=(shape,*pattern)
+        if k in out:
+            if out[k].get("inferred") is True:out[k]["residues"]=sorted(set(out[k]["residues"])|set(res))
+            return
+        if len(out)>=max_profiles:raise ValueError("expanded profile budget exceeded")
+        out[k]=dict(shape=list(shape),datatype=kind,byte_order=bo,count_datatype=ct,count_byte_order=cb,
+                    padding=pad,axes=[list(a) for a in axes],residues=sorted(res),support=0,inferred=True)
+    for pattern,res in sorted(patterns.items()):
+        kind,bo,ct,cb,pad,axes=pattern
+        variants=[pattern]
+        if structural_variants:
+            variants.extend((kind,bo,ct,cb,p,axes) for p in (0,1,2,3) if p!=pad)
+            if ct=="uint8":
+                variants.extend((kind,bo,"uint16",order,pad,axes) for order in ("little","big"))
+        for dims in product(sorted(sizes),repeat=len(axes)):
+            shape=(1,dims[0]) if len(axes)==1 else (dims[1],dims[0])
+            for variant in variants:add(shape,variant,res)
+    return dict(model,profiles=list(out.values()),expansion=dict(reviewed_profiles=len(rows),inferred_profiles=len(out)-len(rows)),
+                verified_function=False)
+
+
+def _monotone_runs(raw,t,b):
+    """Finite rising, falling and flat run lengths on each byte residue."""
+    w=W[t];n=max(0,len(raw)-w+1)
+    runs=np.zeros((3,n),dtype=np.int32)
+    if not n:return runs
+    v=np.ndarray((n,),dtype=np.dtype((">" if b=="big" else "<")+_DT[t]),buffer=raw,strides=(1,))
+    for residue in range(w):
+        with np.errstate(invalid="ignore"):
+            x=v[residue::w].astype(np.float64)
+        m=len(x)
+        if not m:continue
+        ix=np.arange(m,dtype=np.int32);finite=np.isfinite(x);pair=finite[:-1]&finite[1:]
+        with np.errstate(invalid="ignore"):
+            predicates=(x[1:]>=x[:-1],x[1:]<=x[:-1],x[1:]==x[:-1])
+        for j,p in enumerate(predicates):
+            last=np.r_[np.where(pair&p,m-1,ix[:-1]),m-1].astype(np.int32)
+            lengths=np.minimum.accumulate(last[::-1])[::-1]-ix+1
+            runs[j,residue::w]=np.where(finite,lengths,0)
+    return runs
+
+
+def scan_layout_catalog(segments,model,*,use_alignment=True,use_direction=True,max_search_bytes=2**34,max_hits=1000000,max_cells=100000000,max_candidates=200000,max_prefilter_bytes=32*1024*1024):
     """Discover unknown values at known counted geometries, no target definitions.
 
     Group profiles by exact count-header bytes. Search each unique header once
@@ -110,20 +187,21 @@ def scan_layout_catalog(segments,model,*,use_alignment=True,use_direction=True,m
     if type(alignment) is not int or alignment not in (1,2,4,8) or type(use_alignment) is not bool or type(use_direction) is not bool:raise ValueError("invalid alignment or direction option")
     for n,cap in ((max_search_bytes,2**40),(max_hits,10000000),(max_cells,1000000000),(max_candidates,1000000)):
         if type(n) is not int or not 1<=n<=cap:raise ValueError("invalid work limit")
+    if type(max_prefilter_bytes) is not int or not 0<=max_prefilter_bytes<=128*1024*1024:raise ValueError("invalid prefilter cache budget")
     by=defaultdict(list)
     for i,r in enumerate(model["profiles"]):
         axes=r["axes"];dims,h=_geometry(r["shape"],r["datatype"],r["byte_order"],r["count_datatype"],r["count_byte_order"],r["padding"],axes)
         residues=r["residues"]
-        if not isinstance(residues,list) or not residues or any(type(n) is not int or not 0<=n<alignment for n in residues) or type(r["support"]) is not int or r["support"]<1:
+        if not isinstance(residues,list) or not residues or any(type(n) is not int or not 0<=n<alignment for n in residues) or type(r["support"]) is not int or r["support"]<0 or type(r.get("inferred",False)) is not bool or (r["support"]==0)!=(r.get("inferred",False)):
             raise ValueError("invalid profile support")
         by[h].append((i,r,dims))
-    rows={};search=hits=cells=checks=0
+    rows={};search=hits=cells=checks=prefilter_types=0
     def charge(n):
         nonlocal cells
         cells+=int(n)
         if cells>max_cells:raise ValueError("layout cell budget exceeded")
     for base,data in src:
-        views={}
+        views={};cache={};cache_bytes=0
         def view(t,b):
             k=t,b
             if k not in views:
@@ -154,13 +232,24 @@ def scan_layout_catalog(segments,model,*,use_alignment=True,use_direction=True,m
                     for n,(t,b,d) in zip(dims,r["axes"]):
                         if not len(starts):break
                         charge(len(starts)*n)
-                        v=view(t,b)
-                        with np.errstate(invalid="ignore",over="ignore"):
-                            x=v[starts[:,None]+cursor+np.arange(n)*W[t]].astype(np.float64)
-                            delta=np.diff(x,axis=1)
-                            up=(delta>=0).all(1);down=(delta<=0).all(1);flat=(delta==0).all(1)
-                            ok=np.isfinite(x).all(1)
-                            ok &= (flat if d=="flat" else up&~flat if d=="rising" else down&~flat) if use_direction else (up|down)
+                        k=t,b
+                        needed=12*max(0,len(data)-W[t]+1)
+                        # Cache arrays are bounded per segment. Large images or
+                        # exhausted cache use the original direct axis check.
+                        if k not in cache and needed<=max_prefilter_bytes-cache_bytes and needed>0:
+                            cache[k]=_monotone_runs(data,t,b)
+                            cache_bytes+=cache[k].nbytes;prefilter_types+=1
+                        if k in cache:
+                            up,down,flat=cache[k][:,starts+cursor]>=n
+                            ok=(flat if d=="flat" else up&~flat if d=="rising" else down&~flat) if use_direction else (up|down)
+                        else:
+                            v=view(t,b)
+                            with np.errstate(invalid="ignore",over="ignore"):
+                                x=v[starts[:,None]+cursor+np.arange(n)*W[t]].astype(np.float64)
+                                delta=np.diff(x,axis=1)
+                                up=(delta>=0).all(1);down=(delta<=0).all(1);flat=(delta==0).all(1)
+                                ok=np.isfinite(x).all(1)
+                                ok &= (flat if d=="flat" else up&~flat if d=="rising" else down&~flat) if use_direction else (up|down)
                         starts=starts[ok]
                         axis_meta.append((cursor,n,t,b));cursor+=n*W[t]
                     if not len(starts):continue
@@ -186,4 +275,4 @@ def scan_layout_catalog(segments,model,*,use_alignment=True,use_direction=True,m
     return dict(schema_version=1,backend="reviewed_layout_discovery",address_kind="mapped_addresses",
                 image_sha256=mapped_digest(src),candidates=[rows[k] for k in sorted(rows)],
                 diagnostics=dict(unique_headers=len(by),search_bytes=search,header_hits=hits,profile_checks=checks,
-                                 cells_budgeted=cells,truncated=False),reference_assisted=True,verified_function=False)
+                                 cells_budgeted=cells,prefilter_types=prefilter_types,truncated=False),reference_assisted=True,verified_function=False)

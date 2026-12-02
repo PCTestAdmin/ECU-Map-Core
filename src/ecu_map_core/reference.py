@@ -66,8 +66,6 @@ def parse_hex(lines):
     return HexImage(tuple((a, bytes(b)) for a, b in segments))
 
 
-# Strings: a quote inside a string is written \" or "" in A2L files; both stay inside the one token (a doubled quote
-# used to split the long identifier into several tokens and shift every fixed parameter after it, #43).
 _TOKEN = re.compile(r'"(?:\\.|""|[^"\\])*"|/\*.*?\*/|//[^\r\n]*|[^\s"]+', re.S)
 
 
