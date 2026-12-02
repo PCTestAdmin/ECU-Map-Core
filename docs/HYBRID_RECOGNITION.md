@@ -151,3 +151,20 @@ or separately configured MapNet build; unscored and strided native hypotheses
 are outside the supported packed comparison grain. Use a reviewed inventory
 created locally from an independently checked reference. Completeness is an
 explicit caller assertion, not inferred from the presence of A2L.
+
+## Competition-aware promotion (v0.44)
+
+Policy schema 2 requires recalibration of earlier schema-1 policies. Novel
+candidates must exceed a caller-selected minimum score (default 0.5). For
+substantially overlapping novel hypotheses (intersection relative to the
+shorter payload, default 0.5), scores within the margin (default 0.05)
+cause abstention; a clearly stronger hypothesis vetoes its competitor.
+Only candidates within the permitted baseline overlap enter competition.
+A bounded comparison budget fails closed rather than silently truncating.
+Each calibration group must also meet at least its own Studio reference
+agreement, not merely the requested global target. This does not guarantee
+held-out performance. `fit_hybrid_precision_from_references` now trains
+only on novel keys, retaining the complete candidate context when computing
+features. `prepare_precision_training(..., novel_only=True)` exposes this
+separately. Benchmarks report novel agreement, baseline removals and net
+reference gains and check exact baseline key equality across repetitions.

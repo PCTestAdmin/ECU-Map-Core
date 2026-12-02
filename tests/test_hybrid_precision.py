@@ -61,6 +61,9 @@ class PrecisionTests(unittest.TestCase):
         self.assertEqual(m["selected"]["reference_agreement"],1)
         self.assertIsNone(m["selected"]["precision"])
         self.assertEqual(m["observed_union"]["candidates"],7)
+        self.assertEqual(m["novel_selected"]["matches"],1)
+        self.assertEqual(m["net_reference_gain"],1)
+        self.assertEqual(m["baseline_removed"],0)
         changed=dict(folds[0]["ranked"],candidates=folds[0]["ranked"]["candidates"]+[row(1150,.99),row(1160,.99),row(1170,.99)])
         kept,_,base,novel,shift=select_precision(folds[0]["segments"],changed,p)
         self.assertEqual((base,novel),(4,0))
@@ -68,6 +71,39 @@ class PrecisionTests(unittest.TestCase):
         disabled=calibrate_hybrid_precision([folds[0],fold(2000,"b",False)],MODEL,training_groups=["train"],min_additions=1)
         self.assertFalse(disabled["enabled"])
         with self.assertRaises(ValueError):calibrate_hybrid_precision(folds,MODEL,training_groups=["a"],min_additions=1)
+
+    def test_competing_layout_veto_and_clear_winner(self):
+        from ecu_map_core.hybrid_precision import select_precision,validate_policy
+        def competing(base,group,score):
+            f=fold(base,group)
+            r=f["ranked"];r["candidates"].append(row(base+101,score))
+            return f
+        fs=[competing(1000,"a",.94),competing(2000,"b",.94)]
+        bad=calibrate_hybrid_precision(fs,MODEL,training_groups=["train"],min_additions=1)
+        self.assertFalse(bad["enabled"])
+        self.assertEqual(bad["competition_reports"][0]["vetoed"],2)
+        fs=[competing(1000,"a",.80),competing(2000,"b",.80)]
+        good=calibrate_hybrid_precision(fs,MODEL,training_groups=["train"],min_additions=1)
+        self.assertTrue(good["enabled"])
+        validate_policy(good,MODEL,"synthetic")
+        accepted,rejected,base,novel,shift=select_precision(fs[0]["segments"],fs[0]["ranked"],good)
+        self.assertEqual((base,novel,shift),(4,1,[]))
+        self.assertTrue(any(r["address"]==1101 and r["selection_reason"]=="competing_layout" for r in rejected))
+        with self.assertRaises(ValueError):validate_policy(dict(good,schema_version=1),MODEL,"synthetic")
+        # A dense competing population must fail closed, not truncate.
+        for f in fs:f["ranked"]["candidates"].append(row(f["segments"][0][0]+102,.91))
+        exhausted=calibrate_hybrid_precision(fs,MODEL,training_groups=["train"],min_additions=1,max_conflict_checks=1)
+        self.assertFalse(exhausted["enabled"])
+        self.assertTrue(exhausted["competition_reports"][0]["exhausted"])
+
+    def test_calibration_preserves_baseline_agreement(self):
+        fs=[fold(1000,"a"),fold(2000,"b")]
+        for f in fs:
+            # One correct and one incorrect novel key, and a perfect baseline.
+            f["ranked"]["candidates"][-2]["rank_score"]=.95
+        p=calibrate_hybrid_precision(fs,MODEL,training_groups=["train"],min_additions=2,max_novel_ratio=.5,target_agreement=.5)
+        self.assertFalse(p["enabled"])
+        self.assertEqual(p["calibration_targets"],[1.,1.])
 
     def test_training_population_and_benchmark(self):
         from ecu_map_core import prepare_precision_training,benchmark_hybrid_precision
@@ -81,6 +117,10 @@ class PrecisionTests(unittest.TestCase):
             train=prepare_precision_training(seg,r,defs)
             self.assertEqual(train["features"].shape,(len(r["candidates"]),70))
             self.assertEqual(train["matches"],2)
+            novel=prepare_precision_training(seg,r,defs,novel_only=True)
+            self.assertEqual(novel["matches"],1)
+            self.assertTrue(novel["novel_only"])
+            self.assertTrue(np.all(novel["features"][:,47]==0))
             benchmark=benchmark_hybrid_precision(seg,defs,repeats=1,scan_options={"profiles":[P]},verify_studio_source=False)
         self.assertEqual(benchmark["modes"]["raw"]["selected"]["matches"],2)
         self.assertEqual(benchmark["modes"]["studio_baseline"]["selected"]["matches"],1)
