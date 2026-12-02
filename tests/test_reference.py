@@ -118,6 +118,34 @@ class ReferenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):parse_hex([line(0,0,b'a')])
         with self.assertRaises(ValueError):parse_hex([eof,line(0,0,b'a')])
 
+    def test_truncated_a2l_blocks_are_value_errors(self):
+        # Issue #41: short blocks and a keyword without value raised IndexError.
+        a2l, lines = fixture()
+        cases = {
+            'keyword without value': a2l.replace('BYTE_ORDER MSB_LAST', 'BYTE_ORDER'),
+            'empty record layout': a2l.replace('/begin RECORD_LAYOUT AX', '/begin RECORD_LAYOUT /end RECORD_LAYOUT /begin RECORD_LAYOUT AX'),
+            'short AXIS_PTS': a2l.replace('AX1 "" 0x10010 INPUT AX 0 NO_COMPU_METHOD 3 0 100', 'AX1 "" 0x10010 INPUT AX 0 NO_COMPU_METHOD 3'),
+            'short CHARACTERISTIC': a2l.replace('EXT1 "" CURVE 0x10020 EXT 0 NO_COMPU_METHOD -10 10', 'EXT1 "" CURVE 0x10020 EXT'),
+            'short AXIS_DESCR': a2l.replace('COM_AXIS INPUT NO_COMPU_METHOD 3 0 100', 'COM_AXIS INPUT'),
+            'truncated DP_BLOB': a2l.replace('DP_BLOB 0 0x10030 14', 'DP_BLOB 0'),
+        }
+        for name, text in cases.items():
+            self.assertNotEqual(text, a2l, name)
+            with self.subTest(name), self.assertRaises(ValueError):
+                ingest_references(text, lines)
+        self.assertEqual(len(ingest_references(a2l, lines)[0]), 2)
+
+    def test_doubled_quotes_stay_inside_the_long_identifier(self):
+        # Issue #43: "" inside a string split the token, shifted the fixed parameters and the CURVE was skipped.
+        from ecu_map_core.reference import load_a2l, tokens
+        self.assertEqual(list(tokens('A "x ""y"" z" B "\\"q\\"" ""')), ['A', '"x ""y"" z"', 'B', '"\\"q\\""', '""'])
+        a2l, lines = fixture()
+        quoted = a2l.replace('EXT1 "" CURVE', 'EXT1 "limit for ""boost"" control" CURVE').replace(
+            'IN1 "" CURVE', 'IN1 "inline ""x"" curve" CURVE')
+        expected = [(r.name, r.address, r.kind, r.layout, r.conversion) for r in load_a2l(a2l)[0]]
+        self.assertEqual([(r.name, r.address, r.kind, r.layout, r.conversion) for r in load_a2l(quoted)[0]], expected)
+        self.assertEqual(len(ingest_references(quoted, lines)[0]), 2)
+
 
 if __name__ == '__main__':
     unittest.main()

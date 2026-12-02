@@ -44,3 +44,11 @@ from semantic classification. Do not train on unverified functional labels.
 The same ingestion API accepts S1/S2/S3 data records and validates checksums,
 record counts, termination and address overlaps. No automatic relocation or
 EPK bypass is performed. Keep original and derived data outside Git.
+
+### Error contract and A2L strings
+Invalid input to `parse_hex`, `parse_srecord`, `load_a2l`, `ingest_references`, `import_csv`,
+`import_xdf` and `import_romraider` raises `ValueError` (malformed XML included, chained from the parser
+error; defusedxml security exceptions are `ValueError`s as well). The fixed parameters of `AXIS_PTS`,
+`CHARACTERISTIC`, `AXIS_DESCR` and `RECORD_LAYOUT` are checked by position and kind, so a truncated block is
+rejected instead of being read with shifted fields. Quotes inside A2L strings may be written `\"` or `""`;
+both stay inside the string.

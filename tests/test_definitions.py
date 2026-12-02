@@ -43,6 +43,14 @@ class DefinitionTests(unittest.TestCase):
         self.assertEqual(decode_definition(raw,doc,r)["physical"],[[3,5,7],[9,11,13]])
         self.assertFalse(import_xdf(raw,text.replace('mmedtypeflags="7"','mmedtypeflags="32"'))["candidates"])
 
+    def test_malformed_xml_is_a_value_error(self):
+        # Issue #42: ParseError (a SyntaxError) escaped instead of the importers' ValueError contract.
+        for fn, text in ((import_xdf, '<XDFFORMAT><XDFTABLE>'), (import_xdf, 'not xml at all'),
+                         (import_romraider, '<roms><rom>'), (import_romraider, '<roms><rom></roms>')):
+            with self.subTest(text), self.assertRaisesRegex(ValueError, 'malformed XML') as caught:
+                fn(bytes(64), text)
+            self.assertIsInstance(caught.exception.__cause__, SyntaxError)
+
     def test_xdf_unsafe_xml(self):
         from defusedxml.common import DefusedXmlException
         with self.assertRaises(DefusedXmlException):

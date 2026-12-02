@@ -66,7 +66,9 @@ def parse_hex(lines):
     return HexImage(tuple((a, bytes(b)) for a, b in segments))
 
 
-_TOKEN = re.compile(r'"(?:\\.|[^"\\])*"|/\*.*?\*/|//[^\r\n]*|[^\s"]+', re.S)
+# Strings: a quote inside a string is written \" or "" in A2L files; both stay inside the one token (a doubled quote
+# used to split the long identifier into several tokens and shift every fixed parameter after it).
+_TOKEN = re.compile(r'"(?:\\.|""|[^"\\])*"|/\*.*?\*/|//[^\r\n]*|[^\s"]+', re.S)
 
 
 def tokens(text):
@@ -109,7 +111,43 @@ def blocks(ts):
 
 
 def option(t, key):
-    return t[t.index(key) + 1] if key in t else None
+    if key not in t:
+        return None
+    i = t.index(key)
+    if i + 1 >= len(t):
+        raise ValueError(f'A2L keyword {key} without value')
+    return t[i + 1]
+
+
+# Fixed parameters of a block before its optional keywords (ASAM MCD-2 MC), as kinds per position:
+# n = name/identifier, s = quoted long identifier, i = integer, f = number. The token list of a block also holds
+# its optional keywords and nested blocks, so a truncated block is recognised by what stands at a fixed position,
+# not only by its length (a short CHARACTERISTIC would otherwise read 'IF_DATA' as its conversion).
+#   AXIS_PTS:       Name LongIdentifier Address InputQuantity Deposit MaxDiff Conversion MaxAxisPoints Lower Upper
+#   CHARACTERISTIC: Name LongIdentifier Type Address Deposit MaxDiff Conversion Lower Upper
+#   AXIS_DESCR:     Attribute InputQuantity Conversion MaxAxisPoints Lower Upper
+_FIXED = {'RECORD_LAYOUT': 'n', 'AXIS_PTS': 'nsinnfniff', 'CHARACTERISTIC': 'nsninfnff', 'AXIS_DESCR': 'nnniff'}
+
+
+def _is_number(v, integer):
+    for parse in ((lambda s: int(s, 0), int) if integer else (float, lambda s: int(s, 0))):
+        try:
+            parse(v)
+            return True
+        except ValueError:
+            pass
+    return False
+
+
+def _fixed(kind, t):
+    spec = _FIXED[kind]
+    if len(t) < len(spec):
+        raise ValueError(f'truncated A2L {kind} block')
+    for v, k in zip(t, spec):
+        if (v in ('/begin', '/end') or (k == 's' and not v.startswith('"'))
+                or (k in 'if' and not _is_number(v, k == 'i'))):
+            raise ValueError(f'truncated or malformed A2L {kind} block')
+    return t
 
 
 def nested(t, kind):
@@ -139,6 +177,8 @@ def load_a2l(text):
     refs, axes, layouts = [], {}, {}
     common, par = [], []
     for kind, t in blocks(tokens(text)):
+        if kind in _FIXED:
+            _fixed(kind, t)
         if kind == 'MOD_COMMON':
             common.append(t)
         elif kind == 'MOD_PAR':
@@ -157,10 +197,13 @@ def load_a2l(text):
         elif kind == 'CHARACTERISTIC' and t[2] in ('CURVE', 'MAP'):
             if any(k in t for k in ('BYTE_ORDER','ECU_ADDRESS_EXTENSION')) or option(t, 'DEPOSIT') not in (None, 'ABSOLUTE'):
                 continue
-            a = tuple((s[0], int(s[3]), option(s, 'AXIS_PTS_REF')) for s in nested(t, 'AXIS_DESCR'))
+            a = tuple((s[0], int(s[3]), option(s, 'AXIS_PTS_REF'))
+                      for s in (_fixed('AXIS_DESCR', s) for s in nested(t, 'AXIS_DESCR')))
             size = None
             if 'DP_BLOB' in t:
                 i = t.index('DP_BLOB')
+                if i + 3 >= len(t):
+                    raise ValueError('truncated A2L DP_BLOB')
                 if int(t[i+2], 0) == int(t[3], 0):
                     size = int(t[i+3], 0)
             refs.append(Reference(int(t[3], 0), t[2], t[4], a, t[6], t[0], size))

@@ -66,7 +66,13 @@ def _xml(text):
         from defusedxml import ElementTree as ET
     except ImportError as exc:
         raise RuntimeError("Install ecu-map-core[definitions]") from exc
-    return ET.fromstring(text,forbid_dtd=True,forbid_entities=True,forbid_external=True)
+    from xml.etree.ElementTree import ParseError
+    try:
+        return ET.fromstring(text,forbid_dtd=True,forbid_entities=True,forbid_external=True)
+    except ParseError as exc:
+        # Malformed XML is invalid input like every other rejected definition (ParseError is a SyntaxError);
+        # defusedxml's security exceptions are ValueErrors already and pass unchanged.
+        raise ValueError(f"malformed XML: {exc}") from exc
 
 
 def _int(s,default=None,base=0):
