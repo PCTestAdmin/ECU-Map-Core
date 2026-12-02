@@ -21,10 +21,13 @@ jobs:
         shell: bash
     steps:
       # The Studio integrity check compares installed files with the Git blob
-      # hashes of the pinned tree. Windows runners default to autocrlf=true,
-      # which would build a CRLF Studio wheel that (correctly) fails it.
+      # hashes of the pinned tree. Studio's .gitattributes sets text=auto, so
+      # Windows checks text files out with core.eol (native = CRLF) even when
+      # autocrlf is off; a CRLF Studio wheel (correctly) fails the check.
       - name: Check out with repository line endings
-        run: git config --global core.autocrlf false
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.eol lf
       - uses: actions/checkout@v4
         with:
           persist-credentials: false

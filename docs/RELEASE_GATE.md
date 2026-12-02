@@ -33,7 +33,8 @@ without resolving runtime dependencies, then installs into a fresh
 environment with --no-index and --require-hashes for the third-party
 runtime dependencies. It checks the pinned package tree and synthetic
 recognition. The pinned Studio source must be built from a checkout with
-repository line endings (core.autocrlf=false on Windows): the package tree
+repository line endings (on Windows core.autocrlf=false and core.eol=lf,
+because Studio's .gitattributes sets text=auto): the package tree
 check compares installed bytes with Git blob hashes, so a wheel built from a
 CRLF working tree is a different artifact and is rejected by design.
 No wheels are published or uploaded. These are platform-specific
