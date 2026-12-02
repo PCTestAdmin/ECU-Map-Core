@@ -6,8 +6,19 @@ permissions:
   contents: read
 jobs:
   offline:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            lock: requirements/offline-linux-py312.lock
+          - os: windows-latest
+            lock: requirements/offline-windows-py312.lock
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,20 +32,29 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Resolve temporary paths
+        run: |
+          T=$(python -c "import os, pathlib; print(pathlib.Path(os.environ['RUNNER_TEMP']).as_posix())")
+          echo "T=$T" >> "$GITHUB_ENV"
+          if [ "$RUNNER_OS" = Windows ]; then
+            echo "VPY=$T/offline/Scripts/python.exe" >> "$GITHUB_ENV"
+          else
+            echo "VPY=$T/offline/bin/python" >> "$GITHUB_ENV"
+          fi
       - name: Prepare temporary wheelhouse
         run: |
-          python -m pip download --only-binary=:all: --require-hashes --no-deps -r requirements/offline-linux-py312.lock --dest "$RUNNER_TEMP/wheels"
-          python -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/wheels" .
-          python tools/audit_sdk_wheel.py "$RUNNER_TEMP"/wheels/ecu_map_core-*.whl
-          python -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/wheels" ./studio-reference
-          sha256sum "$RUNNER_TEMP"/wheels/*.whl
+          python -m pip download --only-binary=:all: --require-hashes --no-deps -r "${{ matrix.lock }}" --dest "$T/wheels"
+          python -m pip wheel --no-deps --wheel-dir "$T/wheels" .
+          python tools/audit_sdk_wheel.py "$T"/wheels/ecu_map_core-*.whl
+          python -m pip wheel --no-deps --wheel-dir "$T/wheels" ./studio-reference
+          sha256sum "$T"/wheels/*.whl
       - name: Install using local wheels only
         env:
           PIP_NO_INDEX: "1"
           PIP_DISABLE_PIP_VERSION_CHECK: "1"
         run: |
-          python -m venv "$RUNNER_TEMP/offline"
-          "$RUNNER_TEMP/offline/bin/python" -m pip install --no-index --only-binary=:all: --require-hashes --no-deps --find-links "$RUNNER_TEMP/wheels" -r requirements/offline-linux-py312.lock
-          "$RUNNER_TEMP/offline/bin/python" -m pip install --no-index --only-binary=:all: --no-deps --find-links "$RUNNER_TEMP/wheels" ecu-map-core
-          "$RUNNER_TEMP/offline/bin/python" -m pip install --no-index --only-binary=:all: --no-deps --find-links "$RUNNER_TEMP/wheels" "ecu-studio-ai==1.21.0rc2"
-          "$RUNNER_TEMP/offline/bin/python" -c 'from ecu_map_core import recognize; r=recognize(bytes(range(256))*32,use_definitions=False,require_verified_source=True); print(r["candidate_count"])'
+          python -m venv "$T/offline"
+          "$VPY" -m pip install --no-index --only-binary=:all: --require-hashes --no-deps --find-links "$T/wheels" -r "${{ matrix.lock }}"
+          "$VPY" -m pip install --no-index --only-binary=:all: --no-deps --find-links "$T/wheels" ecu-map-core
+          "$VPY" -m pip install --no-index --only-binary=:all: --no-deps --find-links "$T/wheels" "ecu-studio-ai==1.21.0rc2"
+          "$VPY" -c 'from ecu_map_core import recognize; r=recognize(bytes(range(256))*32,use_definitions=False,require_verified_source=True); print(r["candidate_count"])'

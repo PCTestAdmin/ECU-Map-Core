@@ -21,18 +21,22 @@ The Studio-backed path needs the reviewed version 1.21.0-rc2 from commit
 to avoid pulling the GUI dependency. For full SDK experiments use
 .[learning,code,definitions,headless]. Python >=3.10 is supported by CI.
 
-The offline-install workflow uses the hash-locked Linux x86_64 / CPython 3.12
-runtime dependencies in requirements/offline-linux-py312.lock, taken from
-the passing v0.36 CI wheelhouse. It downloads binary wheels with
+The offline-install workflow runs on Linux x86_64 and Windows x86_64 with
+CPython 3.12 and uses the hash-locked runtime dependencies in
+requirements/offline-linux-py312.lock (taken from the passing v0.36 CI
+wheelhouse) and requirements/offline-windows-py312.lock (same pins; hashes
+checked against the digests PyPI publishes; pure-Python wheels identical
+to the Linux lock). tests/test_dependency_locks.py rejects unhashed or
+duplicate pins and version drift between the two locks. It downloads binary wheels with
 --require-hashes, builds SDK and pinned Studio source wheels separately
 without resolving runtime dependencies, then installs into a fresh
 environment with --no-index and --require-hashes for the third-party
 runtime dependencies. It checks the pinned package tree and synthetic
-recognition. No wheels are published or uploaded. This is a platform-specific
-runtime lock, not a cross-platform lock or a bit-for-bit reproducible build:
+recognition. No wheels are published or uploaded. These are platform-specific
+runtime locks, not a universal lock or a bit-for-bit reproducible build:
 build tools and locally built source wheels are not hash-locked.
-Other supported platforms use the SDK test matrix. Review and deliberately
-update the dependency lock when upgrading. Confirmation of third-party
+macOS and other Python versions use the SDK test matrix. Review and
+deliberately update both dependency locks together when upgrading. Confirmation of third-party
 distribution rights remains a release gate. Never include private data or
 trained models.
 
@@ -40,7 +44,7 @@ trained models.
 
 The default SDK source package does not vendor the separately installed
 Studio package or its bundled calibration datasets. Its optional runtime
-libraries are listed in pyproject.toml and the Linux runtime lock. A combined
+libraries are listed in pyproject.toml and the Linux and Windows runtime locks. A combined
 wheelhouse, frozen executable or Studio distribution is a different artifact
 and requires an artifact-specific inventory of notices, bundled native
 libraries, source obligations and applicable licenses.
