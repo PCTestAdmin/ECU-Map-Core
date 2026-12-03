@@ -110,3 +110,8 @@ lock or legal determination. No wheelhouse is published. The owner must
 review the actual intended distribution artifact before release.
 
 The Studio pin now targets stable 1.21.0 (3 December 2026). Runtime dependency ranges are unchanged. Re-run the SDK, integration and offline wheelhouse gates for the new source tree. No prior combined-distribution clearance is implied by a version bump.
+
+Stable Studio packaging omits two support-matrix generation inputs; the
+headless verifier checks the exact 232-file wheel subset or the full 234-file
+source inventory and reports the scope. See upstream #61. This is not a
+combined artifact license review.

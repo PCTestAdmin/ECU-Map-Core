@@ -235,3 +235,10 @@ BASELINE_PACKAGE_BLOBS = {
     "ui/version_compare_dialog.py": "bd4dfa377ab592c64f66d2363a8134e5f824d080",
     "ui/views.py": "828a784fddfc339fd4051b226895bc3b9112847a",
 }
+
+# Public v1.21.0 package-data excludes these support-matrix source inputs.
+# Runtime ECU support metadata remains mandatory. See upstream issue #61.
+STABLE_WHEEL_OMISSIONS = frozenset({
+    "recognition/data/support/catalog.json",
+    "recognition/data/support/measurements.json",
+})

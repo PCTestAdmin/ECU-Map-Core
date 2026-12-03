@@ -51,9 +51,10 @@ def verify_installed_source():
     Verifies on-disk files, not loaded process state, dependencies or a
     signed reproducible build. No network or package import is required.
     """
-    from .studio_manifest import BASELINE_PACKAGE_BLOBS
+    from .studio_manifest import BASELINE_PACKAGE_BLOBS, STABLE_WHEEL_OMISSIONS
     result=dict(expected_commit=BASELINE_COMMIT,verified_installed_commit=None,
-                status="unknown",checked_files=0,mismatches=[])
+                status="unknown",checked_files=0,mismatches=[],
+                verification_scope=None,known_wheel_omissions=[])
     try:
         spec=find_spec("ecu_studio")
         if spec is None or not spec.origin:return result
@@ -61,7 +62,14 @@ def verify_installed_source():
         files={str(p.relative_to(root)).replace(chr(92),"/") for p in root.rglob("*")
                if p.is_file() and "__pycache__" not in p.parts}
         expected=set(BASELINE_PACKAGE_BLOBS)
-        mismatch=set(files^expected)
+        # The tagged stable package-data configuration omits exactly two
+        # support-matrix generator inputs (upstream issue #61). Verify
+        # either the full source inventory or that exact installed subset.
+        # Never permit an arbitrary missing file or a partial omission.
+        omitted=expected-files
+        wheel_subset=bool(STABLE_WHEEL_OMISSIONS) and omitted==STABLE_WHEEL_OMISSIONS
+        required=expected-STABLE_WHEEL_OMISSIONS if wheel_subset else expected
+        mismatch=set(files^required)
         for name,blob in BASELINE_PACKAGE_BLOBS.items():
             path=root/name
             if name not in files:continue
@@ -72,6 +80,8 @@ def verify_installed_source():
             result["checked_files"]+=1
         result.update(status="package_tree_mismatch" if mismatch else "package_tree_matches",
                       mismatches=sorted(mismatch)[:100],
+                      verification_scope=None if mismatch else ("pinned_stable_wheel" if wheel_subset else "full_package_tree"),
+                      known_wheel_omissions=sorted(omitted) if wheel_subset else [],
                       verified_installed_commit=None if mismatch else BASELINE_COMMIT)
     except (OSError,ValueError,ImportError):
         return result

@@ -47,6 +47,40 @@ class BackendGuardTests(unittest.TestCase):
         with self.assertRaises(RuntimeError): _check_read_only(image,b"original")
         image.dirty_bytes=0;_check_read_only(image,b"original")
 
+    def test_stable_wheel_exact_known_omissions(self):
+        import tempfile
+        from pathlib import Path
+        from hashlib import sha1
+        from types import SimpleNamespace
+        from ecu_map_core.studio_backend import verify_installed_source
+        from ecu_map_core.studio_manifest import STABLE_WHEEL_OMISSIONS
+        raw=b"# generated\n"
+        blob=sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()
+        manifest={n:blob for n in {"__init__.py","recognition/data/ecu_support.json"}|STABLE_WHEEL_OMISSIONS}
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);origin=root/"__init__.py"
+            def write(n):
+                p=root/n;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(raw)
+            for n in set(manifest)-STABLE_WHEEL_OMISSIONS:write(n)
+            with patch("ecu_map_core.studio_backend.find_spec",return_value=SimpleNamespace(origin=str(origin))), patch("ecu_map_core.studio_manifest.BASELINE_PACKAGE_BLOBS",manifest):
+                out=verify_installed_source()
+                self.assertEqual(out["status"],"package_tree_matches")
+                self.assertEqual(out["verification_scope"],"pinned_stable_wheel")
+                self.assertEqual(out["known_wheel_omissions"],sorted(STABLE_WHEEL_OMISSIONS))
+                self.assertEqual(out["checked_files"],2)
+                one,two=sorted(STABLE_WHEEL_OMISSIONS)
+                write(one)
+                self.assertEqual(verify_installed_source()["status"],"package_tree_mismatch")
+                write(two)
+                self.assertEqual(verify_installed_source()["verification_scope"],"full_package_tree")
+                (root/"recognition/data/ecu_support.json").unlink()
+                self.assertEqual(verify_installed_source()["status"],"package_tree_mismatch")
+                write("recognition/data/ecu_support.json")
+                (root/one).write_bytes(b"modified")
+                self.assertEqual(verify_installed_source()["status"],"package_tree_mismatch")
+                write(one);write("unexpected.bin")
+                self.assertEqual(verify_installed_source()["status"],"package_tree_mismatch")
+
     def test_package_tree_detects_same_version_changed_bytes(self):
         import tempfile
         from pathlib import Path
