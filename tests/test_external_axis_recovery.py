@@ -2,7 +2,8 @@
 from hashlib import sha256
 import struct
 import unittest
-from ecu_map_core import recover_external_axes,ExternalAxisProfile
+from ecu_map_core import recover_external_axes,recover_mapped_external_axes,ExternalAxisProfile
+from ecu_map_core.context_transfer import mapped_digest
 from ecu_map_core.code_evidence import CodeEvidence
 from ecu_map_core.axis_links import link_axes,AxisProfile
 
@@ -71,6 +72,35 @@ class ExternalRecoveryTests(unittest.TestCase):
         for kwargs in (dict(max_checks=1),dict(max_cells=1),dict(max_pairs=1),dict(max_maps=1)):
             with self.assertRaises(ValueError):recover_external_axes(raw,ev,fused,profiles=profiles,**kwargs)
         with self.assertRaises(ValueError):recover_external_axes(raw,ev,dict(fused,firmware_sha256="wrong"),profiles=profiles)
+
+    def test_sparse_mapped_adapter_and_shared_axis(self):
+        raw,doc,fused,profiles,boundary=fixture()
+        # Separate mapped segments with a large gap, while axes and payload
+        # can still be co-referenced by code in the first segment.
+        src=[(4096,raw[:80]),(0x80000000,raw[80:])]
+        digest=mapped_digest(src)
+        def address(a):return 4096+a if a<80 else 0x80000000+a-80
+        refs=[dict(r,target=address(r["target"]-4096)) for r in doc["references"]]
+        code=dict(schema_version=1,address_kind="mapped_addresses",image_sha256=digest,
+                  architecture="synthetic",references=refs,complete=True)
+        candidates=[dict(r,address=address(r["data_offset"])) for r in fused["candidates"]]
+        result=dict(address_kind="mapped_addresses",image_sha256=digest,truncated=False,candidates=candidates)
+        ext=dict(address_kind="mapped_addresses",image_sha256=digest,spans=[(4096+48,4096+boundary)])
+        out=recover_mapped_external_axes(src,result,code,profiles=profiles,axis_extents=ext)
+        m=out["maps"][0]
+        self.assertEqual(m["address"],address(96))
+        self.assertEqual(m["axes"]["x"][0]["address"],4114)
+        self.assertEqual(m["axes"]["y"][0]["address"],4144)
+        self.assertEqual(m["status"],"unique_layout_hypothesis")
+        self.assertNotIn("firmware_sha256",out)
+        self.assertNotIn("data_offset",m)
+        self.assertEqual(out["image_sha256"],digest)
+        self.assertEqual(m["axes"]["x"][0]["targets"],[4114])
+        with self.assertRaises(ValueError):
+            recover_mapped_external_axes(src,result,code,profiles=profiles,
+                axis_extents=dict(ext,spans=[(4096+70,0x80000004)]))
+        with self.assertRaises(ValueError):
+            recover_mapped_external_axes(src,result,dict(code,image_sha256="wrong"),profiles=profiles)
 
     def test_no_shared_function_no_guess(self):
         raw,doc,fused,profiles,_=fixture()

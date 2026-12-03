@@ -390,6 +390,6 @@ def recover_headerless_gaps(*args, **kwargs):
 __all__ += ["recover_headerless_gaps"]
 
 
-from .external_axis_recovery import ExternalAxisProfile, recover_external_axes
+from .external_axis_recovery import ExternalAxisProfile, recover_external_axes, recover_mapped_external_axes
 
-__all__ += ["ExternalAxisProfile", "recover_external_axes"]
+__all__ += ["ExternalAxisProfile", "recover_external_axes", "recover_mapped_external_axes"]

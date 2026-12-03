@@ -61,3 +61,16 @@ identities and payload geometry hypotheses are prerequisites. No prior ECU
 reference or target A2L is used. Work/output budget violations raise rather than
 silently dropping alternatives. Synthetic tests cover direct pointers,
 headerless extents, shared axes, square ambiguity and sparse mappings.
+
+### Sparse mapped firmware
+
+`recover_mapped_external_axes(segments, result, code_document, profiles=...)`
+accepts mapped candidate results and static references in CPU addresses.
+The code document uses schema_version 1, address_kind mapped_addresses,
+image_sha256 (the mapped image digest), architecture, references (source,
+target, kind, function), and an explicit complete flag. Optional extents
+use the same mapped digest and half-open mapped spans. No evidence is
+fabricated when the export lacks function identities. Internal compact
+storage preserves mapping boundaries; output addresses are CPU addresses,
+not compact file offsets. The default profile set also includes signed-byte
+vectors. Graph expansion and numeric comparisons have explicit budgets.
