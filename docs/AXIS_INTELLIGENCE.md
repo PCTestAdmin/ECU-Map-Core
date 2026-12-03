@@ -38,3 +38,26 @@ No real firmware, model weights or private reference data are published.
 Synthetic tests check shared storage, equal-valued copies, square-table
 ambiguity, missing function evidence, bounds, digest mismatch and resource
 limits. Real-ECU axis association precision and recall remain unmeasured.
+
+## Direct value pointers and headerless external axes (v0.46)
+
+`recover_external_axes(raw, evidence, fused, profiles=...)` extends the
+co-reference search with mixed count/value byte order, explicitly selected
+padding, and references to either count headers or axis values. Use
+`ExternalAxisProfile("uint16", "little", "uint8", "not_applicable", 1)`
+for an example counted profile, or `ExternalAxisProfile("uint16", "little")`
+for headerless vectors. The latter must fit a supplied digest-bound extent
+or end at the next static reference target within the same mapped segment.
+The next-target constraint is weak; it is not an allocation boundary proof.
+
+The API retains typed storage identities, merged header/value pointer evidence,
+shared users and every disjoint X/Y assignment supported by a common static
+function. Square tables retain both orientations. Exact payload starts in the
+input are excluded as axis pointers (a conservative choice when the payload
+population is noisy). It reports incomplete evidence explicitly and never
+verifies axes, storage order or function names. It is not a disassembler or
+automatic payload discovery; existing image-bound CodeEvidence with function
+identities and payload geometry hypotheses are prerequisites. No prior ECU
+reference or target A2L is used. Work/output budget violations raise rather than
+silently dropping alternatives. Synthetic tests cover direct pointers,
+headerless extents, shared axes, square ambiguity and sparse mappings.
