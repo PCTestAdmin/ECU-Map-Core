@@ -66,7 +66,7 @@ def main():
         raise ValueError("reference must contain packed 2D maps inside image")
     if not truth:
         raise ValueError("nonempty ground truth required")
-    if version("ecu-studio-ai") not in ("1.21.0rc2","1.21.0-rc2"):
+    if version("ecu-studio-ai") != "1.21.0":
         raise ValueError("install reviewed reference version first")
     from ecu_map_core.studio_backend import verify_installed_source, _check_read_only
     provenance=verify_installed_source()

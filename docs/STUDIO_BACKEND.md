@@ -8,18 +8,18 @@ No upstream repository, implementation or data has been modified.
 
 ## Local installation
 
-The reviewed baseline is ECU Studio AI 1.21.0-rc2 (GPL-3.0-only), commit
-0df29ee6360f2efdfd195a058966ae7586e4c29c. In a dedicated virtual environment:
+The reviewed baseline is ECU Studio AI 1.21.0 Stable (GPL-3.0-only), commit
+e3ad456416785aa2d9fbaf368428bd6146567b48. In a dedicated virtual environment:
 
     python -m pip install .
     python -m pip install "numpy>=1.24,<3" "defusedxml>=0.7.1,<1"
-    python -m pip install --no-deps "ecu-studio-ai @ git+https://github.com/PCTestAdmin/ECU-Studio-AI.git@0df29ee6360f2efdfd195a058966ae7586e4c29c"
+    python -m pip install --no-deps "ecu-studio-ai @ git+https://github.com/PCTestAdmin/ECU-Studio-AI.git@e3ad456416785aa2d9fbaf368428bd6146567b48"
 
 The last command requires Git and network access at setup time. Alternatively
 install from a trusted local checkout of that commit with --no-deps.
 This deliberately installs only the headless dependencies; the upstream
 package metadata lists PySide6 for its GUI, which is not started or needed
-by the tested recognition path. The SDK checks the installed package version and reports PEP 610 recorded VCS origin when available. The comparison target is not a verified installed commit. `require_recorded_pin=True` rejects absent or mismatched VCS metadata; local checkout installs may have unknown origin. Metadata alone is not cryptographic build attestation. For parity use `require_verified_source=True` to check all 230 installed package files against the pinned public Git blob manifest, including packaged recognition data. This verifies on-disk source identity, not dependency versions, loaded process state or a signed reproducible build. Missing, changed or unexpected files fail closed in strict mode. The read-only postcondition checks actual materialized bytes and dirty-byte count.
+by the tested recognition path. The SDK checks the installed package version and reports PEP 610 recorded VCS origin when available. The comparison target is not a verified installed commit. `require_recorded_pin=True` rejects absent or mismatched VCS metadata; local checkout installs may have unknown origin. Metadata alone is not cryptographic build attestation. For parity use `require_verified_source=True` to check the exact installed inventory against the 234-file public Git blob manifest, including packaged recognition data. The stable source wheel omits exactly two support-matrix generator inputs (`recognition/data/support/catalog.json` and `measurements.json`; [upstream #61](https://github.com/PCTestAdmin/ECU-Studio-AI/issues/61)). The verified wheel scope therefore contains 232 files; a complete 234-file source checkout is also accepted. Both omissions must occur together; missing runtime metadata, a partial omission, modified content or unexpected files still fail closed. The result explicitly reports `verification_scope` and `known_wheel_omissions`. This verifies on-disk source identity, not dependency versions, loaded process state or a signed reproducible build. All other missing, changed or unexpected files fail closed in strict mode. The read-only postcondition checks actual materialized bytes and dirty-byte count.
 The local parity tool tools/compare_studio.py requires the verified package tree and checks the actual image after scanning. No runtime download, fallback or automatic update.
 
 ## Recognition

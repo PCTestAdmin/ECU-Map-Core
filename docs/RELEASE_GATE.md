@@ -16,8 +16,8 @@ numeric scanning/training features require the learning extra (NumPy >=1.24,
 scikit-learn >=1.3); optional code decoding needs Capstone >=5.0.3,<6;
 XML definitions need defusedxml >=0.7.1,<1. The headless extra installs
 NumPy >=1.24,<3 and defusedxml >=0.7.1,<1, but does not install Studio.
-The Studio-backed path needs the reviewed version 1.21.0-rc2 from commit
-0df29ee6360f2efdfd195a058966ae7586e4c29c, installed separately --no-deps
+The Studio-backed path needs the reviewed version 1.21.0 from commit
+e3ad456416785aa2d9fbaf368428bd6146567b48, installed separately --no-deps
 to avoid pulling the GUI dependency. For full SDK experiments use
 .[learning,code,definitions,headless]. Python >=3.10 is supported by CI.
 
@@ -70,10 +70,10 @@ The pinned Studio baseline includes the following attributed material:
 
 Review the pinned upstream notices at:
 
-- https://github.com/PCTestAdmin/ECU-Studio-AI/blob/0df29ee6360f2efdfd195a058966ae7586e4c29c/src/ecu_studio/recognition/data/ATTRIBUTION.txt
-- https://github.com/PCTestAdmin/ECU-Studio-AI/blob/0df29ee6360f2efdfd195a058966ae7586e4c29c/src/ecu_studio/recognition/data/definitions/NOTICE.txt
-- https://github.com/PCTestAdmin/ECU-Studio-AI/blob/0df29ee6360f2efdfd195a058966ae7586e4c29c/src/ecu_studio/recognition/data/training/NOTICE.txt
-- https://github.com/PCTestAdmin/ECU-Studio-AI/blob/0df29ee6360f2efdfd195a058966ae7586e4c29c/src/ecu_studio/recognition/data/training/RUSEFI_LICENSE.txt
+- https://github.com/PCTestAdmin/ECU-Studio-AI/blob/e3ad456416785aa2d9fbaf368428bd6146567b48/src/ecu_studio/recognition/data/ATTRIBUTION.txt
+- https://github.com/PCTestAdmin/ECU-Studio-AI/blob/e3ad456416785aa2d9fbaf368428bd6146567b48/src/ecu_studio/recognition/data/definitions/NOTICE.txt
+- https://github.com/PCTestAdmin/ECU-Studio-AI/blob/e3ad456416785aa2d9fbaf368428bd6146567b48/src/ecu_studio/recognition/data/training/NOTICE.txt
+- https://github.com/PCTestAdmin/ECU-Studio-AI/blob/e3ad456416785aa2d9fbaf368428bd6146567b48/src/ecu_studio/recognition/data/training/RUSEFI_LICENSE.txt
 
 Owner authorization does not replace third-party license compliance. Prefer
 an SDK-only source distribution with separately installed dependencies until
@@ -108,3 +108,10 @@ are exposed for human review rather than silently interpreted as clearance.
 This inventory is not a full native-library dependency analysis, build-tool
 lock or legal determination. No wheelhouse is published. The owner must
 review the actual intended distribution artifact before release.
+
+The Studio pin now targets stable 1.21.0 (3 December 2026). Runtime dependency ranges are unchanged. Re-run the SDK, integration and offline wheelhouse gates for the new source tree. No prior combined-distribution clearance is implied by a version bump.
+
+Stable Studio packaging omits two support-matrix generation inputs; the
+headless verifier checks the exact 232-file wheel subset or the full 234-file
+source inventory and reports the scope. See upstream #61. This is not a
+combined artifact license review.

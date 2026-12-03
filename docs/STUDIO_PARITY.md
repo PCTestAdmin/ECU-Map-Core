@@ -1,7 +1,7 @@
 # ECU Studio AI capability parity
 
-Reference: ECU Studio AI main at 0df29ee6360f2efdfd195a058966ae7586e4c29c.
-See https://github.com/PCTestAdmin/ECU-Studio-AI/tree/0df29ee6360f2efdfd195a058966ae7586e4c29c.
+Reference: ECU Studio AI main at e3ad456416785aa2d9fbaf368428bd6146567b48.
+See https://github.com/PCTestAdmin/ECU-Studio-AI/tree/e3ad456416785aa2d9fbaf368428bd6146567b48.
 
 Parity means equivalent useful SDK behavior AND comparison on the same
 lawfully usable data, not merely a module with a similar name.

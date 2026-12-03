@@ -5,7 +5,7 @@ __all__ = ["Candidate", "ScanConfig", "ScanResult", "scan", "FeatureModel"]
 from .layouts import LayoutSpec, LayoutCandidate, LayoutScanResult, PROFILES, scan_layouts
 
 __all__ += ["LayoutSpec", "LayoutCandidate", "LayoutScanResult", "PROFILES", "scan_layouts"]
-__version__ = "0.44.0"
+__version__ = "0.46.1"
 
 from .sdk import analyze
 __all__ += ["analyze"]
@@ -381,3 +381,15 @@ def rank_precision_review(*args, **kwargs):
     return run(*args, **kwargs)
 
 __all__ += ["rank_precision_review"]
+
+
+def recover_headerless_gaps(*args, **kwargs):
+    from .headerless_gaps import recover_headerless_gaps as run
+    return run(*args, **kwargs)
+
+__all__ += ["recover_headerless_gaps"]
+
+
+from .external_axis_recovery import ExternalAxisProfile, recover_external_axes, recover_mapped_external_axes
+
+__all__ += ["ExternalAxisProfile", "recover_external_axes", "recover_mapped_external_axes"]

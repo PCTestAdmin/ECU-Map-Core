@@ -12,8 +12,8 @@ import json
 from pathlib import Path
 import math
 
-BASELINE_VERSION="1.21.0-rc2"
-BASELINE_COMMIT="0df29ee6360f2efdfd195a058966ae7586e4c29c"
+BASELINE_VERSION="1.21.0"
+BASELINE_COMMIT="e3ad456416785aa2d9fbaf368428bd6146567b48"
 MAX_BYTES=128*1024*1024
 
 
@@ -113,8 +113,7 @@ def main():
     parser.add_argument("--flow",action="store_true",help="experimental TriCore dataflow")
     parser.add_argument("--require-verified-source",action="store_true",help="verify installed package tree against reviewed Git blobs")
     args=parser.parse_args()
-    # PEP 440 normalizes the prerelease version string.
-    if version("ecu-studio-ai") not in ("1.21.0rc2",BASELINE_VERSION):
+    if version("ecu-studio-ai") != BASELINE_VERSION:
         raise ValueError("Install the explicitly reviewed reference version first")
     if args.require_verified_source:
         from ecu_map_core.studio_backend import verify_installed_source
