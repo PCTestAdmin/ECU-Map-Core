@@ -157,3 +157,26 @@ competition for already covered payload bytes; it does not prove a candidate
 invalid. Competing layouts remain in the original result, accessible through
 stage and source_index. No function or storage order is assigned. Adaptive
 quota calibration remains experimental and is not enabled automatically.
+
+## Headerless gap recovery
+
+`recover_headerless_gaps(segments, boundaries, catalog)` uses the original
+reviewed typed layout catalog as relative storage templates, not a target
+A2L or stored axis values. Boundaries are a digest-bound document with
+`address_kind="mapped_addresses"`, `image_sha256` and `spans` (half-open
+occupied mapped address intervals). Only gaps between spans inside one
+segment are considered. For a curve the exact gap length must equal
+`nx * (x_width + z_width)`; for a map it must equal
+`nx*x_width + ny*y_width + nx*ny*z_width`. Axis dimensions may be unseen in
+the catalog. Monotonic finite axes and finite payloads are required; flat
+axes are opt-in. Optional `payload_starts` restricts the result to independently
+obtained payload addresses. No code evidence is synthesized by this API.
+
+The result preserves every competing interpretation in `ambiguous` and
+only uniquely fitting interpretations in `candidates`. Neither is verified.
+No external axes, padding, fixed axes or storage order are inferred. Multiple
+records inside a gap are outside the method's scope. Original boundary
+quality controls applicability; gaps between wrong seeds can produce wrong
+hypotheses. Work and output limits raise explicitly. Generated tests compare
+against counted gap recovery, cover new shapes, competing signedness, sparse
+segments and budget failures. Keep all source-derived catalogs and results local.
