@@ -8,8 +8,8 @@ Copyright remains with the respective rights holders and contributors.
 Upstream attribution:
 ECU Studio AI (PCTestAdmin/ECU-Studio-AI)
 https://github.com/PCTestAdmin/ECU-Studio-AI
-Reviewed baseline: 1.21.0-rc2, commit
-0df29ee6360f2efdfd195a058966ae7586e4c29c
+Reviewed baseline: 1.21.0, commit
+e3ad456416785aa2d9fbaf368428bd6146567b48
 License: GPL-3.0-only
 The original Studio recognition engine is separately installed, not vendored.
 Its own copyright notices and third-party attributions remain applicable.

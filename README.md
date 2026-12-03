@@ -14,7 +14,7 @@ It is designed as an embeddable recognition engine for engineering applications,
 
 ## Project status
 
-The **`main`** branch contains the current experimental SDK (v0.46.0). Interfaces and recognition methods remain experimental; no production release has been published.
+The **`main`** branch contains the current experimental SDK (v0.46.1). Interfaces and recognition methods remain experimental; no production release has been published.
 
 ## Features
 
@@ -46,7 +46,7 @@ python -m pip install ".[learning,code,definitions,headless]"
 The independent SDK has no mandatory third-party runtime dependencies. The command above installs the optional numerical, learning and definition support. For the original Studio engine and hybrid recognition, also install the pinned Studio backend:
 
 ```sh
-python -m pip install --no-deps "ecu-studio-ai @ git+https://github.com/PCTestAdmin/ECU-Studio-AI.git@0df29ee6360f2efdfd195a058966ae7586e4c29c"
+python -m pip install --no-deps "ecu-studio-ai @ git+https://github.com/PCTestAdmin/ECU-Studio-AI.git@e3ad456416785aa2d9fbaf368428bd6146567b48"
 ```
 
 See the [backend installation guide](https://github.com/PCTestAdmin/ECU-Map-Core/blob/main/docs/STUDIO_BACKEND.md) for runtime requirements and the offline setup.

@@ -12,8 +12,8 @@ from importlib.metadata import version,distribution,PackageNotFoundError
 import json
 import math
 
-BASELINE_VERSION="1.21.0rc2"
-BASELINE_COMMIT="0df29ee6360f2efdfd195a058966ae7586e4c29c"
+BASELINE_VERSION="1.21.0"
+BASELINE_COMMIT="e3ad456416785aa2d9fbaf368428bd6146567b48"
 _TYPES={"u8":"uint8","s8":"int8","u16":"uint16","s16":"int16",
         "u32":"uint32","s32":"int32","f32":"float32"}
 _MAX_BYTES=128*1024*1024
@@ -24,7 +24,7 @@ def _installed_version():
         found=version("ecu-studio-ai")
     except PackageNotFoundError as exc:
         raise RuntimeError("ECU Studio headless recognition dependency missing; see docs/STUDIO_BACKEND.md") from exc
-    if found not in (BASELINE_VERSION,"1.21.0-rc2"):
+    if found != BASELINE_VERSION:
         raise RuntimeError("Unsupported ECU Studio recognition version: "+found)
     return found
 

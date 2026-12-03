@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: PCTestAdmin/ECU-Studio-AI
-          ref: 0df29ee6360f2efdfd195a058966ae7586e4c29c
+          ref: e3ad456416785aa2d9fbaf368428bd6146567b48
           path: studio-reference
           persist-credentials: false
       - uses: actions/setup-python@v5

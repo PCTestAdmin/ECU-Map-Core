@@ -22,7 +22,7 @@ class ReferenceBackendTests(unittest.TestCase):
         from unittest.mock import patch
         verified=verify_installed_source()
         self.assertEqual(verified["status"],"package_tree_matches",verified)
-        self.assertEqual(verified["checked_files"],230)
+        self.assertEqual(verified["checked_files"],234)
         raw=bytes(random.Random(194).randbytes(8192))
         result=recognize(raw,use_definitions=False,require_verified_source=True)
         self.assertEqual(result["installed_source_provenance"]["package_verification"]["status"],"package_tree_matches")

@@ -10,6 +10,14 @@ class BackendGuardTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError,"dependency missing"):
                 recognize(b"test")
 
+    def test_stable_version_only(self):
+        from ecu_map_core.studio_backend import _installed_version
+        with patch("ecu_map_core.studio_backend.version",return_value="1.21.0"):
+            self.assertEqual(_installed_version(),"1.21.0")
+        for old in ("1.21.0rc2","1.21.0-rc2","1.21.1"):
+            with patch("ecu_map_core.studio_backend.version",return_value=old):
+                with self.assertRaises(RuntimeError):_installed_version()
+
     def test_wrong_version(self):
         with patch("ecu_map_core.studio_backend.version",return_value="0.1"):
             with self.assertRaisesRegex(RuntimeError,"Unsupported"):

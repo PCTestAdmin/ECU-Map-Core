@@ -1,7 +1,7 @@
 # ECU Studio parity baseline and release gate (v0.13)
 
-Reference: ECU Studio AI 1.21.0-rc2, commit
-0df29ee6360f2efdfd195a058966ae7586e4c29c.
+Reference: ECU Studio AI 1.21.0, commit
+e3ad456416785aa2d9fbaf368428bd6146567b48.
 This version is a prerelease, not a production accuracy guarantee.
 
 ## Independent SDK
