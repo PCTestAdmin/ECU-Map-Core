@@ -14,12 +14,12 @@ It is designed as an embeddable recognition engine for engineering applications,
 
 ## Project status
 
-The **`main`** branch contains the current experimental SDK (v0.48.0). Interfaces and recognition methods remain experimental; no production release has been published.
+The **`main`** branch contains the current experimental SDK (v0.49.0). Interfaces and recognition methods remain experimental; no production release has been published.
 
 ## Features
 
 - **Binary discovery.** Independent typed layout scanning combined with the separately installed [ECU Studio AI](https://github.com/PCTestAdmin/ECU-Studio-AI) recognition engine. Supports mixed-width records, maps, curves, constant storage and alternative geometries. Reviewed layout catalogs provide narrow and expanded geometry searches, with bounded monotone-axis caching and locally trained staged candidate selection.
-- **Code and axis analysis.** Experimental TriCore descriptors, shared-axis relationships, direct-pointer and headerless external-axis hypotheses, candidate neighborhoods and optional local ranking.
+- **Code and axis analysis.** Experimental TriCore descriptors, sparse mapped lookup and local call-result provenance, shared-axis relationships, direct-pointer and headerless external-axis hypotheses, candidate neighborhoods and optional local ranking.
 - **Reference intelligence.** Supported A2L, XDF, RomRaider and CSV subsets, landmark alignment, adaptive record transfer, neighborhood-based external-axis relocation, multi-source conflict handling and headerless axis-anchor recovery and multi-record gap reconstruction without count headers.
 - **Precision-first hybrid selection.** Local hard-nonmatch training, separate calibration, bounded novel candidates, competing-layout abstention and population-shift checks. Raw discovery remains opt-in.
 - **Function naming.** Locally trained topology and graph-context models, evidence fusion and explicit abstention on conflicting proposals.

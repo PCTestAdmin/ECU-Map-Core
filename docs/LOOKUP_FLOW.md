@@ -53,3 +53,16 @@ Capstone's printed direct call operands are interpreted as absolute
 addresses; see its TriCoreInstPrinter implementation and Infineon's
 TriCore Embedded Applications Binary Interface manual.
 Keep all original images, mappings, contracts and flow outputs private.
+
+## Mapped lookup and local dependency hypotheses (v0.49)
+
+`recover_mapped_lookups(segments, code_blocks, contracts)` accepts a
+schema-1 mapped block document with image_sha256, address_kind
+mapped_addresses and half-open blocks (start, end, function_address).
+It uses the existing local TriCore decoder and reviewed LookupContract
+roles, while preserving sparse mappings. Output includes CPU-addressed
+payloads and axes, symbolic mapped memory inputs, local call-result
+edges and result-store targets. Unresolved data stays unresolved. This
+is not automatic ABI or interpolation recognition, branch-aware dataflow,
+or verified dependencies. `recognize_unified(..., code_blocks=blocks,
+lookup_contracts=contracts)` adds this stage separately from blind evidence.

@@ -11,7 +11,8 @@ from .staged_selection import _population
 def recognize_unified(segments,*,engine="independent",scan_options=None,
                       hybrid_options=None,catalog=None,layout_models=None,
                       layout_options=None,boundaries=None,payload_anchors=None,
-                      code_document=None,axis_options=None,reference_sources=(),
+                      code_document=None,axis_options=None,code_blocks=None,lookup_contracts=None,
+                      lookup_options=None,reference_sources=(),
                       min_reference_sources=1,max_candidates=200000,max_observations=400000):
     """Run only the stages whose prerequisites are available.
 
@@ -31,6 +32,8 @@ def recognize_unified(segments,*,engine="independent",scan_options=None,
     if axis_options is not None and code_document is None:raise ValueError("axis options require code evidence")
     if hybrid_options is not None and engine!="studio":raise ValueError("hybrid options require Studio")
     if layout_options is not None and catalog is None:raise ValueError("layout options require catalog")
+    if (code_blocks is None)!=(lookup_contracts is None) or lookup_options is not None and code_blocks is None:
+        raise ValueError("lookup recovery requires reviewed blocks and contracts")
     src=_segments(segments);digest=mapped_digest(src)
     reports={};groups={};by_start=defaultdict(set);count=0;incomplete=False
     # Avoid hashing a large firmware for every individual candidate.
@@ -111,6 +114,13 @@ def recognize_unified(segments,*,engine="independent",scan_options=None,
             doc=recover_headerless_chains(src,boundaries,catalog,payload_anchors)
         add("headerless",doc,assisted=True,complete=True)
     else:reports["headerless"]=dict(status="skipped",reason="no_boundaries")
+    lookup=None
+    if code_blocks is not None:
+        from .mapped_lookup import recover_mapped_lookups
+        lookup=recover_mapped_lookups(src,code_blocks,lookup_contracts,**dict(lookup_options or {}))
+        add("lookup",lookup,assisted=False,complete=not lookup["truncated"])
+        reports["lookup"]["reviewed_contracts_required"]=True
+    else:reports["lookup"]=dict(status="skipped",reason="no_reviewed_lookup_contracts")
     refs=[]
     from .neighborhood_transfer import transfer_neighborhood_records
     from .reference_consensus import fuse_neighborhood_transfers
@@ -133,7 +143,8 @@ def recognize_unified(segments,*,engine="independent",scan_options=None,
         # an incomplete/ambiguous observation. Preserve all alternatives.
         row=dict(address=k[0],shape=list(k[1]),datatype=k[2],byte_order=k[3],
                  observations=obs,methods=sorted({o["stage"] for o in obs}),
-                 blind_detected=any(not o["reference_assisted"] for o in accepted),
+                 blind_detected=any(o["stage"] in ("inline","hybrid") for o in accepted),
+                 code_supported=any(o["stage"]=="lookup" for o in accepted),
                  reference_assisted=any(o["reference_assisted"] for o in accepted),
                  same_start_alternatives=len(by_start[k[0]])-1,
                  name=next(iter(proposed)) if len(proposed)==1 and not conflict and not incomplete else None,
@@ -143,6 +154,7 @@ def recognize_unified(segments,*,engine="independent",scan_options=None,
     result=dict(schema_version=1,backend="unified_mapped_recognition",address_kind="mapped_addresses",
                 image_sha256=digest,candidates=candidates,review=review,stages=reports,
                 truncated=incomplete,verified_function=False,verified_axes=False)
+    if lookup is not None:result["lookup_dependencies"]=lookup["dependencies"]
     if code_document is not None:
         from .external_axis_recovery import recover_mapped_external_axes
         # No ambiguous or rejected payload hypotheses become axis seeds.
