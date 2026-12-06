@@ -5,7 +5,7 @@ __all__ = ["Candidate", "ScanConfig", "ScanResult", "scan", "FeatureModel"]
 from .layouts import LayoutSpec, LayoutCandidate, LayoutScanResult, PROFILES, scan_layouts
 
 __all__ += ["LayoutSpec", "LayoutCandidate", "LayoutScanResult", "PROFILES", "scan_layouts"]
-__version__ = "0.44.0"
+__version__ = "0.47.0"
 
 from .sdk import analyze
 __all__ += ["analyze"]
@@ -381,3 +381,49 @@ def rank_precision_review(*args, **kwargs):
     return run(*args, **kwargs)
 
 __all__ += ["rank_precision_review"]
+
+
+def recover_headerless_gaps(*args, **kwargs):
+    from .headerless_gaps import recover_headerless_gaps as run
+    return run(*args, **kwargs)
+
+__all__ += ["recover_headerless_gaps"]
+
+
+from .external_axis_recovery import ExternalAxisProfile, recover_external_axes, recover_mapped_external_axes
+
+__all__ += ["ExternalAxisProfile", "recover_external_axes", "recover_mapped_external_axes"]
+
+
+def recover_headerless_chains(*args, **kwargs):
+    from .headerless_chains import recover_headerless_chains as run
+    return run(*args, **kwargs)
+
+__all__ += ["recover_headerless_chains"]
+
+
+def layout_rank_features(*args, **kwargs):
+    from .layout_ranker import layout_rank_features as run
+    return run(*args, **kwargs)
+
+
+def prepare_layout_training(*args, **kwargs):
+    from .layout_ranker import prepare_layout_training as run
+    return run(*args, **kwargs)
+
+
+def fit_layout_ranker(*args, **kwargs):
+    from .layout_ranker import fit_layout_ranker as run
+    return run(*args, **kwargs)
+
+
+def score_layout_candidates(*args, **kwargs):
+    from .layout_ranker import score_layout_candidates as run
+    return run(*args, **kwargs)
+
+
+def recognize_ranked_layouts(*args, **kwargs):
+    from .layout_ranker import recognize_ranked_layouts as run
+    return run(*args, **kwargs)
+
+__all__ += ["layout_rank_features", "prepare_layout_training", "fit_layout_ranker", "score_layout_candidates", "recognize_ranked_layouts"]

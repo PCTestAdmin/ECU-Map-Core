@@ -157,3 +157,66 @@ competition for already covered payload bytes; it does not prove a candidate
 invalid. Competing layouts remain in the original result, accessible through
 stage and source_index. No function or storage order is assigned. Adaptive
 quota calibration remains experimental and is not enabled automatically.
+
+## Headerless gap recovery
+
+`recover_headerless_gaps(segments, boundaries, catalog)` uses the original
+reviewed typed layout catalog as relative storage templates, not a target
+A2L or stored axis values. Boundaries are a digest-bound document with
+`address_kind="mapped_addresses"`, `image_sha256` and `spans` (half-open
+occupied mapped address intervals). Only gaps between spans inside one
+segment are considered. For a curve the exact gap length must equal
+`nx * (x_width + z_width)`; for a map it must equal
+`nx*x_width + ny*y_width + nx*ny*z_width`. Axis dimensions may be unseen in
+the catalog. Monotonic finite axes and finite payloads are required; flat
+axes are opt-in. Optional `payload_starts` restricts the result to independently
+obtained payload addresses. No code evidence is synthesized by this API.
+
+The result preserves every competing interpretation in `ambiguous` and
+only uniquely fitting interpretations in `candidates`. Neither is verified.
+No external axes, padding, fixed axes or storage order are inferred. Multiple
+records inside a gap are outside the method's scope. Original boundary
+quality controls applicability; gaps between wrong seeds can produce wrong
+hypotheses. Work and output limits raise explicitly. Generated tests compare
+against counted gap recovery, cover new shapes, competing signedness, sparse
+segments and budget failures. Keep all source-derived catalogs and results local.
+
+## Multi-record headerless reconstruction (v0.47)
+
+`recover_headerless_chains(segments, boundaries, catalog, payload_anchors)`
+extends single-record gap recovery to adjacent headerless records. The
+payload anchor document has `address_kind="mapped_addresses"`,
+`image_sha256` and an `addresses` list of independently obtained payload
+starts. Every anchor in a gap must be used exactly once. The solver derives
+dimensions from the distance between the preceding record end and the
+next payload anchor, validates axes and finite payloads, and builds an
+acyclic graph of possible record boundaries. Backward reachability removes
+edges that cannot complete a full tiling. Path counts saturate at two;
+ambiguous chains remain compact graphs, not exponentially many paths.
+
+No padding, omitted or extra records, external axes or storage order are
+inferred. Missing/incorrect anchors can prevent a complete chain; unique
+chains are still hypotheses, not proof. Only original reviewed catalogs
+are accepted. All limits fail explicitly, and gaps never span unmapped
+bytes. Generated tests compare against the original single-gap method and
+check conflicting interpretations, invalid axes, missing anchors and budgets.
+
+## Local staged layout ranker (v0.47)
+
+`layout_rank_features` combines the existing 38 payload features with 14
+segment-qualified layout-context features in a separate schema 10 (52 columns).
+`prepare_layout_training` labels exact typed keys from reviewed digest-bound
+references. `fit_layout_ranker(folds, stage="narrow")` trains a bounded
+portable numeric gradient-boosted model using training-only hard-nonmatch
+sampling. Folds carry segments, complete scan result, definitions and group.
+Train another model with `stage="expanded"` on the corresponding expanded
+populations. Group separation and catalog provenance remain caller duties.
+Do not use the target image or its reference labels for training or catalog
+construction. No fitted model is shipped.
+
+`recognize_ranked_layouts(segments, catalog, narrow_model, expanded_model,
+axis_sizes=[5,8,16], selection_options={"budget":2000})` executes both scans,
+scores them independently and uses staged overlap-aware ordering. The original
+populations and scores remain in the returned document. This API makes no
+calibration or correctness claim; it is a bounded review queue. Inference
+uses NumPy only. Keep all fitted models, source catalogs and results private.

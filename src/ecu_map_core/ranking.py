@@ -156,7 +156,7 @@ def fit_ranker(x,y,*,expanded=False,context=False,hybrid=False,constant_blocks=F
 
 
 def _validate(model):
-    if not isinstance(model,dict) or (model.get("schema_version"),model.get("feature_count")) not in ((1,38),(2,46),(3,48),(4,32),(5,60),(6,76),(7,88),(9,70)):
+    if not isinstance(model,dict) or (model.get("schema_version"),model.get("feature_count")) not in ((1,38),(2,46),(3,48),(4,32),(5,60),(6,76),(7,88),(9,70),(10,52)):
         raise ValueError("unsupported rank model schema")
     feature_count=model["feature_count"]
     base=model.get("base");trees=model.get("trees")
@@ -200,7 +200,7 @@ def rank_candidates(data,keys,model,*,threshold=.5):
     """Keep accepted and rejected keys explicitly; do not infer function names."""
     if not math.isfinite(threshold) or not 0<=threshold<=1:
         raise ValueError("invalid threshold")
-    if model.get('schema_version') in (3,4,5,6,7,8,9):
+    if model.get('schema_version') in (3,4,5,6,7,8,9,10):
         raise ValueError('model requires its dedicated population features')
     keys,x=candidate_features(data,keys)
     if model.get('schema_version')==2:x=context_features(keys,x)

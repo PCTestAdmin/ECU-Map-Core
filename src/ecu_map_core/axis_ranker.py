@@ -18,7 +18,7 @@ def fit_axis_ranker(x,y,*,initial_nonmatches=100000,stratum_limit=80000):
 
 def _fit_view(x,y,*,feature_count,schema,initial_nonmatches=100000,stratum_limit=80000):
     """Train one of the three bounded hybrid views with identical sampling."""
-    if (schema,feature_count) not in ((5,60),(6,76),(7,88),(9,70)):
+    if (schema,feature_count) not in ((5,60),(6,76),(7,88),(9,70),(10,52)):
         raise ValueError('unsupported view')
     from sklearn.ensemble import HistGradientBoostingClassifier
     if any(type(v) is not int or not 10<=v<=200000 for v in (initial_nonmatches,stratum_limit)):
