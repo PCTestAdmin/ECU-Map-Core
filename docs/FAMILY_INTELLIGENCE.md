@@ -180,3 +180,23 @@ quality controls applicability; gaps between wrong seeds can produce wrong
 hypotheses. Work and output limits raise explicitly. Generated tests compare
 against counted gap recovery, cover new shapes, competing signedness, sparse
 segments and budget failures. Keep all source-derived catalogs and results local.
+
+## Multi-record headerless reconstruction (v0.47)
+
+`recover_headerless_chains(segments, boundaries, catalog, payload_anchors)`
+extends single-record gap recovery to adjacent headerless records. The
+payload anchor document has `address_kind="mapped_addresses"`,
+`image_sha256` and an `addresses` list of independently obtained payload
+starts. Every anchor in a gap must be used exactly once. The solver derives
+dimensions from the distance between the preceding record end and the
+next payload anchor, validates axes and finite payloads, and builds an
+acyclic graph of possible record boundaries. Backward reachability removes
+edges that cannot complete a full tiling. Path counts saturate at two;
+ambiguous chains remain compact graphs, not exponentially many paths.
+
+No padding, omitted or extra records, external axes or storage order are
+inferred. Missing/incorrect anchors can prevent a complete chain; unique
+chains are still hypotheses, not proof. Only original reviewed catalogs
+are accepted. All limits fail explicitly, and gaps never span unmapped
+bytes. Generated tests compare against the original single-gap method and
+check conflicting interpretations, invalid axes, missing anchors and budgets.
