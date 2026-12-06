@@ -400,3 +400,30 @@ def recover_headerless_chains(*args, **kwargs):
     return run(*args, **kwargs)
 
 __all__ += ["recover_headerless_chains"]
+
+
+def layout_rank_features(*args, **kwargs):
+    from .layout_ranker import layout_rank_features as run
+    return run(*args, **kwargs)
+
+
+def prepare_layout_training(*args, **kwargs):
+    from .layout_ranker import prepare_layout_training as run
+    return run(*args, **kwargs)
+
+
+def fit_layout_ranker(*args, **kwargs):
+    from .layout_ranker import fit_layout_ranker as run
+    return run(*args, **kwargs)
+
+
+def score_layout_candidates(*args, **kwargs):
+    from .layout_ranker import score_layout_candidates as run
+    return run(*args, **kwargs)
+
+
+def recognize_ranked_layouts(*args, **kwargs):
+    from .layout_ranker import recognize_ranked_layouts as run
+    return run(*args, **kwargs)
+
+__all__ += ["layout_rank_features", "prepare_layout_training", "fit_layout_ranker", "score_layout_candidates", "recognize_ranked_layouts"]

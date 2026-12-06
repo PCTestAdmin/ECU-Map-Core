@@ -200,3 +200,23 @@ chains are still hypotheses, not proof. Only original reviewed catalogs
 are accepted. All limits fail explicitly, and gaps never span unmapped
 bytes. Generated tests compare against the original single-gap method and
 check conflicting interpretations, invalid axes, missing anchors and budgets.
+
+## Local staged layout ranker (v0.47)
+
+`layout_rank_features` combines the existing 38 payload features with 14
+segment-qualified layout-context features in a separate schema 10 (52 columns).
+`prepare_layout_training` labels exact typed keys from reviewed digest-bound
+references. `fit_layout_ranker(folds, stage="narrow")` trains a bounded
+portable numeric gradient-boosted model using training-only hard-nonmatch
+sampling. Folds carry segments, complete scan result, definitions and group.
+Train another model with `stage="expanded"` on the corresponding expanded
+populations. Group separation and catalog provenance remain caller duties.
+Do not use the target image or its reference labels for training or catalog
+construction. No fitted model is shipped.
+
+`recognize_ranked_layouts(segments, catalog, narrow_model, expanded_model,
+axis_sizes=[5,8,16], selection_options={"budget":2000})` executes both scans,
+scores them independently and uses staged overlap-aware ordering. The original
+populations and scores remain in the returned document. This API makes no
+calibration or correctness claim; it is a bounded review queue. Inference
+uses NumPy only. Keep all fitted models, source catalogs and results private.

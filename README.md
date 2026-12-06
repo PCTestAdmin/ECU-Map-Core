@@ -18,7 +18,7 @@ The **`main`** branch contains the current experimental SDK. The development bra
 
 ## Features
 
-- **Binary discovery.** Independent typed layout scanning combined with the separately installed [ECU Studio AI](https://github.com/PCTestAdmin/ECU-Studio-AI) recognition engine. Supports mixed-width records, maps, curves, constant storage and alternative geometries. Reviewed layout catalogs provide narrow and expanded geometry searches, with bounded monotone-axis caching and optional staged candidate selection.
+- **Binary discovery.** Independent typed layout scanning combined with the separately installed [ECU Studio AI](https://github.com/PCTestAdmin/ECU-Studio-AI) recognition engine. Supports mixed-width records, maps, curves, constant storage and alternative geometries. Reviewed layout catalogs provide narrow and expanded geometry searches, with bounded monotone-axis caching and locally trained staged candidate selection.
 - **Code and axis analysis.** Experimental TriCore descriptors, shared-axis relationships, direct-pointer and headerless external-axis hypotheses, candidate neighborhoods and optional local ranking.
 - **Reference intelligence.** Supported A2L, XDF, RomRaider and CSV subsets, landmark alignment, adaptive record transfer, neighborhood-based external-axis relocation, multi-source conflict handling and headerless axis-anchor recovery and multi-record gap reconstruction without count headers.
 - **Precision-first hybrid selection.** Local hard-nonmatch training, separate calibration, bounded novel candidates, competing-layout abstention and population-shift checks. Raw discovery remains opt-in.
