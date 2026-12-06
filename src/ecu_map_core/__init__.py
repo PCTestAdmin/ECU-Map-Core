@@ -5,7 +5,7 @@ __all__ = ["Candidate", "ScanConfig", "ScanResult", "scan", "FeatureModel"]
 from .layouts import LayoutSpec, LayoutCandidate, LayoutScanResult, PROFILES, scan_layouts
 
 __all__ += ["LayoutSpec", "LayoutCandidate", "LayoutScanResult", "PROFILES", "scan_layouts"]
-__version__ = "0.49.0"
+__version__ = "0.50.0"
 
 from .sdk import analyze
 __all__ += ["analyze"]
@@ -441,3 +441,15 @@ def recover_mapped_lookups(*args, **kwargs):
     return run(*args, **kwargs)
 
 __all__ += ["recover_mapped_lookups"]
+
+
+def map_dna(*args, **kwargs):
+    from .map_dna import map_dna as run
+    return run(*args, **kwargs)
+
+
+def compare_map_dna(*args, **kwargs):
+    from .map_dna import compare_map_dna as run
+    return run(*args, **kwargs)
+
+__all__ += ["map_dna", "compare_map_dna"]

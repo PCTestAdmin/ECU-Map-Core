@@ -14,7 +14,7 @@ It is designed as an embeddable recognition engine for engineering applications,
 
 ## Project status
 
-The **`main`** branch contains the current experimental SDK (v0.49.0). Interfaces and recognition methods remain experimental; no production release has been published.
+The **`main`** branch contains the current experimental SDK (v0.50.0). Interfaces and recognition methods remain experimental; no production release has been published.
 
 ## Features
 
@@ -23,7 +23,7 @@ The **`main`** branch contains the current experimental SDK (v0.49.0). Interface
 - **Reference intelligence.** Supported A2L, XDF, RomRaider and CSV subsets, landmark alignment, adaptive record transfer, neighborhood-based external-axis relocation, multi-source conflict handling and headerless axis-anchor recovery and multi-record gap reconstruction without count headers.
 - **Precision-first hybrid selection.** Local hard-nonmatch training, separate calibration, bounded novel candidates, competing-layout abstention and population-shift checks. Raw discovery remains opt-in.
 - **Function naming.** Locally trained topology and graph-context models, evidence fusion and explicit abstention on conflicting proposals.
-- **Calibration knowledge.** Local SQLite storage for reviewed records, vectorized similarity retrieval across different table sizes, related-image ranking and review prioritization.
+- **Calibration knowledge.** Local SQLite storage for reviewed records, vectorized similarity retrieval across different table sizes and scale-independent shape review, related-image ranking and review prioritization.
 
 Raw BIN, Intel HEX and Motorola S-record inputs are supported by the corresponding discovery and ingestion APIs. Sparse address spaces are preserved.
 

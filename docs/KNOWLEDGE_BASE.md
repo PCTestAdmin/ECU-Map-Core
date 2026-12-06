@@ -119,3 +119,20 @@ are reference-assisted hypotheses, separate from blind discovery. All work is
 bounded; no real ECU benchmark is claimed.
 
 The anchor result is accepted as optional reference evidence by the v0.37+ fusion API; it never becomes a blind candidate automatically. Use `python tools/profile_knowledge_search.py` to compare scalar and batched retrieval with identical query decisions and ranked alternatives.
+
+## v0.50: scale-independent Map DNA review
+
+`map_dna(example)` generates a normalized structural descriptor with
+8- and 16-point surfaces sampled in actual normalized axis coordinates,
+axis-spacing profiles and direction. `compare_map_dna(a,b)` compares
+axis spacing, surface, gradients and bidirectional native-knot residuals.
+Positive affine value and axis rescalings are intentionally ignored;
+different storage types and bounded dimension changes can be compared.
+Constant surfaces and incompatible axis directions are not eligible.
+
+`index.search_shape(example)` searches the reviewed local snapshot, across
+lineages and storage types, and reports alternatives, competing-name margin
+and unknown/ambiguous status. This is a separate weaker review view, not a
+replacement for magnitude-aware search. It **never assigns a function
+name**, even when a shape is unique. It does not infer a physical conversion
+or unit. All work is bounded and source-derived descriptors stay private.

@@ -183,6 +183,11 @@ class SimilarityIndex:
                     alternatives=best[:limit],compared=compared,margin=competing,native_peak=native_peak,
                     snapshot_sha256=self.snapshot_sha256,verified_function=False)
 
+    def search_shape(self,example,**options):
+        """Scale-independent structural review; never assigns a name."""
+        from .map_dna import search_shape_index
+        return search_shape_index(self,example,**options)
+
     def scan(self,segments,result,*,group=None,code=None,max_candidates=1000,
              max_cells=10000000,max_comparisons=1000000,**options):
         """Search decoded candidates; leave discovery and existing names intact."""
