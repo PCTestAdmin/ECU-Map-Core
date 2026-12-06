@@ -36,6 +36,8 @@ class ChainTests(unittest.TestCase):
             result=recover_headerless_chains(seg,bounds,self.catalog,pointers)
             self.assertEqual([(r["address"],r["shape"],r["record_start"],r["record_end"]) for r in result["candidates"]],truth)
             self.assertEqual(result["ambiguous"],[])
+            self.assertEqual(result["consensus_candidates"],[])
+            self.assertTrue(all(r["record_consensus"] for r in result["candidates"]))
             self.assertTrue(all(not r["verified_axes"] and r["name"] is None for r in result["candidates"]))
 
     def test_ambiguity_graph_not_exponential(self):
@@ -47,6 +49,44 @@ class ChainTests(unittest.TestCase):
         self.assertEqual(out["chains"][0]["complete_paths_capped"],2)
         self.assertEqual(len(out["ambiguous"]),4)
         self.assertEqual({r["datatype"] for r in out["ambiguous"]},{"int16","uint16"})
+        self.assertEqual(out["consensus_candidates"],[])
+        self.assertEqual(out["chains"][0]["consensus_records"],0)
+        self.assertTrue(all(not r["record_consensus"] for r in out["ambiguous"]))
+
+    def test_consensus_in_partially_ambiguous_chain(self):
+        # A three-point byte curve followed by a mixed-width map. Only the
+        # map has signed/unsigned alternatives. All bytes are generated.
+        base=4000;left=base+8
+        curve=bytes((10,20,30,1,2,3))
+        table=struct.pack("<5H3B15h",100,113,126,139,152,3,5,7,*([-10]*15))
+        end=left+len(curve)+len(table)
+        seg=[(base,b"\xf1"*8+curve+table+b"\xf2"*8)]
+        digest=mapped_digest(seg)
+        bounds=dict(address_kind="mapped_addresses",image_sha256=digest,
+                    spans=[[base,left],[end,end+8]])
+        pointers=dict(address_kind="mapped_addresses",image_sha256=digest,
+                      addresses=[left+3,left+len(curve)+13])
+        p=self.catalog["profiles"][0]
+        curve_profile=dict(p,shape=[1,3],datatype="uint8",byte_order="not_applicable",
+                           axes=[["uint8","not_applicable","rising"]])
+        catalog=dict(self.catalog,profiles=[p,dict(p,datatype="uint16"),curve_profile])
+        out=recover_headerless_chains(seg,bounds,catalog,pointers)
+        self.assertEqual(out["candidates"],[])
+        self.assertEqual(len(out["ambiguous"]),3)
+        self.assertEqual(out["chains"][0]["complete_paths_capped"],2)
+        self.assertEqual(out["chains"][0]["consensus_records"],1)
+        self.assertEqual(len(out["consensus_candidates"]),1)
+        row=out["consensus_candidates"][0]
+        self.assertEqual((row["address"],row["shape"],row["datatype"]),(left+3,[1,3],"uint8"))
+        self.assertFalse(row["chain_unique"])
+        self.assertTrue(row["record_consensus"])
+        self.assertFalse(row["verified_axes"])
+        self.assertFalse(row["verified_function"])
+        self.assertIn(row,out["ambiguous"])
+        self.assertTrue(all(not r["record_consensus"] for r in out["ambiguous"] if r["chain_index"]==1))
+        # An incomplete chain cannot yield consensus, even for its first record.
+        no_path=recover_headerless_chains(seg,bounds,catalog,dict(pointers,addresses=[left+3]))
+        self.assertEqual(no_path["consensus_candidates"],[])
 
     def test_invalid_missing_anchors_and_limits(self):
         seg,bounds,pointers,_=generated(bad=True)

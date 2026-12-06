@@ -74,3 +74,21 @@ fabricated when the export lacks function identities. Internal compact
 storage preserves mapping boundaries; output addresses are CPU addresses,
 not compact file offsets. The default profile set also includes signed-byte
 vectors. Graph expansion and numeric comparisons have explicit budgets.
+
+## Consensus inside ambiguous headerless chains
+
+`recover_headerless_chains` reports `record_consensus` on each viable record
+and `consensus_records` per complete chain. Every complete path uses exactly
+one edge per payload anchor. Once dead ends have been removed, a layer with
+one remaining edge must occur in every complete path, even if other layers
+have conflicting geometry or datatype interpretations.
+
+`consensus_candidates` is the subset of `ambiguous` with this property;
+`candidates` still contains only records from fully unique chains. Do not
+concatenate the three lists as independent discoveries. Incomplete chains
+produce no consensus. No new input evidence, name or physical-unit verification
+is implied, and the result remains conditional on the supplied catalog,
+boundaries and digest-bound payload anchors. The extra pass is linear in
+viable graph edges and does not enumerate full paths. Synthetic regression
+coverage includes a unique curve followed by a signed/unsigned ambiguous map,
+fully ambiguous chains, unique chains and incomplete paths.

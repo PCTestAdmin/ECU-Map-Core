@@ -37,6 +37,8 @@ def recover_headerless_chains(segments,boundaries,catalog,payload_anchors,*,
     enter the search. No guessed padding or unknown extra records.
     Competing complete paths are retained as a compact graph rather than
     selecting a preferred segmentation. No partial path is promoted.
+    Records shared by every complete path of an ambiguous chain are also
+    exposed separately in consensus_candidates (not verified records).
     """
     for n,lo,hi in ((min_axis,2,64),(max_axis,2,64),(max_gap,4,65536),
                     (max_records_per_gap,2,256),(max_seeds,1,100000),
@@ -60,7 +62,7 @@ def recover_headerless_chains(segments,boundaries,catalog,payload_anchors,*,
     if len(set(anchors))!=len(anchors):raise ValueError("duplicate payload anchor")
     anchors=sorted(anchors)
     checks=cells=edges=states=gaps=0
-    candidates=[];ambiguous=[];reports=[];rejected=Counter()
+    candidates=[];ambiguous=[];consensus=[];reports=[];rejected=Counter()
     def charge():
         nonlocal checks
         checks+=1
@@ -146,13 +148,25 @@ def recover_headerless_chains(segments,boundaries,catalog,payload_anchors,*,
         viable.sort(key=lambda r:(r["chain_index"],r["record_start"],r["record_end"],
                                   r["shape"],r["datatype"],r["byte_order"],
                                   tuple((a["address"],a["datatype"],a["byte_order"]) for a in r["axes"])))
-        for row in viable:row["chain_unique"]=n==1
+        # Each complete path uses exactly one edge per anchor layer.
+        # After reverse pruning, every retained edge belongs to a complete
+        # path. A singleton layer therefore occurs in every complete path,
+        # independently of the saturated path count or other layers.
+        layer_sizes=Counter(row["chain_index"] for row in viable)
+        shared=[]
+        for row in viable:
+            row["chain_unique"]=n==1
+            row["record_consensus"]=layer_sizes[row["chain_index"]]==1
+            if row["record_consensus"]:shared.append(row)
         (candidates if n==1 else ambiguous).extend(viable)
+        if n>1:consensus.extend(shared)
         reports.append(dict(gap=[left,right],anchor_count=len(aa),complete_paths_capped=n,
-                            viable_edges=len(viable),unique=n==1))
+                            viable_edges=len(viable),unique=n==1,
+                            consensus_records=len(shared)))
     return dict(schema_version=1,backend="headerless_chain_recovery",
                 address_kind="mapped_addresses",image_sha256=digest,
                 candidates=candidates,ambiguous=ambiguous,chains=reports,
+                consensus_candidates=consensus,
                 diagnostics=dict(gaps_examined=gaps,templates=len(patterns),
                                  geometry_checks=checks,compared_cells=cells,
                                  graph_edges=edges,graph_states=states,
