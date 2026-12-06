@@ -46,3 +46,23 @@ Tests contain artificial data only.
 Pass a firmware-bound CodeEvidence instance as code_evidence to analyze().
 Candidate code evidence and code_groups are additive fields in schema v3.
 See [Code Intelligence](CODE_INTELLIGENCE.md) for limits and exporter instructions.
+
+## Unified mapped recognition (v0.48)
+
+```python
+from ecu_map_core import recognize_unified
+result = recognize_unified(segments)
+```
+
+The default runs the compact independent inline search, without Studio or
+reference inputs. Select `engine="studio"` for precision-first hybrid
+recognition. Supply a reviewed catalog for relative layout search, two
+locally trained layout models for a ranked queue, digest-bound boundaries
+and payload anchors for headerless reconstruction, or reviewed reference
+sources for neighborhood consensus. A mapped static code document enables
+external-axis hypotheses on noncompeting candidates. Missing prerequisites
+are reported as skipped stages; errors are not silently hidden. Same-start
+competing typed keys and ambiguous stage observations enter the review
+population. Stage-specific observations are retained. The result is not
+exhaustive, calibrated or verified. Optional stages have their own budgets;
+no private inputs or models are bundled.

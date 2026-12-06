@@ -5,7 +5,7 @@ __all__ = ["Candidate", "ScanConfig", "ScanResult", "scan", "FeatureModel"]
 from .layouts import LayoutSpec, LayoutCandidate, LayoutScanResult, PROFILES, scan_layouts
 
 __all__ += ["LayoutSpec", "LayoutCandidate", "LayoutScanResult", "PROFILES", "scan_layouts"]
-__version__ = "0.47.0"
+__version__ = "0.48.0"
 
 from .sdk import analyze
 __all__ += ["analyze"]
@@ -427,3 +427,10 @@ def recognize_ranked_layouts(*args, **kwargs):
     return run(*args, **kwargs)
 
 __all__ += ["layout_rank_features", "prepare_layout_training", "fit_layout_ranker", "score_layout_candidates", "recognize_ranked_layouts"]
+
+
+def recognize_unified(*args, **kwargs):
+    from .unified import recognize_unified as run
+    return run(*args, **kwargs)
+
+__all__ += ["recognize_unified"]
