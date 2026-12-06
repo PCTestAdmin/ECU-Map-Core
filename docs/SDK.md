@@ -66,3 +66,9 @@ competing typed keys and ambiguous stage observations enter the review
 population. Stage-specific observations are retained. The result is not
 exhaustive, calibrated or verified. Optional stages have their own budgets;
 no private inputs or models are bundled.
+
+Unified review also vetoes conflicting explicit axis identities, record starts
+and storage orders at the same typed payload. A ranked layout queue retains
+its actual expanded-catalog observations and selection score. Unselected
+keys are counted; review/omission counts are passed to external-axis recovery
+so a filtered population cannot be mistaken for complete input.

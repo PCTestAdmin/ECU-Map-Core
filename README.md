@@ -14,7 +14,7 @@ It is designed as an embeddable recognition engine for engineering applications,
 
 ## Project status
 
-The **`main`** branch contains the current experimental SDK (v0.50.0). Interfaces and recognition methods remain experimental; no production release has been published.
+The **`main`** branch contains the current experimental SDK (v0.50.1). Interfaces and recognition methods remain experimental; no production release has been published.
 
 ## Features
 

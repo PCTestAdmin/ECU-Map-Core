@@ -23,9 +23,12 @@ def recover_mapped_lookups(segments,code_blocks,contracts,*,flow_options=None,lo
         raise ValueError("code block image mismatch")
     blocks=code_blocks.get("blocks")
     if not isinstance(blocks,list) or not 1<=len(blocks)<=4096:raise ValueError("invalid code blocks")
-    bases=[base for base,_ in src];mapping=[];pos=0
+    bases=[base for base,_ in src];mapping=[];chunks=[];pos=0
     for base,data in src:
-        mapping.append(dict(file_offset=pos,address=base,size=len(data)));pos+=len(data)
+        # Preserve CPU parity even after an odd-sized preceding segment.
+        # A transport pad byte is unmapped and cannot be decoded/read.
+        if (pos-base)%2:chunks.append(b'\x00');pos+=1
+        mapping.append(dict(file_offset=pos,address=base,size=len(data)));pos+=len(data);chunks.append(data)
     converted=[]
     for row in blocks:
         start,end=row["start"],row["end"]
@@ -35,7 +38,7 @@ def recover_mapped_lookups(segments,code_blocks,contracts,*,flow_options=None,lo
         if j<0 or end>bases[j]+len(src[j][1]):raise ValueError("block crosses mapped segment")
         off=mapping[j]["file_offset"]+start-bases[j]
         converted.append(dict(start=off,end=off+end-start,function_address=row.get("function_address")))
-    data=b"".join(raw for _,raw in src)
+    data=b"".join(chunks)
     evidence,flow=scan_tricore_flow(data,segments=mapping,blocks=converted,**dict(flow_options or {}))
     lookup=recover_lookup_maps(data,evidence,flow,contracts,**dict(lookup_options or {}))
     rows=[]

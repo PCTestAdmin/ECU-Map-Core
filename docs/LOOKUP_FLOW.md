@@ -66,3 +66,6 @@ edges and result-store targets. Unresolved data stays unresolved. This
 is not automatic ABI or interpolation recognition, branch-aware dataflow,
 or verified dependencies. `recognize_unified(..., code_blocks=blocks,
 lookup_contracts=contracts)` adds this stage separately from blind evidence.
+
+Compact transport offsets preserve CPU parity even after odd-length segments.
+Any inserted transport byte is unmapped and inaccessible to the decoder.

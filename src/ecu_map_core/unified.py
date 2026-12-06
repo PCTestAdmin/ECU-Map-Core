@@ -8,6 +8,28 @@ from .context_transfer import _segments,mapped_digest
 from .staged_selection import _population
 
 
+def _key(row):
+    return row["address"],tuple(row["shape"]),row["datatype"],row["byte_order"]
+
+
+def _layout_conflict(observations):
+    """Compare explicit storage evidence, not guessed axes or order."""
+    starts=set();orders=set();roles=defaultdict(set);conflict=False
+    for obs in observations:
+        if obs["bucket"] not in ("candidates","ambiguous"):continue
+        row=obs["observation"]
+        conflict|=row.get("axis_conflict") is True
+        if row.get("storage_order") is not None:orders.add(row["storage_order"])
+        for layout in [row]+row.get("layout_alternatives",[]):
+            if layout.get("record_start") is not None:starts.add(layout["record_start"])
+            for i,axis in enumerate(layout.get("axes",[])):
+                # Partial locations may corroborate a complete layout, but
+                # unknown locations are never treated as another address.
+                if axis.get("address") is not None:
+                    roles[i].add((axis["address"],axis["count"],axis["datatype"],axis["byte_order"]))
+    return conflict or len(starts)>1 or len(orders)>1 or any(len(v)>1 for v in roles.values())
+
+
 def recognize_unified(segments,*,engine="independent",scan_options=None,
                       hybrid_options=None,catalog=None,layout_models=None,
                       layout_options=None,boundaries=None,payload_anchors=None,
@@ -35,7 +57,7 @@ def recognize_unified(segments,*,engine="independent",scan_options=None,
     if (code_blocks is None)!=(lookup_contracts is None) or lookup_options is not None and code_blocks is None:
         raise ValueError("lookup recovery requires reviewed blocks and contracts")
     src=_segments(segments);digest=mapped_digest(src)
-    reports={};groups={};by_start=defaultdict(set);count=0;incomplete=False
+    reports={};groups={};by_start=defaultdict(set);omitted_layout_keys=set();count=0;incomplete=False
     # Avoid hashing a large firmware for every individual candidate.
     def add(stage,doc,*,assisted,complete):
         nonlocal count,incomplete
@@ -97,13 +119,18 @@ def recognize_unified(segments,*,engine="independent",scan_options=None,
             doc=scan_layout_catalog(src,catalog,**opts)
         else:
             doc=recognize_ranked_layouts(src,catalog,*layout_models,**opts)
-            # Selected keys are not a full inventory; keep original
-            # populations in the report, not as selected observations.
+            # Restore actual layout evidence from the complete expanded
+            # population. Queue rows alone only carry typed keys and scores.
+            broad={_key(r):r for r in doc["expanded_population"]["candidates"]}
+            selected={_key(r) for r in doc["candidates"]}
+            omitted_layout_keys=set(broad)-selected
+            doc=dict(doc,candidates=[dict(broad[_key(r)],selection=r) for r in doc["candidates"]])
         add("layout",doc,assisted=True,complete=True)
         if layout_models is not None:
             reports["layout"]["review_queue"]=True
             reports["layout"]["narrow_population_count"]=len(doc["narrow_population"]["candidates"])
             reports["layout"]["expanded_population_count"]=len(doc["expanded_population"]["candidates"])
+            reports["layout"]["omitted_by_rank_limit"]=len(omitted_layout_keys)
     else:reports["layout"]=dict(status="skipped",reason="no_reviewed_catalog")
     if boundaries is not None:
         if payload_anchors is None:
@@ -132,10 +159,13 @@ def recognize_unified(segments,*,engine="independent",scan_options=None,
         doc=fuse_neighborhood_transfers(src,refs,min_sources=min_reference_sources)
         add("reference",doc,assisted=True,complete=True)
     else:reports["reference"]=dict(status="skipped",reason="no_reference_sources")
-    candidates=[];review=[]
+    candidates=[];review=[];omitted_by_start=defaultdict(set)
+    for key in omitted_layout_keys:omitted_by_start[key[0]].add(key)
     for k,obs in sorted(groups.items()):
         accepted=[o for o in obs if o["bucket"]=="candidates"]
-        conflict=len(by_start[k[0]])>1 or any(o["bucket"]=="ambiguous" for o in obs)
+        layout_conflict=_layout_conflict(obs)
+        conflict=layout_conflict or len(by_start[k[0]])>1 or any(o["bucket"]=="ambiguous" for o in obs)
+        omitted_competitors=len(omitted_by_start[k[0]]-by_start[k[0]])
         names={n for o in obs for n in o["observation"].get("name_alternatives",[])}
         proposed={o["observation"].get("name") for o in accepted if o["stage"]=="reference"}-{None}
         conflict|=len(names)>1
@@ -147,17 +177,21 @@ def recognize_unified(segments,*,engine="independent",scan_options=None,
                  code_supported=any(o["stage"]=="lookup" for o in accepted),
                  reference_assisted=any(o["reference_assisted"] for o in accepted),
                  same_start_alternatives=len(by_start[k[0]])-1,
-                 name=next(iter(proposed)) if len(proposed)==1 and not conflict and not incomplete else None,
+                 layout_conflict=layout_conflict,same_start_rank_omissions=omitted_competitors,
+                 name=next(iter(proposed)) if len(proposed)==1 and not conflict and not incomplete and not omitted_competitors else None,
                  name_alternatives=sorted(names),status="competing_hypothesis" if conflict else "unverified_hypothesis",
                  verified_function=False,verified_axes=False)
         (candidates if accepted and not conflict else review).append(row)
     result=dict(schema_version=1,backend="unified_mapped_recognition",address_kind="mapped_addresses",
                 image_sha256=digest,candidates=candidates,review=review,stages=reports,
-                truncated=incomplete,verified_function=False,verified_axes=False)
+                truncated=incomplete,rank_omissions=len((omitted_layout_keys|{_key(r) for r in review})-{_key(r) for r in candidates}),
+                verified_function=False,verified_axes=False)
     if lookup is not None:result["lookup_dependencies"]=lookup["dependencies"]
     if code_document is not None:
         from .external_axis_recovery import recover_mapped_external_axes
         # No ambiguous or rejected payload hypotheses become axis seeds.
         result["external_axes"]=recover_mapped_external_axes(src,result,code_document,**dict(axis_options or {}))
+        reports["external_axes"]=dict(status="completed" if result["external_axes"]["diagnostics"]["input_complete"] else "incomplete",
+                                      reference_assisted=False,diagnostics=result["external_axes"]["diagnostics"])
     else:reports["external_axes"]=dict(status="skipped",reason="no_static_code_document")
     return result

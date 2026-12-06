@@ -56,5 +56,13 @@ class MappedLookupTests(unittest.TestCase):
         with patch("ecu_map_core.tricore_flow._decode",return_value=iter(ins)):
             with self.assertRaises(ValueError):recover_mapped_lookups(seg,blocks,contracts,max_edges=1)
 
+    def test_odd_sized_prior_segment(self):
+        seg,blocks,contracts,ins=fixture()
+        seg=[(0x8000,b"x")]+seg
+        blocks=dict(blocks,image_sha256=mapped_digest(seg))
+        with patch("ecu_map_core.tricore_flow._decode",return_value=iter(ins)):
+            out=recover_mapped_lookups(seg,blocks,contracts)
+        self.assertEqual([r["address"] for r in out["candidates"]],[0x20020,0x20040])
+
 
 if __name__=="__main__":unittest.main()

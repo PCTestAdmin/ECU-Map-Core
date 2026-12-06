@@ -44,5 +44,37 @@ class UnifiedTests(unittest.TestCase):
             with patch("ecu_map_core.fast_scan.scan_inline_keys",return_value=(keys,dict(truncated=False))):
                 recognize_unified(seg,max_candidates=1)
 
+    def test_same_typed_key_competing_axes(self):
+        src,ref=fixture();catalog=fit_layout_catalog(src,ref)
+        seg,truth=fixture(base=2000);at=truth["candidates"][0]["address"]
+        axis=dict(address=2009,count=4,datatype="uint16",byte_order="little")
+        row=dict(address=at,shape=[3,4],datatype="int16",byte_order="little",
+                 layout_alternatives=[dict(record_start=2008,axes=[axis]),
+                                      dict(record_start=2008,axes=[dict(axis,address=2010)])])
+        doc=dict(address_kind="mapped_addresses",image_sha256=mapped_digest(seg),candidates=[row])
+        with patch("ecu_map_core.layout_catalog.scan_layout_catalog",return_value=doc):
+            out=recognize_unified(seg,catalog=catalog)
+        hit=next(r for r in out["review"] if r["address"]==at and r["datatype"]=="int16")
+        self.assertTrue(hit["layout_conflict"])
+        self.assertIsNone(hit["name"])
+        self.assertGreaterEqual(out["rank_omissions"],1)
+
+    def test_ranked_layout_observations_and_omissions(self):
+        src,ref=fixture();catalog=fit_layout_catalog(src,ref);seg,truth=fixture(base=2000)
+        at=truth["candidates"][0]["address"]
+        row=dict(address=at,shape=[3,4],datatype="int16",byte_order="little",
+                 layout_alternatives=[dict(record_start=2008,axes=truth["candidates"][0]["axes"])])
+        other=dict(row,address=at+1)
+        doc=dict(address_kind="mapped_addresses",image_sha256=mapped_digest(seg),
+                 candidates=[dict(address=at,shape=[3,4],datatype="int16",byte_order="little",raw_score=.9)],
+                 narrow_population=dict(candidates=[row]),expanded_population=dict(candidates=[row,other]))
+        with patch("ecu_map_core.layout_ranker.recognize_ranked_layouts",return_value=doc),patch("ecu_map_core.fast_scan.scan_inline_keys",return_value=(set(),dict(truncated=False))):
+            out=recognize_unified(seg,catalog=catalog,layout_models=[{},{}])
+        r=out["candidates"][0]["observations"][0]["observation"]
+        self.assertEqual(r["layout_alternatives"],row["layout_alternatives"])
+        self.assertEqual(r["selection"]["raw_score"],.9)
+        self.assertEqual(out["rank_omissions"],1)
+        self.assertEqual(out["stages"]["layout"]["omitted_by_rank_limit"],1)
+
 
 if __name__=="__main__":unittest.main()
