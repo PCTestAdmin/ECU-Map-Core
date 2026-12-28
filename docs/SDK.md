@@ -93,3 +93,13 @@ model and the reviewed family/version identifiers. All outputs are review
 hypotheses; the original recognition result remains intact. See
 [Recognition Intelligence](RECOGNITION_INTELLIGENCE.md) for the full input
 contract, examples, score policy, limitations and synthetic test results.
+
+In v0.53, the optional recognition stage also compares reviewed positive
+profiles across changed axis resolutions, with bounded native-knot
+interpolation and explicit storage order. Set
+`intelligence_options={"profiles": model, "family": family_id,
+"target_version": target_version_id, "learned_alternatives": True,
+"recover_generated_layouts": True}` to additionally validate learned
+alternative geometries at existing payload starts against actual counted
+inline layouts. Neither the original discovery population nor its verified
+flags changes.

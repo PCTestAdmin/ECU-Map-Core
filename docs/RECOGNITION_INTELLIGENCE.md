@@ -1,4 +1,4 @@
-# Recognition Intelligence (experimental 0.52.0)
+# Recognition Intelligence (experimental 0.53.0)
 
 This optional review engine joins the seven evidence channels in one
 mapped-image workflow. It is read-only and requires the `headless` extra
@@ -9,10 +9,10 @@ probability. No proprietary samples or trained model are shipped.
 
 | Channel | Implemented behavior |
 | --- | --- |
-| Axis fingerprinting | Directed monotonic knot and step profiles invariant to positive affine scaling; complete or contiguous partial comparison (ambiguous repeated patterns reported); common fingerprints indexed across distinct payload addresses. |
-| Shape competition | Same-start curves, tables, dimensions, encodings and endianness compete on one score; explicit or learned typed alternatives can be examined within bounded mapped storage. A generated alternative is review-only. |
+| Axis fingerprinting | Directed monotonic knot and step profiles invariant to positive affine scaling; complete or contiguous partial comparison (ambiguous repeated patterns reported); common nonuniform fingerprints indexed by axis role across distinct, nonoverlapping payloads. |
+| Shape competition | Same-start curves, tables, dimensions, encodings and endianness compete on one score; explicit or learned typed alternatives can be examined within bounded mapped storage. Substantially overlapping original hypotheses compete across different starts as well. A generated alternative is review-only unless independent counted-layout recovery is explicitly enabled and succeeds. |
 | Surface analysis | Directional gradients, second differences, local spikes, plateau fractions, normalized raster and constant/degenerate handling; column-major supported when supplied by independent evidence. |
-| Cross-firmware learning | Local, reviewed structural prototypes from multiple software versions; match by family, shape, axes and normalized surface, excluding the target version and mapped digest. Identity conflicts abstain. |
+| Cross-firmware learning | Local, reviewed structural prototypes from multiple software versions; match by family, axes and normalized surface, including different knot resolutions with explicit table order. Exclude target version, mapped digest and relocated identical segment content. Identity conflicts abstain. |
 | Negative learning | Explicitly disproved typed records become negative prototypes; multiple version votes veto preference. Unlabeled observations are not negative samples. |
 | Automatic scaling | Fit affine physical = factor * raw + offset to paired reviewed values; verify held-out unique raw levels and all input pairs; require consistent units, factors, offsets, encoding, known storage order for 2D and target raw range covered by every agreeing source. |
 | Ensemble recognition | A capped structural scanner vote, code and reference evidence, axis reuse, surface quality and positive/negative version consensus. Same-start near ties, layout conflicts, incomplete scans and omitted competitors abstain. |
@@ -85,6 +85,7 @@ result = recognize_unified(
         "family": family_id,
         "target_version": target_version_id,
         "learned_alternatives": True,
+        "recover_generated_layouts": True,  # optional, requires actual counted header
     },
 )
 preferred = result["intelligence"]["preferred"]
@@ -100,23 +101,37 @@ model and output private.
 
 - The rank score is a fixed, documented heuristic, not model probability.
   Positive and negative votes are counted per caller-supplied version and
-  identical mapped digests are rejected at training time.
+  identical mapped digests and identical ordered segment bytes are rejected at training time. Relocating the same bytes does not create independent support. This check does not establish independence for modified or differently segmented copies.
 - A preference requires original structural evidence plus either supported
   axis-bearing cross-version matches or independent reviewed lookup evidence.
+  With explicit generated recovery, a unique counted inline layout and
+  cross-version axis-bearing support may also qualify a newly generated key.
   It is suppressed for near ties, unresolved layouts, missing rivals and
-  truncated input. Negative evidence cannot rewrite or delete an original
+  truncated input. Cross-start overlap with a comparable eligible rival
+  also blocks preference (default overlap is 75% of the shorter payload).
+  Negative evidence cannot rewrite or delete an original
   detection. The profile identity is a similarity label, not a function name.
-- Prototype matching currently compares equal shapes. The standalone
-  axis comparison supports partial knots; cross-version matching does not
-  automatically regrid resized maps. Axis reuse counts rounded full-profile
-  fingerprints, not all approximate matches.
+- Exact-shape matching compares canonical surfaces when explicit storage
+  order is available. Resized positive prototypes now compare surfaces in
+  both directions at their native nonuniform axis knots, for changes up to
+  2x per dimension (maximum 4096 cells per native surface). Unknown table
+  order, opposite axis direction and excessive native residual abstain.
+  Resized negative and scaling transfer are deliberately disabled. Pass
+  `allow_resized_profiles=False` for the previous equal-shape behavior.
+  Axis reuse counts rounded full-profile fingerprints by role, excludes
+  generic uniform axes and overlapping payloads, and is not an all-pairs
+  approximate search.
 - Affine scaling is only a hypothesis; raw bytes do not establish units.
   Nonlinear conversions, identity conflicts, conflicting conversions,
   extrapolated ranges and unknown table order yield no scale recommendation.
 - Expanded alternatives are tested **at existing payload starts**, not every
   arbitrary offset; they cannot be preferred merely from learned geometry.
-- Limits cover candidate count, cell decoding, comparisons and inline
-  reconstruction. Budget exhaustion raises instead of returning a partly
+  Set `recover_generated_layouts=True` to validate actual inline count and
+  axis bytes for alternatives; preference still needs reviewed profile
+  consensus. This never changes the original discovery population.
+- Limits cover candidate count, cell decoding, comparisons, native-grid
+  interpolation (`max_resized_cells`), overlap pair checks
+  (`max_overlap_checks`) and inline reconstruction. Budget exhaustion raises instead of returning a partly
   ranked population. The default engine has no extra processing cost.
 - Separate holdout firmware families and real reference definitions are
   needed to measure precision, recall and false-positive reduction.
@@ -133,3 +148,20 @@ Additional tests cover partial axes, smooth and spiky surfaces, digest and
 version exclusion, conflicting identities and units, range limits, negative
 vetoes, axis reuse, learned alternatives and resource
 budgets.
+
+
+## 0.53.0 regression: resized axes and shifted payloads
+
+`tests/test_recognition_geometry.py` adds a 30-case synthetic holdout over
+five different source/target grid pairs. Each source pair has two software
+versions, with nonuniform axes and explicit row/column storage orders.
+The equal-shape-only comparison prefers 0 of 15 valid changed-resolution
+maps. With resized matching enabled, all 15 receive the intended preference.
+The other 15 cases contain localized spikes, reversed axes or unknown table
+storage order; all abstain. No wrong preference occurs in this controlled
+test. Separate regressions test relocation leakage, known row/column
+changes, generic uniform-axis reuse, overlapping shifted payloads and
+resource budgets. A learned 3×4 alternative can be recovered when a 1×12
+start hypothesis was all that was originally supplied; corrupting the
+independent count field prevents recovery. These tests are synthetic and
+do not establish real ECU accuracy.

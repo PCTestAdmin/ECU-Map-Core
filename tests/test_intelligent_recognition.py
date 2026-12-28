@@ -1,5 +1,6 @@
 """Synthetic, independently generated images only."""
 import json
+import struct
 import unittest
 from ecu_map_core import (axis_fingerprint,compare_axis_fingerprints,surface_evidence,
                           fit_affine_scaling,fit_recognition_profiles,
@@ -8,8 +9,17 @@ from ecu_map_core.context_transfer import mapped_digest
 from test_layout_catalog import fixture
 
 
-def source(base,variant,version,*,negative=True,unit="synthetic",identity="table"):
+def distinct_fixture(base,variant):
+    # Synthetic firmware identifier outside the calibration record, so
+    # identical calibration payloads can occur in different software images.
     seg,doc=fixture(base=base,variant=variant)
+    seg=[(base,seg[0][1]+struct.pack("<I",base))]
+    doc["image_sha256"]=mapped_digest(seg)
+    return seg,doc
+
+
+def source(base,variant,version,*,negative=True,unit="synthetic",identity="table"):
+    seg,doc=distinct_fixture(base,variant)
     r=doc["candidates"][0]
     r.update(verdict="positive",identity=identity,storage_order="ROW_DIR",
              physical_values=[v*.5-2 for v in range(variant,variant+12)],unit=unit)
@@ -20,7 +30,7 @@ def source(base,variant,version,*,negative=True,unit="synthetic",identity="table
 
 
 def target(base=4000,variant=3):
-    seg,doc=fixture(base=base,variant=variant)
+    seg,doc=distinct_fixture(base,variant)
     row=doc["candidates"][0];row.update(storage_order="ROW_DIR")
     row["observations"]=[dict(stage="inline",bucket="candidates",stage_complete=True,observation={})]
     bad=dict(address=row["address"],shape=[1,12],datatype="int16",byte_order="little",
