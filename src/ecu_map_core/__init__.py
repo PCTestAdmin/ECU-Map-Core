@@ -5,7 +5,7 @@ __all__ = ["Candidate", "ScanConfig", "ScanResult", "scan", "FeatureModel"]
 from .layouts import LayoutSpec, LayoutCandidate, LayoutScanResult, PROFILES, scan_layouts
 
 __all__ += ["LayoutSpec", "LayoutCandidate", "LayoutScanResult", "PROFILES", "scan_layouts"]
-__version__ = "0.50.1"
+__version__ = "0.51.0"
 
 from .sdk import analyze
 __all__ += ["analyze"]
@@ -400,6 +400,13 @@ def recover_headerless_chains(*args, **kwargs):
     return run(*args, **kwargs)
 
 __all__ += ["recover_headerless_chains"]
+
+
+def recover_partial_headerless_chains(*args, **kwargs):
+    from .partial_chains import recover_partial_headerless_chains as run
+    return run(*args, **kwargs)
+
+__all__ += ["recover_partial_headerless_chains"]
 
 
 def layout_rank_features(*args, **kwargs):

@@ -33,6 +33,7 @@ def _layout_conflict(observations):
 def recognize_unified(segments,*,engine="independent",scan_options=None,
                       hybrid_options=None,catalog=None,layout_models=None,
                       layout_options=None,boundaries=None,payload_anchors=None,
+                      partial_chain_options=None,
                       code_document=None,axis_options=None,code_blocks=None,lookup_contracts=None,
                       lookup_options=None,reference_sources=(),
                       min_reference_sources=1,max_candidates=200000,max_observations=400000):
@@ -41,7 +42,9 @@ def recognize_unified(segments,*,engine="independent",scan_options=None,
     Default is a compact independent inline scan, without Studio or references.
     Use engine="studio" for the existing precision-first hybrid backend.
     Reference-assisted discovery is optional; raw and ambiguous alternatives
-    remain explicit. No physical units, function verification or scores
+    remain explicit. Pass partial_chain_options={} to opt into bounded
+    missing-anchor recovery (requires boundaries, catalog and anchors).
+    No physical units, function verification or scores
     are manufactured. Errors and budget exhaustion are not hidden.
     """
     if engine not in ("independent","studio"):raise ValueError("invalid discovery engine")
@@ -51,6 +54,8 @@ def recognize_unified(segments,*,engine="independent",scan_options=None,
         raise ValueError("two layout models and catalog required")
     if boundaries is not None and catalog is None or payload_anchors is not None and boundaries is None:
         raise ValueError("headerless recovery requires catalog and boundaries")
+    if partial_chain_options is not None and (payload_anchors is None or not isinstance(partial_chain_options,dict)):
+        raise ValueError("partial chain options require digest-bound payload anchors")
     if axis_options is not None and code_document is None:raise ValueError("axis options require code evidence")
     if hybrid_options is not None and engine!="studio":raise ValueError("hybrid options require Studio")
     if layout_options is not None and catalog is None:raise ValueError("layout options require catalog")
@@ -136,10 +141,17 @@ def recognize_unified(segments,*,engine="independent",scan_options=None,
         if payload_anchors is None:
             from .headerless_gaps import recover_headerless_gaps
             doc=recover_headerless_gaps(src,boundaries,catalog)
+        elif partial_chain_options is not None:
+            from .partial_chains import recover_partial_headerless_chains
+            doc=recover_partial_headerless_chains(src,boundaries,catalog,payload_anchors,**partial_chain_options)
         else:
             from .headerless_chains import recover_headerless_chains
             doc=recover_headerless_chains(src,boundaries,catalog,payload_anchors)
         add("headerless",doc,assisted=True,complete=True)
+        if partial_chain_options is not None:
+            reports["headerless"]["mode"]="partial_chains"
+            reports["headerless"]["inferred_candidates"]=sum(r["inferred_anchor"] for r in doc["candidates"])
+            reports["headerless"]["inferred_ambiguous"]=sum(r["inferred_anchor"] for r in doc["ambiguous"])
     else:reports["headerless"]=dict(status="skipped",reason="no_boundaries")
     lookup=None
     if code_blocks is not None:

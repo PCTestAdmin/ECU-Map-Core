@@ -72,3 +72,13 @@ and storage orders at the same typed payload. A ranked layout queue retains
 its actual expanded-catalog observations and selection score. Unselected
 keys are counted; review/omission counts are passed to external-axis recovery
 so a filtered population cannot be mistaken for complete input.
+
+### Optional recovery with missing payload anchors
+
+Provide `partial_chain_options={"max_missing_anchors": 1}` alongside the
+reviewed catalog, digest-bound boundaries and payload anchors to enable the
+partial headerless chain solver. The default strict solver is unchanged.
+The optional stage can propose records whose independent payload start was
+not observed, using observed catalog shapes and complete bounded tilings.
+Its evidence remains reference-assisted and unverified, with an explicit
+`inferred_anchor` flag. See [Axis Intelligence](AXIS_INTELLIGENCE.md).
