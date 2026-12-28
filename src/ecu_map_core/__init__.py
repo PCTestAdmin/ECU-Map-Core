@@ -5,7 +5,7 @@ __all__ = ["Candidate", "ScanConfig", "ScanResult", "scan", "FeatureModel"]
 from .layouts import LayoutSpec, LayoutCandidate, LayoutScanResult, PROFILES, scan_layouts
 
 __all__ += ["LayoutSpec", "LayoutCandidate", "LayoutScanResult", "PROFILES", "scan_layouts"]
-__version__ = "0.51.0"
+__version__ = "0.52.0"
 
 from .sdk import analyze
 __all__ += ["analyze"]
@@ -460,3 +460,36 @@ def compare_map_dna(*args, **kwargs):
     return run(*args, **kwargs)
 
 __all__ += ["map_dna", "compare_map_dna"]
+
+def fit_recognition_profiles(*args, **kwargs):
+    from .intelligent_recognition import fit_recognition_profiles as run
+    return run(*args, **kwargs)
+
+
+def review_intelligent_candidates(*args, **kwargs):
+    from .intelligent_recognition import review_intelligent_candidates as run
+    return run(*args, **kwargs)
+
+
+def axis_fingerprint(*args, **kwargs):
+    from .structural_evidence import axis_fingerprint as run
+    return run(*args, **kwargs)
+
+
+def compare_axis_fingerprints(*args, **kwargs):
+    from .structural_evidence import compare_axis_fingerprints as run
+    return run(*args, **kwargs)
+
+
+def surface_evidence(*args, **kwargs):
+    from .structural_evidence import surface_evidence as run
+    return run(*args, **kwargs)
+
+
+def fit_affine_scaling(*args, **kwargs):
+    from .structural_evidence import fit_affine_scaling as run
+    return run(*args, **kwargs)
+
+
+__all__ += ["fit_recognition_profiles", "review_intelligent_candidates", "axis_fingerprint",
+            "compare_axis_fingerprints", "surface_evidence", "fit_affine_scaling"]

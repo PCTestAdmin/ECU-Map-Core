@@ -14,7 +14,7 @@ It is designed as an embeddable recognition engine for engineering applications,
 
 ## Project status
 
-The **`main`** branch contains the current experimental SDK (v0.51.0). Interfaces and recognition methods remain experimental; no production release has been published.
+The **`main`** branch contains the current experimental SDK (v0.52.0). Interfaces and recognition methods remain experimental; no production release has been published.
 
 ## Features
 
@@ -54,6 +54,8 @@ See the [backend installation guide](https://github.com/PCTestAdmin/ECU-Map-Core
 ## Usage
 
 For independent mapped-image recognition with optional reference and code evidence, use `recognize_unified(segments)` (see the [SDK guide](docs/SDK.md)).
+
+Optional v0.52 [Recognition Intelligence](docs/RECOGNITION_INTELLIGENCE.md) adds seven cooperating evidence channels for axis fingerprints, competing shapes, surface geometry, reviewed cross-version learning, negative examples, affine scaling and ensemble review.
 
 Discover map and curve candidates in a local firmware image:
 

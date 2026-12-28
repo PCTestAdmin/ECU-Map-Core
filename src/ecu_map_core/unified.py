@@ -36,7 +36,7 @@ def recognize_unified(segments,*,engine="independent",scan_options=None,
                       partial_chain_options=None,
                       code_document=None,axis_options=None,code_blocks=None,lookup_contracts=None,
                       lookup_options=None,reference_sources=(),
-                      min_reference_sources=1,max_candidates=200000,max_observations=400000):
+                      min_reference_sources=1,intelligence_options=None,max_candidates=200000,max_observations=400000):
     """Run only the stages whose prerequisites are available.
 
     Default is a compact independent inline scan, without Studio or references.
@@ -206,4 +206,12 @@ def recognize_unified(segments,*,engine="independent",scan_options=None,
         reports["external_axes"]=dict(status="completed" if result["external_axes"]["diagnostics"]["input_complete"] else "incomplete",
                                       reference_assisted=False,diagnostics=result["external_axes"]["diagnostics"])
     else:reports["external_axes"]=dict(status="skipped",reason="no_static_code_document")
+    if intelligence_options is not None:
+        if not isinstance(intelligence_options,dict):raise ValueError("invalid intelligence options")
+        from .intelligent_recognition import review_intelligent_candidates
+        opts=dict(intelligence_options)
+        if scan_options and "profiles" in scan_options:
+            opts.setdefault("inline_profiles",scan_options["profiles"])
+        result["intelligence"]=review_intelligent_candidates(src,result,**opts)
+        reports["intelligence"]=dict(status="completed",diagnostics=result["intelligence"]["diagnostics"])
     return result

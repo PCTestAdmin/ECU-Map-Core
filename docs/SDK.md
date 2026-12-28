@@ -82,3 +82,14 @@ The optional stage can propose records whose independent payload start was
 not observed, using observed catalog shapes and complete bounded tilings.
 Its evidence remains reference-assisted and unverified, with an explicit
 `inferred_anchor` flag. See [Axis Intelligence](AXIS_INTELLIGENCE.md).
+
+### Recognition Intelligence (v0.52)
+
+Use `recognize_unified(segments, intelligence_options={})` to opt into
+the combined structural evidence review. It adds surface metrics, axis
+fingerprints and same-start ranking. For multi-version positive/negative
+learning and scale hypotheses, pass a local `fit_recognition_profiles`
+model and the reviewed family/version identifiers. All outputs are review
+hypotheses; the original recognition result remains intact. See
+[Recognition Intelligence](RECOGNITION_INTELLIGENCE.md) for the full input
+contract, examples, score policy, limitations and synthetic test results.
