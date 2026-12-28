@@ -104,7 +104,7 @@ occupied spans and original reviewed catalog as the strict solver.
   All supplied anchors inside that gap must be used exactly once, in order.
 - By default one missing anchor per gap may be inferred; explicitly set
   `max_missing_anchors=2` through 4 to broaden the search.
-- Inferred records use only previously observed typed catalog shapes and
+- By default inferred records use only previously observed typed catalog shapes and
   monotone axes; records with actual anchors may use novel dimensions.
 - The complete gap must be tiled without padding or overlapping records.
   Every alternative within these constraints is retained in `ambiguous`
@@ -120,7 +120,7 @@ complete paths. Limits bound geometry attempts, cells, edges and states;
 exhaustion raises instead of returning a misleading partial result. The gap,
 record-count and missing-anchor limits constrain the search domain, not the
 true number of calibration records. The solver cannot resolve a wholly
-unanchored gap, unseen unanchored geometry, unknown padding or false anchors.
+unanchored gap, unknown padding or false anchors.
 No function names, axes, physical units or storage order are verified.
 
 Use `recognize_unified(..., partial_chain_options={"max_missing_anchors": 1})`
@@ -136,3 +136,20 @@ accepts 24/24, including all seven unanchored records. These fixtures were
 constructed for the supported layout hypotheses; they are not a blind or
 real-firmware precision estimate. Conflicting datatype and record-count
 interpretations remain in review.
+
+### Adaptive dimensions for one missing anchor
+
+Pass `partial_chain_options={"adaptive_shapes": True}` to `recognize_unified`
+with boundaries, catalog and anchors, or set `adaptive_shapes=True` directly
+on the partial solver. Keep `max_missing_anchors=1`. The catalog still defines
+axis and payload types, byte orders and axis count. The solver tries new
+dimensions within the configured axis limits. A final missing record must
+fit the remaining bytes exactly. Earlier records must leave space for the
+next anchored record's axes and allow a complete tiling. Wider searches
+can reveal new competitors or exhaust the geometry budget.
+
+In 21 generated cases (seven novel shapes at three positions), 18 withheld
+maps were uniquely reconstructed. In three cases both 4x4 and 2x7 fit,
+so the entire chain remained ambiguous. The baseline uses only reviewed
+shapes at missing anchors and recovered none of those 21 withheld maps.
+These cases measure behavior on generated layouts only.

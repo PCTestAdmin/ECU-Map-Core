@@ -1,16 +1,36 @@
 """Bounded recovery when independently observed payload anchors are missing.
 
-Only the original reviewed catalog supplies shapes for unanchored records.
+Reviewed storage types constrain all records. Novel shapes require opt-in.
 An exact tiling is a conditional hypothesis, not proof of calibration data.
 """
 from bisect import bisect_left, bisect_right
-from collections import Counter, defaultdict
+from collections import Counter
 
 from .context_transfer import _segments, mapped_digest, _WIDTH as W
 from .headerless_chains import _dimensions
-from .headerless_gaps import _seed_gaps, _templates
+from .headerless_gaps import _seed_gaps, _templates, _shapes
 from .layout_catalog import _direction
 from .similar_records import _values
+
+
+def _bounded_shapes(limit, kind, specs, lo, hi, charge):
+    """Enumerate only geometries fitting before the next record's axes."""
+    xw, zw = W[specs[0][0]], W[kind]
+    charge()
+    if len(specs) == 1:
+        for nx in range(lo, min(hi, limit // (xw + zw)) + 1):
+            charge()
+            yield 1, nx
+        return
+    yw = W[specs[1][0]]
+    for nx in range(lo, hi + 1):
+        charge()
+        upper = (limit - nx*xw) // (yw + nx*zw)
+        if upper < lo:
+            break
+        for ny in range(lo, min(upper, hi) + 1):
+            charge()
+            yield ny, nx
 
 
 def _identity(row):
@@ -25,12 +45,13 @@ def recover_partial_headerless_chains(
     max_missing_anchors=1, min_axis=2, max_axis=64, max_gap=65536,
     max_records_per_gap=64, use_direction=True, allow_flat_axes=False,
     max_seeds=100000, max_checks=2000000, max_cells=10000000,
-    max_edges=100000, max_states=100000,
+    max_edges=100000, max_states=100000, adaptive_shapes=False,
 ):
     """Propose exact gap tilings using all supplied anchors and up to N missing ones.
 
-    At least one real anchor per gap is required. Inferred anchors only use
-    observed catalog shapes, while observed anchors may use novel dimensions.
+    At least one real anchor per gap is required. By default inferred
+    anchors use observed shapes. Adaptive search allows one missing anchor
+    and solves for novel dimensions under the same typed storage constraints.
     All records must fit without padding, overlap or crossing mapped segments.
     All complete paths are considered; a competing path prevents promotion
     of the entire gap. No names, physical units or verification are inferred.
@@ -46,6 +67,8 @@ def recover_partial_headerless_chains(
             raise ValueError("invalid partial chain limit")
     if min_axis > max_axis or type(use_direction) is not bool or type(allow_flat_axes) is not bool:
         raise ValueError("invalid partial chain options")
+    if type(adaptive_shapes) is not bool or (adaptive_shapes and max_missing_anchors != 1):
+        raise ValueError("adaptive shapes require exactly one allowed missing anchor")
     src = _segments(segments)
     digest = mapped_digest(src)
     patterns = sorted(_templates(catalog).items())
@@ -70,9 +93,9 @@ def recover_partial_headerless_chains(
     candidates, ambiguous, reports = [], [], []
     rejected = Counter()
 
-    def charge():
+    def charge(amount=1):
         nonlocal checks
-        checks += 1
+        checks += amount
         if checks > max_checks:
             raise ValueError("partial chain geometry budget exceeded")
 
@@ -89,7 +112,18 @@ def recover_partial_headerless_chains(
             if next_anchor is not None and start < next_anchor:
                 for ny, nx in _dimensions(next_anchor-start, specs, min_axis, max_axis, charge):
                     yield kind, order, specs, ny, nx, True, (ny, nx) in shapes
-            if can_infer:
+            if can_infer and adaptive_shapes:
+                if next_anchor is None:
+                    # Only the final record remains. Solve its exact extent.
+                    options = _shapes(right-start, kind, specs, min_axis, max_axis, charge)
+                else:
+                    # The next observed payload has a nonempty axis prefix.
+                    # Its first axis needs at least min_axis bytes.
+                    limit = next_anchor-start-min_axis
+                    options = _bounded_shapes(limit, kind, specs, min_axis, max_axis, charge)
+                for ny, nx in options:
+                    yield kind, order, specs, ny, nx, False, (ny, nx) in shapes
+            elif can_infer:
                 for ny, nx in sorted(shapes):
                     charge()
                     if min_axis <= nx <= max_axis and (ny == 1 or min_axis <= ny <= max_axis):
@@ -217,6 +251,6 @@ def recover_partial_headerless_chains(
                 diagnostics=dict(gaps_examined=gaps, templates=len(patterns),
                                  geometry_checks=checks, compared_cells=cells,
                                  graph_edges=edges, graph_states=states,
-                                 max_missing_anchors=max_missing_anchors,
+                                 max_missing_anchors=max_missing_anchors, adaptive_shapes=adaptive_shapes,
                                  rejected=dict(rejected), truncated=False),
                 reference_assisted=True, verified_function=False)
